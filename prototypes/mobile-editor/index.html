@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Mobile editor harness (disposable)</title>
+    <style>
+      html, body, #root { margin: 0; height: 100%; font: 14px system-ui; background: #f4f4f4; overscroll-behavior: none; }
+      .stage { touch-action: none; user-select: none; -webkit-user-select: none; }
+      .bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; }
+      .bar button { min-height: 44px; min-width: 44px; }
+      pre { white-space: pre-wrap; word-break: break-all; margin: 6px; max-height: 30vh; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

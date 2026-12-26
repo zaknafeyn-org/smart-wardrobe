@@ -5,3 +5,4 @@ dist
 test-results
 playwright-report
 /prototypes/mobile-editor/local-fixtures
+public/fixtures
