@@ -1,0 +1,4 @@
+image,name,category,subcategory,seasons,tags,size,location,brand,colors,notes,favorite
+images/white-shirt.png,White shirt,Tops,Shirts,spring|summer,office|casual,M,Home,Zara,white,"Light, cotton",true
+images/blue-jeans.png,Blue jeans,Bottoms,Jeans,all,casual,32,Home,Levis,blue,,false
+images/sneakers.png,Sneakers,Shoes,Sneakers,summer,sport,42,Home,Nike,white|black,,false

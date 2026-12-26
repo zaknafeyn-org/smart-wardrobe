@@ -1,0 +1,7 @@
+node_modules
+dist
+.DS_Store
+.claude/worktrees
+test-results
+playwright-report
+/prototypes/mobile-editor/local-fixtures

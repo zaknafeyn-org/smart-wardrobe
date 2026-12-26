@@ -1,0 +1,4 @@
+schema: spec-driven
+context: |
+  Private, free-tier Smart Wardrobe. Read AGENTS.md and IMPLEMENTATION_PLAN.md.
+  Baseline specs describe approved target behavior. Record actual verification in docs/PROGRESS.md.
