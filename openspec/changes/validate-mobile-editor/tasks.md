@@ -7,5 +7,5 @@
 ## 2. Evidence
 
 - [x] 2.1 Test round-trip center drift and alpha at phone and desktop sizes.
-- [ ] 2.2 (PENDING physical devices; emulated runs recorded in docs/PROGRESS.md) Measure ordinary three-layer dragging and 30-layer export on iPhone and Android.
-- [ ] 2.3 Record device results, missing checks, mitigations and the renderer decision in docs/PROGRESS.md.
+- [x] 2.2 (iPhone done; Android not run, see docs/PROGRESS.md) Measure ordinary three-layer dragging and 30-layer export on iPhone and Android.
+- [x] 2.3 Record device results, missing checks, mitigations and the renderer decision in docs/PROGRESS.md.
