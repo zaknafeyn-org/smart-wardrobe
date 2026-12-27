@@ -52,6 +52,8 @@ Uploads, replacements and previews go through Edge Functions, so serve them in a
 pnpm exec supabase functions serve
 ```
 
+The `resolve-share` function (public share links) is one of them, and it needs no sign-in. If `supabase start` was already running when a new function directory appeared, the stack answers "Function not found" for it: keep `functions serve` running (as above) or restart the stack.
+
 Then start the app with the local environment injected, and the password test login enabled:
 
 ```sh

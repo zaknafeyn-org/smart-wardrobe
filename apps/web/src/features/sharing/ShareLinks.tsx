@@ -126,7 +126,10 @@ export function ShareLinks({
         <Button
           variant="primary"
           disabled={s.busy}
-          onClick={() => void s.create()}
+          onClick={() => {
+            setCopied(false)
+            void s.create()
+          }}
           data-testid="share-create"
         >
           {t('share.manage.create')}
