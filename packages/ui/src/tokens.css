@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Classes used only inside this package (Dialog, Button) must be generated for the app too. */
+@source './*.tsx';
 
 /* docs/DESIGN_SYSTEM.md: warm white / ink / muted, dark #181817 with #F5F4F0 text. */
 :root {

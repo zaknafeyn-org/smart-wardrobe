@@ -30,7 +30,7 @@ export function Dialog({
         <RadixDialog.Content
           onCloseAutoFocus={onCloseAutoFocus}
           aria-describedby={description ? undefined : undefined}
-          className="fixed inset-x-0 bottom-0 top-12 overflow-y-auto rounded-t-card bg-surface p-4 text-fg md:inset-x-auto md:left-1/2 md:top-1/2 md:max-h-[85vh] md:w-[40rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-card"
+          className="fixed inset-x-0 bottom-0 top-12 overflow-y-auto rounded-t-card bg-surface p-4 text-fg md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[85vh] md:w-[40rem] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-card"
         >
           <div className="flex items-start justify-between gap-2">
             <RadixDialog.Title className="font-display text-xl">{title}</RadixDialog.Title>

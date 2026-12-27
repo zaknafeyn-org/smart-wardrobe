@@ -12,7 +12,7 @@ export default defineConfig({
       command: 'pnpm exec vite --port 5174 --strictPort',
       url: 'http://localhost:5174',
       reuseExistingServer: false,
-      env: { VITE_TEST_LOGIN: '1', VITE_SHELL_FIXTURES: '1' },
+      env: { VITE_TEST_LOGIN: '1' },
     },
     {
       // Edge Functions for the upload flow. An unauthenticated GET answers 403, which counts as "up".
@@ -27,6 +27,6 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /upload\.spec\.ts/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(upload|clothes)\.spec\.ts/ },
   ],
 })

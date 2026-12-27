@@ -5,7 +5,7 @@ import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
 import { UploadScreen } from '../features/upload'
-import { ClothesScreen } from '../features/wardrobe'
+import { ClothesScreen, ItemEditScreen } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
 import { TabBar } from './TabBar'
 
@@ -43,6 +43,13 @@ const clothes = createRoute({
     typeof s.item === 'string' && s.item ? { item: s.item } : {},
   component: function ClothesRoute() {
     return <AuthGate>{(auth) => <ClothesScreen auth={auth} />}</AuthGate>
+  },
+})
+const itemEdit = createRoute({
+  getParentRoute: () => root,
+  path: '/clothes/$itemId/edit',
+  component: function ItemEditRoute() {
+    return <AuthGate>{(auth) => <ItemEditScreen auth={auth} />}</AuthGate>
   },
 })
 const outfits = createRoute({ getParentRoute: () => root, path: '/outfits', component: OutfitsScreen })
@@ -85,6 +92,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     index,
     clothes,
+    itemEdit,
     outfits,
     collections,
     profile,

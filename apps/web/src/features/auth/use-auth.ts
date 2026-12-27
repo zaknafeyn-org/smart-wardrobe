@@ -1,6 +1,7 @@
 import { AccountError, activate, getAccount, type Account } from '@smart-wardrobe/database'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { resetSession } from '../../shared/session'
 import { getClient } from '../../shared/supabase'
 import { takeInvite } from './invite'
 
@@ -23,6 +24,7 @@ export function useUserId(): string | null | undefined {
       if (current !== undefined && current !== id) {
         void qc.cancelQueries()
         qc.clear()
+        resetSession()
       }
       current = id
       setUserId(id)
@@ -88,5 +90,6 @@ export function useSignOut() {
     await qc.cancelQueries()
     await getClient().auth.signOut()
     qc.clear()
+    resetSession()
   }
 }

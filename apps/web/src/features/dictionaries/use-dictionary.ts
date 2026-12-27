@@ -33,3 +33,4 @@ export function useDictionaryActions(userId: string, kind: DictionaryKind) {
 }
 
 export type { DictionaryKind } from '@smart-wardrobe/database'
+export type { DictionaryEntry } from '@smart-wardrobe/database'

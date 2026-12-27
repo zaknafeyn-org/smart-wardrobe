@@ -40,6 +40,7 @@ export {
   UploadFailure,
   type UploadFailureCode,
   type UploadPayload,
+  downloadObject,
 } from './images'
 export {
   EMPTY_FILTERS,

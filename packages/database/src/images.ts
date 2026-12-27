@@ -95,3 +95,10 @@ export async function downloadThumbnail(client: AppClient, assetId: string): Pro
   if (dl || !data) throw new UploadFailure('upload_failed')
   return data
 }
+
+/** Reads one stored object (a thumbnail or main image) through the owner's private bucket policy. Keys are immutable, so callers may cache by key. */
+export async function downloadObject(client: AppClient, key: string): Promise<Blob> {
+  const { data, error } = await client.storage.from('wardrobe').download(key)
+  if (error || !data) throw new UploadFailure('upload_failed')
+  return data
+}

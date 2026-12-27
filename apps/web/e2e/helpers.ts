@@ -132,3 +132,79 @@ export async function makeJpeg(page: Page, w: number, h: number, orientation = 1
   len.writeUInt16BE(exif.length + 2)
   return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), len, exif, jpeg.subarray(2)])
 }
+
+/** A valid 1x1 lossless WebP, so seeded cards decode in the browser. */
+const TINY_WEBP = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64')
+
+export interface SeedOptions {
+  /** Explicit created_at step in seconds; every 5th item repeats the previous time so sort ties are real. */
+  tieEvery?: number
+  name?: (n: number) => string | null
+}
+/**
+ * Garments for the acceptance tests without going through upload-image (its rate limit would dominate).
+ * One shared image asset (two bytes-for-real objects in the private bucket, uploaded by the service role),
+ * item rows by SQL, and quota counters kept consistent. LOCAL stack only.
+ */
+export async function seedItems(email: string, count: number, opts: SeedOptions = {}) {
+  const owner = await userId(email)
+  const svc = createClient(process.env.VITE_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const assetId = randomUUID()
+  const mainKey = `${owner}/${assetId}/main.webp`
+  const thumbKey = `${owner}/${assetId}/thumb.webp`
+  for (const key of [mainKey, thumbKey]) {
+    const { error } = await svc.storage.from('wardrobe').upload(key, TINY_WEBP, { contentType: 'image/webp' })
+    if (error) throw error
+  }
+  const tie = opts.tieEvery ?? 5
+  await withDb(async (db) => {
+    await db.query(
+      `insert into public.image_assets (id, owner, main_key, thumb_key, width, height, thumb_width, thumb_height, main_bytes, thumb_bytes, has_alpha, source_hash, encoded_hash)
+       values ($1, $2, $3, $4, 1, 1, 1, 1, $5, $5, false, repeat('a', 64), repeat('b', 64))`,
+      [assetId, owner, mainKey, thumbKey, TINY_WEBP.length],
+    )
+    const cats = (
+      await db.query('select id from public.categories where owner = $1 order by rank limit 2', [owner])
+    ).rows
+    const names = Array.from({ length: count }, (_, i) =>
+      opts.name ? opts.name(i + 1) : `Item ${String(i + 1).padStart(3, '0')}`,
+    )
+    await db.query(
+      `insert into public.clothing_items (owner, category_id, name, image_id, created_at, seasons, favorite)
+       select $1, ($2::uuid[])[1 + g % 2], (($3::text[])[g]), $4,
+         timestamptz '2026-03-01 00:00:00.123456+00' + (g - (g % $5 = 0)::int || ' minutes')::interval,
+         case g % 4 when 0 then '{spring}'::text[] when 1 then '{summer}' when 2 then '{autumn,winter}' else '{}' end,
+         g % 10 = 0
+       from generate_series(1, $6) g`,
+      [owner, cats.map((c) => c.id), names, assetId, tie, count],
+    )
+    await db.query(
+      'update public.usage set item_count = item_count + $2, stored_bytes = stored_bytes + $3 where user_id = $1',
+      [owner, count, TINY_WEBP.length * 2],
+    )
+  })
+  return { owner }
+}
+
+/** Signs in (which activates the membership), seeds garments, applies the batch size and reloads so the app sees them. */
+export async function openWithItems(
+  page: Page,
+  who: { email: string; password: string },
+  count: number,
+  opts: SeedOptions & { batch?: number; beforeReload?: (owner: string) => Promise<void> } = {},
+) {
+  await signIn(page, who)
+  await page.getByRole('navigation').waitFor()
+  const seeded = await seedItems(who.email, count, opts)
+  if (opts.batch)
+    await withDb(
+      async (db) =>
+        void (await db.query('update public.user_settings set batch_size = $2 where user_id = $1', [
+          seeded.owner,
+          opts.batch,
+        ])),
+    )
+  await opts.beforeReload?.(seeded.owner)
+  await page.reload()
+  return seeded
+}

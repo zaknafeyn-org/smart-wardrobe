@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig(({ mode }) => {
   // The password test login and sample fixtures must never reach a production bundle.
-  if (mode === 'production' && (process.env.VITE_TEST_LOGIN || process.env.VITE_SHELL_FIXTURES)) {
-    throw new Error('VITE_TEST_LOGIN and VITE_SHELL_FIXTURES are development/test only')
+  if (mode === 'production' && process.env.VITE_TEST_LOGIN) {
+    throw new Error('VITE_TEST_LOGIN is development/test only')
   }
   return {
     plugins: [tailwind(), react()],
