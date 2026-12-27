@@ -11,3 +11,25 @@ export {
   type Settings,
   type SettingsPatch,
 } from './account'
+export { DataError, toDataError, type DataErrorCode } from './errors'
+export {
+  createCategory,
+  createSubcategory,
+  deleteCategory,
+  deleteSubcategory,
+  listTaxonomy,
+  renameCategory,
+  renameSubcategory,
+  reorderCategories,
+  reorderSubcategories,
+  type Category,
+  type Subcategory,
+} from './taxonomy'
+export {
+  addEntry,
+  deleteEntry,
+  listDictionary,
+  renameEntry,
+  type DictionaryEntry,
+  type DictionaryKind,
+} from './dictionaries'

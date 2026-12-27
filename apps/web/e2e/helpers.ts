@@ -31,3 +31,19 @@ export async function signIn(page: Page, who: { email: string; password: string 
   await page.getByLabel(/test password/i).fill(who.password)
   await page.getByRole('button', { name: /test sign in/i }).click()
 }
+
+/** Direct DB access for fixtures the app cannot create yet (garments arrive in phase 5/6). Local stack only. */
+export async function withDb<T>(f: (db: pg.Client) => Promise<T>): Promise<T> {
+  const db = new pg.Client({ connectionString: process.env.SUPABASE_DB_URL })
+  await db.connect()
+  try {
+    return await f(db)
+  } finally {
+    await db.end()
+  }
+}
+export const userId = (email: string) =>
+  withDb(
+    async (db) =>
+      (await db.query('select id from auth.users where email = $1', [email])).rows[0].id as string,
+  )

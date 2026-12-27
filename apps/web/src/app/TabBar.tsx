@@ -14,6 +14,7 @@ export function TabBar() {
   const { t } = useTranslation()
   return (
     <nav
+      data-testid="tabbar"
       aria-label={t('nav.label')}
       className="fixed inset-x-0 bottom-0 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]"
     >

@@ -65,6 +65,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"categories": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string | null,"owner": string,"rank": number,"seed_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"owner": string,"rank"?: number,"seed_key"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"owner"?: string,"rank"?: number,"seed_key"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "categories_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"clothing_items": {
+                  Row: {
+                    "archived_at": string | null,"category_id": string,"created_at": string,"id": string,"name": string | null,"owner": string,"revision": number,"subcategory_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"id"?: string,"name"?: string | null,"owner": string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"id"?: string,"name"?: string | null,"owner"?: string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clothing_items_owner_category_id_fkey"
+      columns: ["owner","category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "clothing_items_owner_category_id_subcategory_id_fkey"
+      columns: ["owner","category_id","subcategory_id"]
+isOneToOne: false
+      referencedRelation: "subcategories"
+      referencedColumns: ["owner","parent_id","id"]
+    },{
+      foreignKeyName: "clothing_items_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"colors": {
+                  Row: {
+                    "created_at": string,"hex": string | null,"id": string,"label": string,"normalized": string | null,"owner": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"hex"?: string | null,"id"?: string,"label": string,"normalized"?: never,"owner": string
+                  }
+                  Update: {
+                    "created_at"?: string,"hex"?: string | null,"id"?: string,"label"?: string,"normalized"?: never,"owner"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "colors_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"invitations": {
                   Row: {
                     "consumed_at": string | null,"consumed_by": string | null,"email_normalized": string,"expires_at": string,"id": string,"issued_at": string,"issued_by": string | null,"revoked_at": string | null,"token_digest": string
@@ -79,16 +151,36 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"memberships": {
+                },"locations": {
                   Row: {
-                    "activated_at": string,"role": string,"source": string,"status": string,"status_changed_at": string,"user_id": string
+                    "created_at": string,"id": string,"label": string,"normalized": string | null,"owner": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"user_id": string
+                    "created_at"?: string,"id"?: string,"label": string,"normalized"?: never,"owner": string
                   }
                   Update: {
-                    "activated_at"?: string,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"label"?: string,"normalized"?: never,"owner"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "locations_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"memberships": {
+                  Row: {
+                    "activated_at": string,"role": string,"source": string,"status": string,"status_changed_at": string,"taxonomy_seeded_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "activated_at"?: string,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -126,6 +218,52 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"subcategories": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string | null,"owner": string,"parent_id": string,"rank": number,"seed_key": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"owner": string,"parent_id": string,"rank"?: number,"seed_key"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string | null,"owner"?: string,"parent_id"?: string,"rank"?: number,"seed_key"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subcategories_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "subcategories_owner_parent_id_fkey"
+      columns: ["owner","parent_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"tags": {
+                  Row: {
+                    "created_at": string,"id": string,"label": string,"normalized": string | null,"owner": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"label": string,"normalized"?: never,"owner": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"label"?: string,"normalized"?: never,"owner"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tags_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"usage": {
                   Row: {
@@ -199,11 +337,28 @@ isOneToOne: true
 "create_invitation":
 { Args: { "invitee_email": string }; Returns: string
                            },
+"delete_category":
+{ Args: { "category": string,"dest_category"?: string,"dest_subcategory"?: string }; Returns: number
+                           },
+"delete_subcategory":
+{ Args: { "dest_category"?: string,"dest_subcategory"?: string,"subcategory": string }; Returns: number
+                           },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
+"reorder_categories":
+{ Args: { "ordered_ids": (string)[] }; Returns: undefined
+                           },
+"reorder_subcategories":
+{ Args: { "ordered_ids": (string)[],"parent": string }; Returns: undefined
+                           },
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
+                           },
+"taxonomy_item_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category_id": string,"item_count": number,"subcategory_id": string
+            }[]
                            }
           }
           Enums: {

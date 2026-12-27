@@ -11,7 +11,7 @@ for (const lang of ['en', 'uk', 'fr'] as const) {
     await page.getByRole('link', { name: 'Profile' }).click()
     await page.getByLabel('Language').selectOption(lang)
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
-    await page.getByRole('link').nth(2).click() // Collections: stable, data-free screen
+    await page.getByTestId('tabbar').locator('a').nth(2).click() // Collections: stable, data-free screen
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveScreenshot(`collections-${lang}-320.png`, { animations: 'disabled' })
   })

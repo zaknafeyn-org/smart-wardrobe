@@ -140,6 +140,26 @@ Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScr
 - Web unit coverage is only 19% of statements (hooks and screens are covered by e2e, not unit tests), below the 80% target in docs/TESTING.md and not enforced yet.
 - Dialog is read-only on synthetic fixtures; no Edit action, real garment data or loading/offline states beyond the auth states exist yet.
 
+## Phase 4 evidence (organize-wardrobe)
+
+- Migration `20261230000000_taxonomy.sql`: categories, subcategories, minimal `clothing_items`, tags, locations, colors; owner-bound composite FKs (`(owner,category_id)` plus `(owner,category_id,subcategory_id)`); normalized unique names; RLS and explicit grants; seeding via AFTER INSERT trigger on memberships guarded by `taxonomy_seeded_at` (backfill for existing members); `reorder_*`, `delete_category`, `delete_subcategory` (SECURITY DEFINER, active-member check, one advisory lock per owner) and `taxonomy_item_counts`. No client DELETE on taxonomy tables.
+- pgTAP: 4 files, 136 assertions pass, repeatable. New file covers: 10 parents / 41 children, dense ranks, seed once (removed default not restored by replay or direct seed), isolation (A vs B, anonymous, pending), no client write to seed key, rank or items, sibling-name rules (case, whitespace, same name under another parent), reorder (valid, partial, unknown, duplicate, foreign ids), item ownership FKs (foreign category, child of another parent, missing category), removal rules (no destination fails with nothing moved, invalid destinations, destination child must match its parent, active and archived items move together and keep archive state, revision bump, parent-only placement, empty removal).
+- Mutation check: making the move skip archived items fails the suite (tests and the FK both fire); restored it passes.
+- Integration over real Auth + REST: 18 tests (seed once with counts, isolation, create/rename/duplicate, reorder and stale reorder, removal with and without destination, cross-owner rename affects zero rows, dictionaries per kind with normalized uniqueness, isolation and hex validation).
+- UI under Profile: `/profile/categories` (add, rename, reset to translated default, up/down buttons with aria-live announcement, remove with destination dialog showing item counts) and `/profile/dictionaries` (tags, locations, colors). 51 default names translated into en/uk/fr in locale files only (ADR 0011).
+- E2E (25 tests total, 10 new): seeded names and children, custom names survive a language switch while defaults translate and reset restores the default, duplicate and translated-default clashes refused, reorder persists with keyboard activation and edge buttons disabled, empty removal never reseeds after sign-out/in, populated removal requires a destination and moves active and archived items to Bottoms/Jeans (verified in the database), child removal to parent-only, dictionary add/duplicate/rename/hex/delete, and 320 px uk and fr screens with no horizontal overflow and all controls at least 44 px.
+- Pipeline green: spec validate 14/14, format, lint, typecheck, unit coverage (ui/domain/outfit-editor at 100% branches, database 24 tests), types check, pgTAP, integration, build, e2e.
+- Boundary rule caught a real violation: components may not even import types from the database package, so types are re-exported by hook modules.
+- Test mistakes found and fixed: fixtures inserted before first activation seeded anything, sign-in races, ambiguous selectors, and a visual test selector broken by new nav elements.
+
+## Risks / not verified
+
+- Drag-and-drop reordering is deferred; only move buttons exist (spec asks for both).
+- A custom name clashing with a _translated default_ in another language is only blocked by the UI in the active language; SQL cannot see translations. A second language could therefore hold a custom name equal to another language's default for the same sibling.
+- Clients cannot create or edit items yet, so moves are proven through SQL fixtures. The "Edit tag in use" lifecycle and join tables arrive in phase 6; deleting a dictionary entry now has no dependents to protect.
+- Concurrent edits from two sessions are guarded by the stale-order check for reorder only; renames are last-write-wins.
+- Chromium only; no physical device or screen-reader pass; web unit coverage is low (hooks and screens are covered by e2e, not unit tests).
+
 ## Next task
 
-Phase 4: organize a wardrobe (seed per-owner categories once in `activate`, reorder/reassign, dictionary management, constraints) as `organize-wardrobe`.
+Phase 5: process private images (image worker, upload reservations, server validation, accounting, cleanup) as `process-private-images`; depends on phases 2 and 4, both done.

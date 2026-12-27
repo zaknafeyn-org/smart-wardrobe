@@ -1,4 +1,5 @@
 import { Button } from '@smart-wardrobe/ui'
+import { Link } from '@tanstack/react-router'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LOCALES } from '../../shared/locale'
@@ -153,6 +154,21 @@ export function ProfileScreen({ auth }: { auth: ActiveAuth }) {
           </select>
         </Row>
       </div>
+      <nav aria-label={t('profile.organize')} className="flex flex-col gap-2">
+        <h2 className="font-display text-lg">{t('profile.organize')}</h2>
+        <Link
+          to="/profile/categories"
+          className="flex min-h-11 items-center rounded-card border border-line px-3"
+        >
+          {t('profile.manageCategories')}
+        </Link>
+        <Link
+          to="/profile/dictionaries"
+          className="flex min-h-11 items-center rounded-card border border-line px-3"
+        >
+          {t('profile.manageDictionaries')}
+        </Link>
+      </nav>
       <Button onClick={signOut}>{t('auth.signOut')}</Button>
     </section>
   )

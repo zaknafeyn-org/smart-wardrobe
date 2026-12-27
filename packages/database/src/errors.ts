@@ -1,0 +1,40 @@
+/** Stable error codes the UI can translate. Never exposes server messages. */
+export type DataErrorCode =
+  | 'duplicate_name'
+  | 'invalid_name'
+  | 'destination_required'
+  | 'invalid_destination'
+  | 'stale_order'
+  | 'not_found'
+  | 'forbidden'
+  | 'request_failed'
+
+export class DataError extends Error {
+  constructor(readonly code: DataErrorCode) {
+    super(code)
+  }
+}
+
+interface PgLike {
+  code?: string
+  message?: string
+}
+export function toDataError(e: PgLike | null | undefined): DataError {
+  switch (e?.code) {
+    case '23505':
+      return new DataError('duplicate_name')
+    case '23514':
+    case '22001':
+      return new DataError('invalid_name')
+    case '42501':
+      return new DataError('forbidden')
+    case 'P0001': {
+      const m = e.message ?? ''
+      for (const c of ['destination_required', 'invalid_destination', 'stale_order', 'not_found'] as const)
+        if (m.includes(c)) return new DataError(c)
+      return new DataError('request_failed')
+    }
+    default:
+      return new DataError('request_failed')
+  }
+}

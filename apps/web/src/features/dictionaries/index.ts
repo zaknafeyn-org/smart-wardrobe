@@ -1,0 +1,1 @@
+export { DictionariesScreen } from './DictionariesScreen'

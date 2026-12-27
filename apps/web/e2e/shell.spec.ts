@@ -98,7 +98,7 @@ for (const lang of ['en', 'uk', 'fr'] as const) {
     )
     expect(fits.length).toBe(4)
     for (const f of fits) expect(f.ok, JSON.stringify(f)).toBe(true)
-    const box = await page.locator('nav a').first().boundingBox()
+    const box = await page.getByTestId('tabbar').locator('a').first().boundingBox()
     expect(box!.height).toBeGreaterThanOrEqual(44)
   })
 }
