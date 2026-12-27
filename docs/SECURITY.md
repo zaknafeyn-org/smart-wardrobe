@@ -48,3 +48,7 @@ Count previews separately against the global ceiling. Warn at 80% and 90% of con
 Require fresh authentication and explicit irreversible-action confirmation. Revoke links and membership first. Stop uploads, clean objects through the Storage API, remove dependent records, then remove the Auth user. Resume failed steps with an opaque job ID. Minimize retained audit data. Test cancellation before commit and failures after revocation.
 
 References for implementation review are [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Storage access](https://supabase.com/docs/guides/storage/security/access-control) and [admission hooks](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook).
+
+## Operator bootstrap and local identities
+
+Local seed lists `operator@example.test` (admin) and `member@example.test` in the allowlist. For production, after the operator's Google email is verified, run once through trusted SQL (SQL editor with the owner role, never from a client): `insert into public.allowlist (email_normalized, initial_role) values ('<operator email, lowercase>', 'admin');`. The first sign-in then activates as admin. Role changes and suspension thereafter happen only through audited server functions (phase 12). Enable only the Google provider and register the `before_user_created` hook `public.hook_before_user_created` in the hosted Auth settings; local `supabase/config.jsonc` keeps email sign-up solely so synthetic test identities can exist.

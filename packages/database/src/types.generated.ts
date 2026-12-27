@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "app_meta": {
+            "allowlist": {
+                  Row: {
+                    "added_by": string | null,"created_at": string,"email_normalized": string,"initial_role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"created_at"?: string,"email_normalized": string,"initial_role"?: string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"created_at"?: string,"email_normalized"?: string,"initial_role"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"app_meta": {
                   Row: {
                     "key": string,"updated_at": string,"value": string
                   }
@@ -37,13 +51,160 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"audit_events": {
+                  Row: {
+                    "action": string,"actor": string | null,"created_at": string,"details": NonNullable<Json>,"id": number,"target": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"target"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string | null,"created_at"?: string,"details"?: NonNullable<Json>,"id"?: never,"target"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invitations": {
+                  Row: {
+                    "consumed_at": string | null,"consumed_by": string | null,"email_normalized": string,"expires_at": string,"id": string,"issued_at": string,"issued_by": string | null,"revoked_at": string | null,"token_digest": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "consumed_at"?: string | null,"consumed_by"?: string | null,"email_normalized": string,"expires_at": string,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"revoked_at"?: string | null,"token_digest": string
+                  }
+                  Update: {
+                    "consumed_at"?: string | null,"consumed_by"?: string | null,"email_normalized"?: string,"expires_at"?: string,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"revoked_at"?: string | null,"token_digest"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"memberships": {
+                  Row: {
+                    "activated_at": string,"role": string,"source": string,"status": string,"status_changed_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "activated_at"?: string,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"email_normalized": string,"first_name": string | null,"last_name": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email_normalized": string,"first_name"?: string | null,"last_name"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email_normalized"?: string,"first_name"?: string | null,"last_name"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profiles_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"quota_defaults": {
+                  Row: {
+                    "max_bytes": number,"max_items": number,"max_links": number,"max_outfits": number,"revision": number,"singleton": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "max_bytes"?: number,"max_items"?: number,"max_links"?: number,"max_outfits"?: number,"revision"?: number,"singleton"?: boolean
+                  }
+                  Update: {
+                    "max_bytes"?: number,"max_items"?: number,"max_links"?: number,"max_outfits"?: number,"revision"?: number,"singleton"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"usage": {
+                  Row: {
+                    "active_links": number,"item_count": number,"outfit_count": number,"reserved_bytes": number,"reserved_items": number,"revision": number,"stored_bytes": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active_links"?: number,"item_count"?: number,"outfit_count"?: number,"reserved_bytes"?: number,"reserved_items"?: number,"revision"?: number,"stored_bytes"?: number,"user_id": string
+                  }
+                  Update: {
+                    "active_links"?: number,"item_count"?: number,"outfit_count"?: number,"reserved_bytes"?: number,"reserved_items"?: number,"revision"?: number,"stored_bytes"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "usage_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"user_quotas": {
+                  Row: {
+                    "max_bytes": number,"max_items": number,"max_links": number,"max_outfits": number,"revision": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "max_bytes": number,"max_items": number,"max_links": number,"max_outfits": number,"revision"?: number,"user_id": string
+                  }
+                  Update: {
+                    "max_bytes"?: number,"max_items"?: number,"max_links"?: number,"max_outfits"?: number,"revision"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_quotas_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"user_settings": {
+                  Row: {
+                    "batch_size": number,"borders": boolean,"card_mode": string,"columns_desktop": number,"columns_phone": number,"columns_tablet": number,"locale": string,"theme": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_size"?: number,"borders"?: boolean,"card_mode"?: string,"columns_desktop"?: number,"columns_phone"?: number,"columns_tablet"?: number,"locale"?: string,"theme"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "batch_size"?: number,"borders"?: boolean,"card_mode"?: string,"columns_desktop"?: number,"columns_phone"?: number,"columns_tablet"?: number,"locale"?: string,"theme"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_settings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "activate":
+{ Args: { "invitation_token"?: string }; Returns: Json
+                           },
+"create_invitation":
+{ Args: { "invitee_email": string }; Returns: string
+                           },
+"hook_before_user_created":
+{ Args: { "event": Json }; Returns: Json
+                           },
+"revoke_invitation":
+{ Args: { "invitation_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never

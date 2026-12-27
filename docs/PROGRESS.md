@@ -107,6 +107,22 @@ Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScr
 - Supabase CLI 3.8 warns that fixed local ports collide across projects; config.jsonc keeps defaults, project_id set to `smart-wardrobe`.
 - Local shells need `corepack enable` so Turborepo can find `pnpm`.
 
+## Phase 2 evidence (restrict-membership)
+
+- Migration `20261228000000_membership.sql`: allowlist, invitations, memberships (role+status), profiles, user_settings, quota_defaults, user_quotas, usage, audit_events; RLS enabled and explicit grants on all; helpers in non-exposed `private` schema; `activate`, `create_invitation`, `revoke_invitation` as pinned SECURITY DEFINER functions; `before_user_created` Auth hook enabled in local config; trigger deleting sessions when a membership leaves `active`.
+- pgTAP: 3 files / 67 assertions pass, repeatable after integration runs. Principals covered: anonymous, pending (unlisted, unverified), active user, admin, suspended. Includes: unlisted and bad/expired/revoked/other-email tokens denied; no provisioning for denied identities; self-promotion, allowlist edits, quota raises, email change and digest reads denied; admin cannot read others' profiles or settings but reads aggregates; suspension removes sessions and private reads.
+- Integration over real Auth + REST (10 tests): unlisted sign-up rejected by the hook (no auth.users row); allowlisted sign-up activates once; REST self-promotion returns 42501; peers isolated; 6 parallel redemptions on one session yield one membership/profile/settings/quota/usage/audit row and one consumed invitation; another identity with a stolen token gets nothing; suspension blocks reads and refresh.
+- Mutation check: removing the advisory lock did NOT fail the first parallel test (calls rarely overlap), so a deterministic race test with two held-open transactions was added. It fails with the lock removed and passes restored.
+- Full pipeline green: spec validate 14/14, format, lint, typecheck, unit coverage, types check, pgTAP, integration, build, e2e smoke.
+
+## Risks / not verified
+
+- Real Google OAuth, hosted hook registration and hosted Auth settings (Google-only) are not exercised locally; a manual round trip is needed before release.
+- Verified email is checked via `email_confirmed_at`; Google-only enforcement is a deployment setting.
+- Session deletion relies on GoTrue's `auth.sessions` shape (CLI 3.8); re-run the suspension tests on CLI upgrades.
+- Client-side cache clearing on identity change, and sign-in UI, are phase 3. Category seeding joins `activate` in phase 4.
+- Admin role changes and suspension UI do not exist yet; suspension is exercised via SQL.
+
 ## Next task
 
-Phase 2: restrict membership (profile, settings, roles, allowlist, invitations, RLS, pgTAP) as a new OpenSpec change, `restrict-membership`.
+Phase 3: build the app shell (routes, theme tokens, translated navigation, auth session handling) as a new OpenSpec change, `build-app-shell`.

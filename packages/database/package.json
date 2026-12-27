@@ -16,6 +16,8 @@
     "test:integration": "node ../../scripts/local-env.mjs vitest run integration"
   },
   "devDependencies": {
-    "@smart-wardrobe/config": "workspace:*"
+    "@smart-wardrobe/config": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1"
   }
 }
