@@ -98,7 +98,7 @@ test('layers keep center, rotation and stacking when the viewport changes size',
     page
       .getByTestId('layers')
       .getByRole('button')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+      .evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/ -?[0-9]+°$/, '')))
   const read = () =>
     page.evaluate(() => {
       const ed = (
@@ -161,7 +161,7 @@ test('stacking order is controllable and shown top first', async ({ page }) => {
     page
       .getByTestId('layers')
       .getByRole('button')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+      .evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/ -?[0-9]+°$/, '')))
   expect(await names()).toEqual(['Select Green coat', 'Select Blue jeans', 'Select Red tee'])
   await layer(page, 'Red tee').click()
   await page.getByRole('button', { name: 'Bring to front' }).click()

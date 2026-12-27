@@ -26,12 +26,17 @@ export function ItemCard({
   const url = useImageUrl(item.thumbKey)
   const name = item.name ?? t('clothes.unnamed')
   const cat = categories.find((c) => c.id === item.categoryId)
+  const catName = cardMode === 'image_name_category' && cat ? displayName(t, cat) : ''
+  // The accessible name carries everything the card shows, so a voice-control user can say what they read.
+  const label = [selecting ? t('clothes.selectItem', { name }) : t('clothes.open', { name }), catName]
+    .filter(Boolean)
+    .join(' ')
   return (
     <li className="relative">
       <button
         type="button"
         data-card-id={item.id}
-        aria-label={selecting ? t('clothes.selectItem', { name }) : t('clothes.open', { name })}
+        aria-label={label}
         aria-pressed={selecting ? selected : undefined}
         onClick={selecting ? onToggle : onOpen}
         className={`block w-full overflow-hidden rounded-card text-left ${borders ? 'border border-line' : ''} ${selected ? 'outline outline-2 outline-focus' : ''}`}
@@ -41,7 +46,7 @@ export function ItemCard({
         </div>
         {cardMode !== 'image' ? (
           <div className="p-2 text-sm">
-            <div className="truncate">{name}</div>
+            <div className="truncate">{name}</div>{' '}
             {cardMode === 'image_name_category' && cat ? (
               <div className="truncate text-muted">{displayName(t, cat)}</div>
             ) : null}

@@ -32,7 +32,14 @@ export function LayersPanel({
               type="button"
               data-layer-id={p.clothingId}
               aria-pressed={selected === p.clothingId}
-              aria-label={t('outfits.editor.selectLayer', { name })}
+              aria-label={[
+                t('outfits.editor.selectLayer', { name }),
+                g?.archived ? `(${t('outfits.editor.archivedGarment')})` : '',
+                failed[p.clothingId] ? t('outfits.editor.imageFailed') : '',
+                `${Math.round(p.rotation)}°`,
+              ]
+                .filter(Boolean)
+                .join(' ')}
               onClick={() => onSelect(p.clothingId)}
               className={`flex min-h-11 w-full items-center gap-2 rounded-card border px-2 text-left text-sm ${selected === p.clothingId ? 'border-fg bg-line' : 'border-line'}`}
             >
@@ -42,7 +49,7 @@ export function LayersPanel({
                 {g?.archived ? (
                   <span className="ml-1 text-xs text-muted">({t('outfits.editor.archivedGarment')})</span>
                 ) : null}
-              </span>
+              </span>{' '}
               {failed[p.clothingId] ? (
                 <span className="text-danger">{t('outfits.editor.imageFailed')}</span>
               ) : null}

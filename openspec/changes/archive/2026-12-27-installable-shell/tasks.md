@@ -14,4 +14,4 @@
 
 - [x] 3.1 pwa.spec on a built bundle: worker, precache contents, offline shell, installability
 - [x] 3.2 e2e: sign-out and Back; interrupted save, reconnect, one draft
-- [ ] 3.3 Full pipeline, PROGRESS, archive
+- [x] 3.3 Full pipeline, PROGRESS, archive
