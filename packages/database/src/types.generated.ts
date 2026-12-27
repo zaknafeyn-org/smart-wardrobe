@@ -690,7 +690,7 @@ isOneToOne: true
 { Args: { "p_item": string,"p_observed": Json,"p_op": string }; Returns: Json
                            },
 "refresh_preview":
-{ Args: { "p_outfit": string,"p_preview_op": string }; Returns: undefined
+{ Args: { "p_outfit": string,"p_preview_op": string,"p_published_at": string }; Returns: undefined
                            },
 "release_asset":
 { Args: { "p_asset": string }; Returns: undefined

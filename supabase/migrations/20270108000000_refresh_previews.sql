@@ -106,10 +106,11 @@ begin
 end $$;
 
 -- Swaps the preview of the PUBLISHED version for one rendered from its current garment images. The composition, name,
--- publication time, outfit revision and outfit count do not change; the old preview is retired. Replay-safe.
-create or replace function public.refresh_preview(p_outfit uuid, p_preview_op uuid) returns void
+-- publication time, outfit revision and outfit count do not change; the old preview is retired. Replay-safe. `p_published_at` is the
+-- publication the preview was drawn from; a different one (a republication meanwhile) is refused.
+create or replace function public.refresh_preview(p_outfit uuid, p_preview_op uuid, p_published_at timestamptz) returns void
 language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_member(); o public.outfits%rowtype; r public.reservations%rowtype; pv uuid; old_asset uuid; imgs uuid[];
+declare uid uuid := private.require_member(); o public.outfits%rowtype; r public.reservations%rowtype; pv uuid; old_asset uuid; imgs uuid[]; pat timestamptz;
 begin
   perform 1 from public.usage where user_id = uid for update;
   select * into o from public.outfits where id = p_outfit and owner = uid for update;
@@ -119,8 +120,11 @@ begin
     raise exception 'conflict' using errcode = 'P0001';
   end if;
   if r.published then return; end if; -- a retried refresh whose answer was lost
-  select id, preview_asset into pv, old_asset from public.outfit_versions where outfit = p_outfit and kind = 'published' for update;
+  select id, preview_asset, published_at into pv, old_asset, pat from public.outfit_versions where outfit = p_outfit and kind = 'published' for update;
   if pv is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  -- The garment images do not identify a publication: the same garments can be republished in a new layout while this preview
+  -- was being drawn. The publication it was drawn for is the one with this publication time.
+  if pat is distinct from p_published_at then raise exception 'conflict' using errcode = 'P0001'; end if;
   imgs := private.garment_images(pv);
   -- The garment images changed again while the preview was being made: it would be wrong the moment it is shown.
   if imgs is distinct from r.preview_assets or r.renderer_version is distinct from private.preview_renderer() then
@@ -135,6 +139,6 @@ begin
 end $$;
 
 revoke all on function public.reserve_preview(uuid, uuid, uuid, integer, integer, integer, integer, interval, text),
-  public.publish_outfit(uuid, integer, uuid), public.refresh_preview(uuid, uuid) from public, anon, authenticated;
+  public.publish_outfit(uuid, integer, uuid), public.refresh_preview(uuid, uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.reserve_preview(uuid, uuid, uuid, integer, integer, integer, integer, interval, text) to service_role;
-grant execute on function public.publish_outfit(uuid, integer, uuid), public.refresh_preview(uuid, uuid) to authenticated;
+grant execute on function public.publish_outfit(uuid, integer, uuid), public.refresh_preview(uuid, uuid, timestamptz) to authenticated;

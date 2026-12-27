@@ -15,7 +15,7 @@ Everything runs locally and needs no account, secret or paid service. Never put 
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium webkit   # browsers for the e2e tests
+pnpm --filter @smart-wardrobe/web exec playwright install chromium webkit   # browsers for the e2e tests
 ```
 
 ## 2. Start the local backend
@@ -111,7 +111,7 @@ Notes for the integration and e2e runs:
 | `apps/web`                  | React + Vite PWA; features under `src/features`, e2e under `e2e`         |
 | `packages/domain`           | Pure composition rules                                                   |
 | `packages/outfit-editor`    | Editor math and history                                                  |
-| `packages/image-processing` | Cut-out, resize and WebP encoding in workers                             |
+| `packages/image-processing` | Resize, WebP encoding and preview rendering in workers                   |
 | `packages/database`         | The typed client for the Supabase API, plus integration tests            |
 | `packages/ui`, `config`     | Shared components and tooling configuration                              |
 | `supabase`                  | Migrations, pgTAP tests, Edge Functions, seed                            |

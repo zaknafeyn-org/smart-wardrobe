@@ -43,7 +43,7 @@ export async function refreshOnePreview(outfitId: string): Promise<boolean> {
       target: 'published',
     }),
   )
-  await again(() => refreshPreview(client, outfitId, op))
+  await again(() => refreshPreview(client, outfitId, op, o.published!.publishedAt!))
   return true
 }
 

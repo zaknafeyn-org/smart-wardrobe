@@ -252,8 +252,13 @@ describe('refreshing the preview of a publication', () => {
       thumb: PTHUMB,
       target: 'published',
     })
-    await refreshPreview(m.client, d.id, op)
-    await refreshPreview(m.client, d.id, op) // a retry after a lost answer
+    const publishedNow = (await getOutfit(m.client, d.id))!.published!.publishedAt!
+    // a preview drawn for another publication time is refused, whatever the garments
+    await expect(refreshPreview(m.client, d.id, op, '2000-01-01T00:00:00Z')).rejects.toMatchObject({
+      code: 'conflict',
+    })
+    await refreshPreview(m.client, d.id, op, publishedNow)
+    await refreshPreview(m.client, d.id, op, publishedNow) // a retry after a lost answer
     const card = (await listOutfits(m.client, 'published', null, null, 10)).items[0]!
     expect(card.previewStale).toBe(false)
     expect(card.previewThumbKey).not.toBe(at.previewThumbKey)
@@ -277,7 +282,8 @@ describe('refreshing the preview of a publication', () => {
     const d = await draftOf(m, [item])
     const first = await preview(m, d.id, d.rev)
     await publishOutfit(m.client, d.id, d.rev, first.op)
-    await expect(refreshPreview(m.client, d.id, first.op)).rejects.toMatchObject({ code: 'conflict' })
+    const pat = (await getOutfit(m.client, d.id))!.published!.publishedAt!
+    await expect(refreshPreview(m.client, d.id, first.op, pat)).rejects.toMatchObject({ code: 'conflict' })
     const op = randomUUID()
     await uploadOutfitPreview(m.client, {
       operationKey: op,

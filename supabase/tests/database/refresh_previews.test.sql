@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(28);
 
 select tests.create_user('rf-a@example.test') as a \gset
 select tests.create_user('rf-b@example.test') as b \gset
@@ -57,28 +57,28 @@ select is((select preview_target from public.reservations where operation_key = 
 select throws_ok(format($$select public.reserve_preview(%L, '50000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 1, 1, 2000, 500, interval '15 minutes', 'draft')$$, :'a'), 'P0001', 'operation_conflict', 'an operation key keeps its target');
 
 select tests.as_user(:'a'::uuid);
-select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002')$$, 'P0001', 'conflict', 'refreshing before the preview is stored is refused');
+select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'))$$, 'P0001', 'conflict', 'refreshing before the preview is stored is refused');
 select tests.as_postgres();
 select public.finalize_preview(:'a', '50000000-0000-0000-0000-000000000002', 2000, 500, 100, 120, 50, 60, true, repeat('d', 64));
 select id as p2 from public.reservations where operation_key = '50000000-0000-0000-0000-000000000002' \gset
 select tests.as_user(:'a'::uuid);
 select throws_ok(format($$select public.publish_outfit('10000000-0000-0000-0000-000000000001', %s, '50000000-0000-0000-0000-000000000002')$$, :'rev3'), 'P0001', 'conflict', 'a preview made for the publication cannot publish the draft');
-select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001')$$, 'P0001', 'conflict', 'a preview made for the draft cannot refresh the publication');
+select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'))$$, 'P0001', 'conflict', 'a preview made for the draft cannot refresh the publication');
 select tests.as_user(:'b'::uuid);
-select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002')$$, 'P0001', 'not_found', 'another member cannot refresh it');
+select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'))$$, 'P0001', 'not_found', 'another member cannot refresh it');
 select tests.as_user(:'a'::uuid);
 
 -- the garment image changes AGAIN before the refresh lands: it would be wrong at once
 select tests.as_postgres();
 update public.clothing_items set image_id = '40000000-0000-0000-0000-000000000004' where id = '00000000-0000-0000-0000-000000000001';
 select tests.as_user(:'a'::uuid);
-select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002')$$, 'P0001', 'conflict', 'a preview of images that changed again is refused');
+select throws_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'))$$, 'P0001', 'conflict', 'a preview of images that changed again is refused');
 select is((select preview_asset from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'), :'p1'::uuid, 'and nothing changed');
 select tests.as_postgres();
 update public.clothing_items set image_id = '40000000-0000-0000-0000-000000000003' where id = '00000000-0000-0000-0000-000000000001';
 select tests.as_user(:'a'::uuid);
 
-select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002');
+select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'));
 select is((select preview_asset from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'), :'p2'::uuid, 'the publication has the new preview');
 select is((select preview_stale from public.list_outfits('published') limit 1), false, 'which is not stale');
 select is(public.get_outfit('10000000-0000-0000-0000-000000000001')->'published'->'composition', :'comp0'::jsonb, 'the published composition is untouched');
@@ -88,7 +88,7 @@ select is((select outfit_count from public.usage where user_id = :'a'::uuid), :'
 select is((select state from public.image_assets where id = :'p1'::uuid), 'pending_delete', 'the old preview is retired');
 select is((select stored_bytes - :'sb0'::bigint from public.usage where user_id = :'a'::uuid), 0::bigint, 'the owner pays for one preview, not two');
 select is(public.get_outfit('10000000-0000-0000-0000-000000000001')->'draft'->'meta'->>'title', 'Look edited', 'the draft the member was writing is untouched');
-select lives_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002')$$, 'a repeated refresh is accepted');
+select lives_ok($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000002', (select published_at from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'))$$, 'a repeated refresh is accepted');
 select is((select preview_asset from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'), :'p2'::uuid, 'and changes nothing');
 
 -- a draft with exactly the images of the new preview: only the target keeps that preview from publishing it
@@ -98,6 +98,24 @@ select public.reserve_preview(:'a', '50000000-0000-0000-0000-000000000003', '100
 select public.finalize_preview(:'a', '50000000-0000-0000-0000-000000000003', 2000, 500, 100, 120, 50, 60, true, repeat('e', 64));
 select tests.as_user(:'a'::uuid);
 select throws_ok(format($$select public.publish_outfit('10000000-0000-0000-0000-000000000001', %s, '50000000-0000-0000-0000-000000000003')$$, :'rev4'), 'P0001', 'conflict', 'even for the same images, a publication preview does not publish the draft');
+
+-- another device republishes the SAME garments in a new layout while a refresh is being drawn: the old picture must not win
+select tests.as_postgres();
+update public.outfit_versions set published_at = now() - interval '1 day' where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published';
+update public.clothing_items set image_id = '40000000-0000-0000-0000-000000000004' where id = '00000000-0000-0000-0000-000000000002';
+select published_at as pat1 from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published' \gset
+select public.reserve_preview(:'a', '50000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000001', 1, 1, 2000, 500, interval '15 minutes', 'published');
+select public.finalize_preview(:'a', '50000000-0000-0000-0000-000000000004', 2000, 500, 100, 120, 50, 60, true, repeat('f', 64));
+select tests.as_user(:'a'::uuid);
+select public.save_draft('10000000-0000-0000-0000-000000000001', gen_random_uuid(), :'rev4'::int, jsonb_set(pg_temp.doc(array['00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002']::uuid[], 'Moved'), '{composition,items,0,centerX}', '0.1')) as rev5 \gset
+select tests.as_postgres();
+select public.reserve_preview(:'a', '50000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000001', :'rev5'::int, 1, 2000, 500);
+select public.finalize_preview(:'a', '50000000-0000-0000-0000-000000000005', 2000, 500, 100, 120, 50, 60, true, repeat('9', 64));
+select tests.as_user(:'a'::uuid);
+select public.publish_outfit('10000000-0000-0000-0000-000000000001', :'rev5'::int, '50000000-0000-0000-0000-000000000005');
+select throws_ok(format($$select public.refresh_preview('10000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000004', %L)$$, :'pat1'), 'P0001', 'conflict', 'a preview of a publication that was replaced meanwhile is refused, even for the same garment images');
+select tests.as_postgres();
+select is((select preview_asset from public.outfit_versions where outfit = '10000000-0000-0000-0000-000000000001' and kind = 'published'), (select asset_id from public.reservations where operation_key = '50000000-0000-0000-0000-000000000005'), 'and the newer publication keeps its own preview');
 
 select * from finish();
 rollback;
