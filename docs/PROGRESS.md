@@ -9,7 +9,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 2 / restrict-membership    | 4704f9f..94b6bae | See "Phase 2 evidence"                                | Real Google OAuth and hosted hook untested                                | Archived                          |
 | 3 / build-app-shell        | b8e3df4..9e988a5 | See "Phase 3 evidence"                                | Non-Chromium browsers, real device                                        | Archived                          |
 | 4 / organize-wardrobe      | 7e81a1e..ee31407 | See "Phase 4 evidence"                                | Drag reorder; physical-device pass                                        | Archived                          |
-| 5 / process-private-images | see git log      | See "Phase 5 evidence"                                | Physical iPhone upload, hosted cleanup schedule and function limits       | Phase 6 (browse and edit clothes) |
+| 5 / process-private-images | cc54e85..5e3dda0 | See "Phase 5 evidence"                                | Physical iPhone upload, hosted cleanup schedule and function limits       | Phase 6 (browse and edit clothes) |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
