@@ -13,8 +13,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 6a / browse-and-edit-clothes | 14da34d..8569385 | See "Phase 6a evidence"                               | Physical iPhone browse and edit; hosted plans; usage filters and sorts (phase 8)                          |
 | 6b / replace-item-image      | 0894df8..1117111 | See "Phase 6b evidence"                               | Physical iPhone replace; hosted cleanup schedule; multi-file review and suggestions (deferred)            |
 | 6c / review-multiple-uploads | 78f7ff3..7a6ffc1 | See "Phase 6c evidence"                               | Physical iPhone batch run; hosted rate limit; crop UI (deferred)                                          |
-| 7a / compose-outfit          | see git log      | See "Phase 7a evidence"                               | Real-finger gestures on a phone (Phase 0 carry-over); editor performance with 30 real garments on a phone |
-| 7b / export-outfit           | see git log      | See "Phase 7b evidence"                               | Native share sheet on a phone; large exports on a phone                                                   |
+| 7a / compose-outfit          | ac4d4db..6eade91 | See "Phase 7a evidence"                               | Real-finger gestures on a phone (Phase 0 carry-over); editor performance with 30 real garments on a phone |
+| 7b / export-outfit           | 2c722e1..1e683dd | See "Phase 7b evidence"                               | Native share sheet on a phone; large exports on a phone                                                   |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
