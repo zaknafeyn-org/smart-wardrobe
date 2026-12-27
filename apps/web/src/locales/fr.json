@@ -1,0 +1,99 @@
+{
+  "app": {
+    "name": "Smart Wardrobe"
+  },
+  "common": {
+    "close": "Fermer",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "error": "Une erreur est survenue. Veuillez réessayer.",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "saveFailed": "Échec de l’enregistrement. Réessayez."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "clothes": "Vêtements",
+    "outfits": "Tenues",
+    "collections": "Collections",
+    "profile": "Profil"
+  },
+  "auth": {
+    "title": "Votre garde-robe privée",
+    "tagline": "Connectez-vous pour ouvrir votre armoire. Accès sur invitation uniquement.",
+    "google": "Continuer avec Google",
+    "working": "Connexion en cours…",
+    "testEmail": "E-mail de test",
+    "testPassword": "Mot de passe de test",
+    "testSubmit": "Connexion de test",
+    "failed": "Échec de la connexion. Veuillez réessayer.",
+    "pendingTitle": "Vous n’êtes pas encore sur la liste",
+    "pendingBody": "Ce compte Google n’a pas été invité. Demandez un lien d’invitation au propriétaire, puis reconnectez-vous.",
+    "suspendedTitle": "Accès suspendu",
+    "suspendedBody": "Ce compte est actuellement suspendu. Contactez le propriétaire.",
+    "signOut": "Se déconnecter"
+  },
+  "clothes": {
+    "title": "Vêtements",
+    "empty": {
+      "title": "Votre armoire est vide",
+      "body": "Les vêtements ajoutés apparaîtront ici."
+    },
+    "count_one": "{{count}} article",
+    "count_many": "{{count}} d’articles",
+    "count_other": "{{count}} articles",
+    "open": "Ouvrir {{name}}",
+    "fixtureName": "Article exemple {{n}}",
+    "details": "Détails",
+    "detailsBody": "Lecture seule. La modification arrivera ici dans une prochaine version.",
+    "notFound": "Cet article n’existe plus.",
+    "fixtureCategory": "Catégorie exemple"
+  },
+  "outfits": {
+    "title": "Tenues",
+    "empty": {
+      "title": "Aucune tenue pour l’instant",
+      "body": "Les tenues que vous composez apparaîtront ici."
+    }
+  },
+  "collections": {
+    "title": "Collections",
+    "empty": {
+      "title": "Les collections arrivent",
+      "body": "Rien à gérer ici pour l’instant."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "identity": "Identité",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail de connexion",
+    "saveNames": "Enregistrer les noms",
+    "display": "Affichage",
+    "language": "Langue",
+    "theme": "Thème",
+    "themeOptions": {
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "borders": "Bordures des cartes",
+    "cardMode": "Libellés des cartes",
+    "cardModes": {
+      "image": "Image seule",
+      "image_name": "Image et nom",
+      "image_name_category": "Image, nom et catégorie"
+    },
+    "columns": "Colonnes",
+    "columnsPhone": "Téléphone",
+    "columnsTablet": "Tablette",
+    "columnsDesktop": "Ordinateur",
+    "batchSize": "Articles par lot",
+    "languages": {
+      "en": "English",
+      "uk": "Українська",
+      "fr": "Français"
+    }
+  }
+}

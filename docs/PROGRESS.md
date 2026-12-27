@@ -123,6 +123,23 @@ Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScr
 - Client-side cache clearing on identity change, and sign-in UI, are phase 3. Category seeding joins `activate` in phase 4.
 - Admin role changes and suspension UI do not exist yet; suspension is exercised via SQL.
 
+## Phase 3 evidence (build-app-shell)
+
+- New `packages/ui` (Tailwind v4 tokens from the design system, light/dark, Radix Dialog, 44 px Button, theme helper). `apps/web` now has TanStack Router routes (Clothes with `?item=` dialog, Outfits, Collections, Profile), i18next en/uk/fr, Google sign-in, invitation carry-through, activation states (denied, suspended, error) and a Profile screen persisting names and display preferences.
+- Migration `20261229000000_settings_ranges.sql` fixes a phase 2 mismatch: columns phone 2-4 (default 2), tablet 3-6 (5), desktop 4-10 (6), batch 25/50/100. pgTAP now 73 assertions, all pass.
+- Unit: 18 web tests (locale detection and key parity incl. Ukrainian plurals, invitation token handling, grid breakpoints, AuthGate states), 13 database, 2 ui; all pass.
+- E2E against the local stack (15 tests, Chromium): signed-out sees nothing private; unlisted identity sees only the pending screen; four labeled tabs; Collections empty with no controls; language/theme/names persist across reload; sign-out then a different user shows none of the previous settings and no leftover session in storage; at 320 px every English, Ukrainian and French tab label fits inside its tab and tabs are at least 44 px tall (mutating font size to 19 px fails these); with a 60-card grid, opening card 30 then browser Back closes the dialog, refocuses the card, keeps scroll position and all 60 cards; Escape and Close refocus the card; a deep link to a missing item shows a not-found dialog and Escape stays in the app; per-device column preference applies by viewport. Three 320 px per-language screenshot baselines were generated.
+- Production safety: `vite build` aborts if VITE_TEST_LOGIN or VITE_SHELL_FIXTURES is set; verified.
+- Mistakes caught on the way: `role="alert"` on a heading hid it from heading queries (removed); a deep-link test raced sign-in (fixed); Testing Library cleanup needed explicit setup.
+
+## Risks / not verified
+
+- Google OAuth redirect, hosted settings and the real consent flow are untested; only the local password test login ran.
+- Only Chromium was exercised for the shell, no physical iPhone/Android check, no Safari or Firefox pass. The 320 px label check is a layout measurement, not a screen-reader or zoom audit; a full accessibility pass is phase 13.
+- Screenshot baselines are macOS-rendered and skipped when CI is set; Linux baselines still need to be generated. Tolerance is 0.2% of pixels, so small text changes may not fail them; the geometry assertions are the real guard.
+- Web unit coverage is only 19% of statements (hooks and screens are covered by e2e, not unit tests), below the 80% target in docs/TESTING.md and not enforced yet.
+- Dialog is read-only on synthetic fixtures; no Edit action, real garment data or loading/offline states beyond the auth states exist yet.
+
 ## Next task
 
-Phase 3: build the app shell (routes, theme tokens, translated navigation, auth session handling) as a new OpenSpec change, `build-app-shell`.
+Phase 4: organize a wardrobe (seed per-owner categories once in `activate`, reorder/reassign, dictionary management, constraints) as `organize-wardrobe`.

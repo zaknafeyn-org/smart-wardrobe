@@ -1,5 +1,5 @@
 begin;
-select plan(60);
+select plan(66);
 
 -- identities
 select tests.create_user('Pgtap-Operator@Example.test') as operator \gset
@@ -100,6 +100,15 @@ select tests.as_user(:'operator'::uuid);
 select is((select count(*)::int from public.profiles where user_id <> auth.uid()), 0, 'admin cannot read other profiles');
 select is((select count(*)::int from public.user_settings where user_id <> auth.uid()), 0, 'admin cannot read other settings');
 select cmp_ok((select count(*)::int from public.usage), '>=', 3, 'admin reads aggregate usage');
+
+-- ---- display preference ranges (design system)
+select tests.as_user(:'invitee'::uuid);
+select is((select columns_tablet::int from public.user_settings), 5, 'tablet default 5');
+select is((select columns_desktop::int from public.user_settings), 6, 'desktop default 6');
+select throws_ok($$update public.user_settings set columns_phone = 1$$, '23514', null, 'phone columns below 2 rejected');
+select throws_ok($$update public.user_settings set columns_desktop = 11$$, '23514', null, 'desktop columns above 10 rejected');
+select throws_ok($$update public.user_settings set batch_size = 30$$, '23514', null, 'batch size must be 25, 50 or 100');
+select lives_ok($$update public.user_settings set batch_size = 100, columns_tablet = 3$$, 'valid preference accepted');
 
 -- ---- hook
 select tests.as_postgres();

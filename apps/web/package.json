@@ -15,22 +15,33 @@
     "@smart-wardrobe/database": "workspace:*",
     "@smart-wardrobe/domain": "workspace:*",
     "@smart-wardrobe/outfit-editor": "workspace:*",
+    "@smart-wardrobe/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-router": "^1.172.1",
+    "i18next": "^27.2.17",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@smart-wardrobe/config": "workspace:*",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
+    "pg": "^8.23.1",
+    "tailwindcss": "^4.3.5",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2",
-    "@smart-wardrobe/config": "workspace:*"
+    "vitest": "^5.1.2"
   }
 }

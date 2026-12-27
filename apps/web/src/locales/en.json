@@ -1,0 +1,98 @@
+{
+  "app": {
+    "name": "Smart Wardrobe"
+  },
+  "common": {
+    "close": "Close",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "error": "Something went wrong. Please try again.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveFailed": "Could not save. Try again."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "clothes": "Clothes",
+    "outfits": "Outfits",
+    "collections": "Collections",
+    "profile": "Profile"
+  },
+  "auth": {
+    "title": "Your private wardrobe",
+    "tagline": "Sign in to open your closet. Access is by invitation only.",
+    "google": "Continue with Google",
+    "working": "Signing you in…",
+    "testEmail": "Test email",
+    "testPassword": "Test password",
+    "testSubmit": "Test sign in",
+    "failed": "Sign-in failed. Please try again.",
+    "pendingTitle": "You are not on the list yet",
+    "pendingBody": "This Google account has not been invited. Ask the owner for an invitation link, then sign in again.",
+    "suspendedTitle": "Access paused",
+    "suspendedBody": "This account is currently suspended. Contact the owner for help.",
+    "signOut": "Sign out"
+  },
+  "clothes": {
+    "title": "Clothes",
+    "empty": {
+      "title": "Your closet is empty",
+      "body": "Garments you add will appear here."
+    },
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "open": "Open {{name}}",
+    "fixtureName": "Sample item {{n}}",
+    "details": "Details",
+    "detailsBody": "Read-only view. Editing opens from here in a later release.",
+    "notFound": "This item no longer exists.",
+    "fixtureCategory": "Sample category"
+  },
+  "outfits": {
+    "title": "Outfits",
+    "empty": {
+      "title": "No outfits yet",
+      "body": "Looks you compose will appear here."
+    }
+  },
+  "collections": {
+    "title": "Collections",
+    "empty": {
+      "title": "Collections are coming",
+      "body": "Nothing to manage here yet."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "identity": "Identity",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Login email",
+    "saveNames": "Save names",
+    "display": "Display",
+    "language": "Language",
+    "theme": "Theme",
+    "themeOptions": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "borders": "Card borders",
+    "cardMode": "Card labels",
+    "cardModes": {
+      "image": "Image only",
+      "image_name": "Image and name",
+      "image_name_category": "Image, name and category"
+    },
+    "columns": "Columns",
+    "columnsPhone": "Phone",
+    "columnsTablet": "Tablet",
+    "columnsDesktop": "Desktop",
+    "batchSize": "Items per batch",
+    "languages": {
+      "en": "English",
+      "uk": "Українська",
+      "fr": "Français"
+    }
+  }
+}

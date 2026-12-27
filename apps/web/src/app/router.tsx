@@ -1,0 +1,66 @@
+import { createRootRoute, createRoute, createRouter, Navigate, Outlet } from '@tanstack/react-router'
+import { AuthGate } from '../features/auth'
+import { OutfitsScreen } from '../features/outfits'
+import { ProfileScreen, useApplyPreferences } from '../features/profile'
+import { ClothesScreen } from '../features/wardrobe'
+import { CollectionsScreen } from './CollectionsScreen'
+import { TabBar } from './TabBar'
+
+function Shell() {
+  return (
+    <AuthGate>
+      {(auth) => (
+        <Applied account={auth.account}>
+          <div className="mx-auto min-h-dvh max-w-6xl pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+            <Outlet />
+          </div>
+          <TabBar />
+        </Applied>
+      )}
+    </AuthGate>
+  )
+}
+import type { ReactNode } from 'react'
+import type { ActiveAuth } from '../features/auth'
+function Applied({ account, children }: { account: ActiveAuth['account']; children: ReactNode }) {
+  useApplyPreferences(account)
+  return <>{children}</>
+}
+
+const root = createRootRoute({ component: Shell })
+const index = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: () => <Navigate to="/clothes" replace />,
+})
+const clothes = createRoute({
+  getParentRoute: () => root,
+  path: '/clothes',
+  validateSearch: (s: Record<string, unknown>): { item?: string } =>
+    typeof s.item === 'string' && s.item ? { item: s.item } : {},
+  component: function ClothesRoute() {
+    return <AuthGate>{(auth) => <ClothesScreen auth={auth} />}</AuthGate>
+  },
+})
+const outfits = createRoute({ getParentRoute: () => root, path: '/outfits', component: OutfitsScreen })
+const collections = createRoute({
+  getParentRoute: () => root,
+  path: '/collections',
+  component: CollectionsScreen,
+})
+const profile = createRoute({
+  getParentRoute: () => root,
+  path: '/profile',
+  component: function ProfileRoute() {
+    return <AuthGate>{(auth) => <ProfileScreen auth={auth} />}</AuthGate>
+  },
+})
+
+export const router = createRouter({
+  routeTree: root.addChildren([index, clothes, outfits, collections, profile]),
+})
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
