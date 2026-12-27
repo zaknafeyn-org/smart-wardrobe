@@ -769,7 +769,7 @@
     "interrupted": "La restauration s’est arrêtée après {{garments}} vêtements et {{outfits}} tenues.",
     "finishAnyway": "Garder ce qui a été restauré",
     "remove": "Retirer ce que cette restauration a ajouté",
-    "confirmRemoval": "Seuls les vêtements, tenues et étiquettes créés par cette restauration sont supprimés. Ce que vous aviez avant, ou avez modifié depuis, reste. Cette action est irréversible.",
+    "confirmRemoval": "Seuls les vêtements, tenues et étiquettes créés par cette restauration sont supprimés. Ce que vous aviez avant reste. Cette action est irréversible.",
     "removeYes": "Les retirer",
     "done": "{{garments}} vêtements et {{outfits}} tenues restaurés.",
     "doneHint": "Les aperçus des tenues sont redessinés la première fois que vous les ouvrez ou les publiez.",

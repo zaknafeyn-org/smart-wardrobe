@@ -765,7 +765,7 @@
     "interrupted": "The restore stopped after {{garments}} garments and {{outfits}} outfits.",
     "finishAnyway": "Keep what was restored",
     "remove": "Remove what this restore added",
-    "confirmRemoval": "This removes only the garments, outfits and labels this restore created. Anything you had before, or changed since, stays. This cannot be undone.",
+    "confirmRemoval": "This removes only the garments, outfits and labels this restore created. Anything you had before stays. This cannot be undone.",
     "removeYes": "Remove them",
     "done": "Restored {{garments}} garments and {{outfits}} outfits.",
     "doneHint": "Outfit previews are drawn again the first time you open or publish them.",

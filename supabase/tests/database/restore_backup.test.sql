@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(33);
 
 select tests.create_user('rb-a@example.test') as a \gset
 select tests.create_user('rb-b@example.test') as b \gset
@@ -71,7 +71,13 @@ select throws_ok(format($f$select public.restore_finish(%L)$f$, :'job'), 'P0001'
 
 -- rollback removes only what the job made
 select tests.as_user(:'a'::uuid);
-select public.restore_rollback(:'job'::uuid) as res \gset
+select (select count(*)::int from public.clothing_items where owner = :'a'::uuid) as items_before, (select item_count from public.usage where user_id = :'a'::uuid) as usage_before \gset
+select public.restore_rollback(:'job'::uuid)::text as res \gset
+select is((:'res'::jsonb)->>'garments', '2', 'the rollback reports the two garments it created');
+select is((select count(*)::int from public.clothing_items where id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2')), 0, 'and they are gone, archived one included');
+select is((select count(*)::int from public.clothing_items where owner = :'a'::uuid), :'items_before'::int - 2, 'nothing else was removed');
+select is((select count(*)::int from public.categories where owner = :'a'::uuid and label = 'Capes'), 0, 'the category it created is gone, with its subcategory');
+select is((select count(*)::int from public.tags where owner = :'a'::uuid and label = 'party'), 0, 'and the tag it created');
 select is((select count(*)::int from public.outfits where owner = :'a'::uuid), 0, 'the rollback removed the outfit it created');
 select is((select count(*)::int from public.clothing_items where id = '00000000-0000-0000-0000-0000000000a2'), 1, 'and kept the garment that was already there');
 select is((select count(*)::int from public.tags where owner = :'a'::uuid and label = 'office'), 1, 'and the tag that was mapped');

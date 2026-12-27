@@ -265,3 +265,73 @@ test('a backup that cannot be trusted is refused before anything changes', async
   await b.ctx.close()
   void readFileSync
 })
+
+test('removing a partial restore deletes what it created, gives back the quota it used, and keeps what the account already had', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000)
+  const a = await backupOf(page, 'rm-a')
+  const b = await secondMember(browser, 'rm-b')
+  await withDb(async (db) => {
+    const cat = (
+      await db.query("select id from public.categories where owner = $1 and seed_key = 'tops'", [b.owner])
+    ).rows[0].id
+    await db.query(
+      "insert into public.clothing_items (owner, category_id, name, created_at) values ($1, $2, 'Mine already', now() - interval '1 day')",
+      [b.owner, cat],
+    )
+    await db.query("insert into public.tags (owner, label) values ($1, 'mine')", [b.owner])
+  })
+  const state = () =>
+    withDb(async (db) => ({
+      items: (
+        await db.query('select name from public.clothing_items where owner = $1 order by name', [b.owner])
+      ).rows.map((r) => r.name),
+      tags: (
+        await db.query('select label from public.tags where owner = $1 order by label', [b.owner])
+      ).rows.map((r) => r.label),
+      locations: (await db.query('select count(*)::int n from public.locations where owner = $1', [b.owner]))
+        .rows[0].n,
+      categories: (
+        await db.query('select count(*)::int n from public.categories where owner = $1', [b.owner])
+      ).rows[0].n,
+      usage: (
+        await db.query(
+          'select item_count, stored_bytes::int8 as stored_bytes, outfit_count from public.usage where user_id = $1',
+          [b.owner],
+        )
+      ).rows[0],
+    }))
+  const before = await state()
+  let seen = 0
+  await b.page.route('**/functions/v1/upload-image', async (route) => {
+    if (++seen > 1)
+      await route.abort('failed') // the first garment is made, the rest fail
+    else await route.continue()
+  })
+  await b.page.goto('/profile/restore')
+  await b.page.getByTestId('restore-file').setInputFiles(file(a.bytes))
+  await expect(b.page.getByTestId('restore-review')).toBeVisible({ timeout: 60_000 })
+  await b.page.getByTestId('restore-start').click()
+  await expect(b.page.getByTestId('restore-interrupted')).toBeVisible({ timeout: 120_000 })
+  const partial = await state()
+  expect(partial.items.length).toBe(before.items.length + 1) // one garment was really made
+  expect(partial.usage.item_count).toBe(before.usage.item_count + 1)
+  expect(partial.tags).toContain('office') // and labels from the backup
+  // the confirmation says what is removed, and nothing happens until it is accepted
+  await b.page.getByTestId('restore-remove').click()
+  await expect(b.page.getByTestId('restore-confirm')).toBeVisible()
+  expect(await state()).toEqual(partial)
+  await b.page.getByTestId('restore-remove-yes').click()
+  await expect(b.page.getByTestId('restore-removed')).toContainText('Removed 1 garments', { timeout: 60_000 })
+  const after = await state()
+  expect(after.items).toEqual(before.items)
+  expect(after.tags).toEqual(before.tags)
+  expect(after.locations).toBe(before.locations)
+  expect(after.categories).toBe(before.categories)
+  expect(after.usage.item_count).toBe(before.usage.item_count)
+  expect(after.usage.outfit_count).toBe(before.usage.outfit_count)
+  expect(after.items).toContain('Mine already')
+  await b.ctx.close()
+})

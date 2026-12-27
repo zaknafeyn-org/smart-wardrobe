@@ -133,6 +133,8 @@ export function useRestore(userId: string, t: (k: string) => string) {
   const archive = useRef<BackupArchive | null>(null)
   const job = useRef<string | null>(null)
   const stateRef = useRef(state)
+  /** Failures of the current run, counted synchronously: state is only updated after React renders, which is too late to decide how a run ends. */
+  const failed = useRef(0)
   useEffect(() => {
     stateRef.current = state
   }, [state])
@@ -184,11 +186,13 @@ export function useRestore(userId: string, t: (k: string) => string) {
 
   const bump = (k: 'garments' | 'outfits' | 'failed') =>
     setState((p) => ({ ...p, progress: { ...p.progress, [k]: p.progress[k] + 1 } }))
-  const fail = (code: string) =>
+  const fail = (code: string) => {
+    failed.current++
     setState((p) => ({
       ...p,
       progress: { ...p.progress, failed: p.progress.failed + 1, reason: p.progress.reason ?? code },
     }))
+  }
 
   const run = useCallback(async () => {
     const s = stateRef.current
@@ -197,6 +201,7 @@ export function useRestore(userId: string, t: (k: string) => string) {
     setState((p) => ({ ...p, phase: 'restoring', progress: NOTHING }))
     const c = getClient()
     let stopped: string | null = null
+    failed.current = 0
     try {
       const begun = await restoreBegin(c, a.hash)
       job.current = begun.job
@@ -265,10 +270,10 @@ export function useRestore(userId: string, t: (k: string) => string) {
           },
         )
       }
-      if (s.replaceSettings && !stopped && stateRef.current.progress.failed === 0) {
+      if (s.replaceSettings && !stopped && failed.current === 0) {
         await restoreSettings(c, begun.job, b.settings)
       }
-      if (!stopped && stateRef.current.progress.failed === 0) {
+      if (!stopped && failed.current === 0) {
         await restoreFinish(c, begun.job)
         setState((p) => ({ ...p, phase: 'done' }))
       } else setState((p) => ({ ...p, phase: 'interrupted' }))
