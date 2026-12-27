@@ -23,7 +23,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 10a / import-garments        | d6137ed          | See "Phase 10a evidence"                              | Importing a real ZIP of 100 photos on a phone (memory, time); multi-image upload sharing the review screen |
 | 10b / export-data            | 804aed5          | See "Phase 10b evidence"                              | Building a full backup of a large wardrobe on a phone (memory, time)                                       |
 | 10c / restore-backup         | d52b377          | See "Phase 10c evidence"                              | Restoring a very large backup on a phone (the ZIP is held in memory in the worker); no physical device run |
-| 11a / share-links            | see git log      | See "Phase 11a evidence"                              | Edge function not deployed; unattended links show a refresh state until the owner opens the app            |
+| 11a / share-links            | 483de8d          | See "Phase 11a evidence"                              | Edge function not deployed; unattended links show a refresh state until the owner opens the app            |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
