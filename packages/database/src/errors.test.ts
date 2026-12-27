@@ -11,6 +11,9 @@ describe('toDataError', () => {
     ['P0001', 'invalid_destination', 'invalid_destination'],
     ['P0001', 'stale_order', 'stale_order'],
     ['P0001', 'not_found', 'not_found'],
+    ['P0001', 'stale', 'stale'],
+    ['P0001', 'invalid_selection', 'invalid_selection'],
+    ['23503', undefined, 'invalid_reference'],
     ['P0001', 'something else', 'request_failed'],
     ['XX000', 'boom', 'request_failed'],
   ])('maps %s %s to %s', (code, message, expected) => {

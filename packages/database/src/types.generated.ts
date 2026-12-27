@@ -85,16 +85,42 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
-                },"clothing_items": {
+                },"clothing_colors": {
                   Row: {
-                    "archived_at": string | null,"category_id": string,"created_at": string,"id": string,"image_id": string | null,"name": string | null,"owner": string,"revision": number,"subcategory_id": string | null,"updated_at": string
+                    "color_id": string | null,"item_id": string,"owner": string,"palette_key": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"id"?: string,"image_id"?: string | null,"name"?: string | null,"owner": string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                    "color_id"?: string | null,"item_id": string,"owner": string,"palette_key"?: string | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"id"?: string,"image_id"?: string | null,"name"?: string | null,"owner"?: string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                    "color_id"?: string | null,"item_id"?: string,"owner"?: string,"palette_key"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clothing_colors_owner_color_id_fkey"
+      columns: ["owner","color_id"]
+isOneToOne: false
+      referencedRelation: "colors"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "clothing_colors_owner_item_id_fkey"
+      columns: ["owner","item_id"]
+isOneToOne: false
+      referencedRelation: "clothing_items"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"clothing_items": {
+                  Row: {
+                    "archived_at": string | null,"brand": string | null,"category_id": string,"created_at": string,"favorite": boolean,"id": string,"image_id": string | null,"location_id": string | null,"name": string | null,"name_sort": string | null,"notes": string | null,"owner": string,"revision": number,"seasons": (string)[],"size": string | null,"subcategory_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"brand"?: string | null,"category_id": string,"created_at"?: string,"favorite"?: boolean,"id"?: string,"image_id"?: string | null,"location_id"?: string | null,"name"?: string | null,"name_sort"?: never,"notes"?: string | null,"owner": string,"revision"?: number,"seasons"?: (string)[],"size"?: string | null,"subcategory_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"brand"?: string | null,"category_id"?: string,"created_at"?: string,"favorite"?: boolean,"id"?: string,"image_id"?: string | null,"location_id"?: string | null,"name"?: string | null,"name_sort"?: never,"notes"?: string | null,"owner"?: string,"revision"?: number,"seasons"?: (string)[],"size"?: string | null,"subcategory_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -120,6 +146,38 @@ isOneToOne: false
       columns: ["owner","image_id"]
 isOneToOne: false
       referencedRelation: "image_assets"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "clothing_items_owner_location_id_fkey"
+      columns: ["owner","location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"clothing_tags": {
+                  Row: {
+                    "item_id": string,"owner": string,"tag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "item_id": string,"owner": string,"tag_id": string
+                  }
+                  Update: {
+                    "item_id"?: string,"owner"?: string,"tag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "clothing_tags_owner_item_id_fkey"
+      columns: ["owner","item_id"]
+isOneToOne: false
+      referencedRelation: "clothing_items"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "clothing_tags_owner_tag_id_fkey"
+      columns: ["owner","tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
       referencedColumns: ["owner","id"]
     }
                   ]
@@ -394,6 +452,9 @@ isOneToOne: true
             "activate":
 { Args: { "invitation_token"?: string }; Returns: Json
                            },
+"bulk_update":
+{ Args: { "p_ids": (string)[],"p_op": Json }; Returns: number
+                           },
 "claim_expired_reservations":
 { Args: { "lease"?: string,"p_limit"?: number }; Returns: {
               "asset_id": string | null,
@@ -434,6 +495,11 @@ isOneToOne: true
                            },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
+                           },
+"list_items":
+{ Args: { "p_archived"?: boolean,"p_category"?: string,"p_color_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_id"?: string,"p_limit"?: number,"p_location_ids"?: (string)[],"p_palette"?: (string)[],"p_search"?: string,"p_seasons"?: (string)[],"p_sizes"?: (string)[],"p_sort"?: string,"p_subcategory"?: string,"p_tag_ids"?: (string)[] }; Returns: {
+              "archived_at": string,"brand": string,"category_id": string,"color_ids": (string)[],"created_at": string,"cursor_key": string,"favorite": boolean,"id": string,"location_id": string,"main_key": string,"name": string,"notes": string,"palette_keys": (string)[],"revision": number,"seasons": (string)[],"size": string,"subcategory_id": string,"tag_ids": (string)[],"thumb_key": string,"updated_at": string
+            }[]
                            },
 "release_reservation":
 { Args: { "res": string }; Returns: undefined
@@ -477,6 +543,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: {
               "category_id": string,"item_count": number,"subcategory_id": string
             }[]
+                           },
+"update_item":
+{ Args: { "p_expected": number,"p_id": string,"p_patch": Json }; Returns: number
                            }
           }
           Enums: {

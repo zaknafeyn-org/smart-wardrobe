@@ -5,6 +5,9 @@ export type DataErrorCode =
   | 'destination_required'
   | 'invalid_destination'
   | 'stale_order'
+  | 'stale'
+  | 'invalid_selection'
+  | 'invalid_reference'
   | 'not_found'
   | 'forbidden'
   | 'request_failed'
@@ -26,11 +29,20 @@ export function toDataError(e: PgLike | null | undefined): DataError {
     case '23514':
     case '22001':
       return new DataError('invalid_name')
+    case '23503':
+      return new DataError('invalid_reference')
     case '42501':
       return new DataError('forbidden')
     case 'P0001': {
       const m = e.message ?? ''
-      for (const c of ['destination_required', 'invalid_destination', 'stale_order', 'not_found'] as const)
+      for (const c of [
+        'destination_required',
+        'invalid_destination',
+        'stale_order',
+        'stale',
+        'invalid_selection',
+        'not_found',
+      ] as const)
         if (m.includes(c)) return new DataError(c)
       return new DataError('request_failed')
     }
