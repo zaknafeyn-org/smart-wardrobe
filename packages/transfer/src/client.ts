@@ -1,4 +1,5 @@
 import type { Catalog } from './match'
+import type { ZipFile } from './export'
 import type { Plan } from './plan'
 import type { WorkerReply, WorkerRequest } from './worker'
 
@@ -39,6 +40,8 @@ export function openArchive(file: File, catalog: Catalog): Promise<Archive> {
       } else if (m.type === 'bytes') {
         waiting.get(m.id)?.ok(m.bytes)
         waiting.delete(m.id)
+      } else if (m.type === 'zipped') {
+        // only answers to a `zip` request, which never goes to an archive worker
       } else if (m.id === null) {
         w.terminate()
         reject(new ArchiveError(m.code, m.detail))
@@ -52,5 +55,22 @@ export function openArchive(file: File, catalog: Catalog): Promise<Archive> {
       reject(new ArchiveError('unreadable'))
     }
     send({ type: 'open', file, catalog })
+  })
+}
+
+/** Builds a ZIP off the main thread. One short-lived worker per call. */
+export function zipInWorker(files: ZipFile[]): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    w.onmessage = (e: MessageEvent<WorkerReply>) => {
+      w.terminate()
+      if (e.data.type === 'zipped') resolve(e.data.bytes)
+      else reject(new ArchiveError(e.data.type === 'error' ? e.data.code : 'unreadable'))
+    }
+    w.onerror = () => {
+      w.terminate()
+      reject(new ArchiveError('unreadable'))
+    }
+    w.postMessage({ type: 'zip', id: 1, files } satisfies WorkerRequest)
   })
 }

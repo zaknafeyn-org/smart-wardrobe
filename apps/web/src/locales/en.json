@@ -413,7 +413,8 @@
     "manageCategories": "Categories",
     "manageDictionaries": "Tags, locations and colors",
     "organize": "Organize",
-    "importGarments": "Import garments from ZIP"
+    "importGarments": "Import garments from ZIP",
+    "exportData": "Export and back up"
   },
   "taxonomy": {
     "tops": "Tops",
@@ -700,6 +701,32 @@
       "invalid_image": "image not accepted",
       "payload_too_large": "image too large",
       "invalid_category": "category missing"
+    }
+  },
+  "export": {
+    "title": "Export and back up",
+    "back": "Back to profile",
+    "intro": "Files are built on this device from your own wardrobe. They contain no login details, roles, links or invitations.",
+    "working": "Preparing…",
+    "progress": "{{done}} of {{total}} images",
+    "nothing": "Nothing to export yet.",
+    "failed": "The export could not be completed. Try again.",
+    "skipped_one": "{{count}} item was left out because it has no picture.",
+    "skipped_other": "{{count}} items were left out because they have no picture.",
+    "garments": {
+      "title": "Garments (ZIP and CSV)",
+      "hint": "Active garments with their pictures, in the format the importer reads. Large wardrobes are split into files of 100.",
+      "button": "Export garments"
+    },
+    "outfits": {
+      "title": "Rendered outfits",
+      "hint": "The pictures of your published outfits with a manifest. Drafts are not included; outdated previews are marked.",
+      "button": "Export outfits"
+    },
+    "backup": {
+      "title": "Full backup",
+      "hint": "Everything needed to rebuild your wardrobe: archived garments, categories, labels, settings and editable published and draft outfits.",
+      "button": "Make a full backup"
     }
   }
 }

@@ -1,12 +1,16 @@
 /// <reference lib="webworker" />
 import { TransferError } from './csv'
 import type { Catalog } from './match'
+import { buildZip, type ZipFile } from './export'
 import { extractImage, planImport, type OpenedZip, type Plan } from './plan'
 import type { ZipEntry } from './zip'
 
 export type WorkerRequest =
-  { type: 'open'; file: File; catalog: Catalog } | { type: 'extract'; id: number; path: string }
+  | { type: 'open'; file: File; catalog: Catalog }
+  | { type: 'extract'; id: number; path: string }
+  | { type: 'zip'; id: number; files: ZipFile[] }
 export type WorkerReply =
+  | { type: 'zipped'; id: number; bytes: Uint8Array }
   | { type: 'opened'; plan: Plan }
   | { type: 'bytes'; id: number; bytes: Uint8Array }
   | { type: 'error'; id: number | null; code: string; detail?: string }
@@ -25,6 +29,9 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       zip = new Uint8Array(await m.file.arrayBuffer())
       opened = await planImport(zip, m.catalog)
       post({ type: 'opened', plan: opened.plan })
+    } else if (m.type === 'zip') {
+      const bytes = buildZip(m.files)
+      post({ type: 'zipped', id: m.id, bytes }, [bytes.buffer])
     } else {
       if (!zip) throw new TransferError('not_open')
       const bytes = extractImage(zip, entries(), m.path)
@@ -33,7 +40,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   } catch (err) {
     post({
       type: 'error',
-      id: m.type === 'extract' ? m.id : null,
+      id: m.type === 'open' ? null : m.id,
       code: err instanceof TransferError ? err.code : 'unreadable',
       detail: err instanceof TransferError ? err.detail : undefined,
     })

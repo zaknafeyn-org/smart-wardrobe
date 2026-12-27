@@ -90,3 +90,4 @@ export {
 } from './outfits'
 export * from './lifecycle'
 export { getCapacity, type Capacity } from './capacity'
+export { readWardrobe, type AssetInfo, type SettingsData, type WardrobeData } from './wardrobe-data'

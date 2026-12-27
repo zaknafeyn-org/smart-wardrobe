@@ -5,6 +5,7 @@ import { OutfitsScreen } from '../features/outfits'
 import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
+import { ExportScreen } from '../features/backup'
 import { ImportScreen } from '../features/import'
 import { ReviewScreen, UploadScreen } from '../features/upload'
 import { ClothesScreen, ItemEditScreen, isUuid } from '../features/wardrobe'
@@ -146,6 +147,13 @@ const importRoute = createRoute({
     return <AuthGate>{(auth) => <ImportScreen auth={auth} />}</AuthGate>
   },
 })
+const exportRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/profile/export',
+  component: function ExportRoute() {
+    return <AuthGate>{(auth) => <ExportScreen auth={auth} />}</AuthGate>
+  },
+})
 const dictionaries = createRoute({
   getParentRoute: () => root,
   path: '/profile/dictionaries',
@@ -169,6 +177,7 @@ export const router = createRouter({
     categories,
     dictionaries,
     importRoute,
+    exportRoute,
   ]),
 })
 declare module '@tanstack/react-router' {

@@ -416,7 +416,8 @@
     "manageCategories": "Catégories",
     "manageDictionaries": "Étiquettes, emplacements et couleurs",
     "organize": "Organisation",
-    "importGarments": "Importer des vêtements depuis un ZIP"
+    "importGarments": "Importer des vêtements depuis un ZIP",
+    "exportData": "Exporter et sauvegarder"
   },
   "taxonomy": {
     "tops": "Hauts",
@@ -704,6 +705,32 @@
       "invalid_image": "image refusée",
       "payload_too_large": "image trop volumineuse",
       "invalid_category": "catégorie introuvable"
+    }
+  },
+  "export": {
+    "title": "Exporter et sauvegarder",
+    "back": "Retour au profil",
+    "intro": "Les fichiers sont créés sur cet appareil à partir de votre garde-robe. Ils ne contiennent ni identifiants, ni rôles, ni liens, ni invitations.",
+    "working": "Préparation…",
+    "progress": "{{done}} images sur {{total}}",
+    "nothing": "Rien à exporter pour l’instant.",
+    "failed": "L’export n’a pas pu aboutir. Réessayez.",
+    "skipped_one": "{{count}} élément a été écarté car il n’a pas d’image.",
+    "skipped_other": "{{count}} éléments ont été écartés car ils n’ont pas d’image.",
+    "garments": {
+      "title": "Vêtements (ZIP et CSV)",
+      "hint": "Les vêtements actifs avec leurs images, au format lu par l’import. Les grandes garde-robes sont découpées en fichiers de 100.",
+      "button": "Exporter les vêtements"
+    },
+    "outfits": {
+      "title": "Tenues rendues",
+      "hint": "Les images de vos tenues publiées avec un manifeste. Les brouillons sont exclus ; les aperçus périmés sont signalés.",
+      "button": "Exporter les tenues"
+    },
+    "backup": {
+      "title": "Sauvegarde complète",
+      "hint": "Tout pour reconstruire votre garde-robe : vêtements archivés, catégories, libellés, réglages et tenues modifiables publiées et brouillons.",
+      "button": "Faire une sauvegarde complète"
     }
   }
 }
