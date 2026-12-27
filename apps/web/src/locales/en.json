@@ -216,7 +216,6 @@
       "unnamed": "Unnamed garment",
       "loadMore": "Load more",
       "close": "Close",
-      "unsaved": "Not saved yet: leaving this page discards the composition.",
       "layerCount": "{{count}} of {{max}} layers",
       "ratio": "Frame ratio",
       "ratio45": "Portrait 4:5",
@@ -240,7 +239,8 @@
       "exportNeedsLayers": "Add at least one garment first.",
       "exportWaiting": "Waiting for garment images to load.",
       "arrange": "Move and stack",
-      "archivedGarment": "archived"
+      "archivedGarment": "archived",
+      "titleEdit": "Edit outfit"
     },
     "new": "New outfit",
     "name": "Name",
@@ -305,7 +305,9 @@
         "changed": "A garment image changed while publishing. Nothing was published; try again.",
         "limit": "There is no room left for the preview. Free some space and try again.",
         "network": "No connection. Nothing was published; try again.",
-        "failed": "Publishing failed. Nothing was published."
+        "failed": "Publishing failed. Nothing was published.",
+        "edited": "You changed the outfit while it was being published. Nothing was published; publish again.",
+        "renderer": "This version of the app is out of date. Reload the page and try again."
       }
     }
   },

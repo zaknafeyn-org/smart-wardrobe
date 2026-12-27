@@ -3,7 +3,7 @@ import type { Composition } from '@smart-wardrobe/domain'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
-import { DraftSync, type SyncState } from './draft-sync'
+import { DraftSync, type DraftDoc, type SyncState } from './draft-sync'
 import { loadStart, type Start } from './outfit-load'
 
 /**
@@ -62,10 +62,11 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
       window.removeEventListener('beforeunload', leave)
       // Leaving the screen saves what is pending, then stops. A remount (development double effect) revives it first.
       void sync.flush().then(() => {
+        void qc.invalidateQueries({ queryKey: ['outfits', userId] }) // the grid must not show a copy older than this save
         if (!mounted.current) sync.dispose()
       })
     }
-  }, [sync])
+  }, [sync, qc, userId])
 
   const lastRev = useRef(start.revision)
   useEffect(() => {
@@ -86,10 +87,13 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
   }, [state.id, sync])
 
   /** Save the work as a separate outfit. Resolves to the new id once stored, or null when it could not be. */
-  const saveAsCopy = useCallback(async (): Promise<string | null> => {
-    await sync.fork(crypto.randomUUID())
-    return sync.state.status === 'clean' ? sync.state.id : null
-  }, [sync])
+  const saveAsCopy = useCallback(
+    async (adapt?: (d: DraftDoc) => DraftDoc): Promise<string | null> => {
+      await sync.fork(crypto.randomUUID(), adapt)
+      return sync.state.status === 'clean' ? sync.state.id : null
+    },
+    [sync],
+  )
 
   /** Drop the unpublished work. A draft-only outfit disappears. Resolves true when it is gone, false when it changed elsewhere. */
   const discard = useCallback(async (): Promise<boolean> => {
@@ -135,6 +139,8 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
 
   return {
     state,
+    /** What the sync knows right now, for code that must not read a render-time snapshot. */
+    current: useCallback(() => sync.state, [sync]),
     settle,
     afterPublish,
     meta,

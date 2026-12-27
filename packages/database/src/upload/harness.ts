@@ -122,15 +122,16 @@ export const pgDb: UploadDb & CleanupDb = {
           ])
         ).rows[0].r,
     ),
-  reservePreview: (uid, op, outfit, revision, mb, tb) =>
+  reservePreview: (uid, op, outfit, revision, renderer, mb, tb) =>
     asService(
       async (c) =>
         (
-          await c.query('select * from public.reserve_preview($1, $2, $3, $4, $5, $6)', [
+          await c.query('select * from public.reserve_preview($1, $2, $3, $4, $5, $6, $7)', [
             uid,
             op,
             outfit,
             revision,
+            renderer,
             mb,
             tb,
           ])

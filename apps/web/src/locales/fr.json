@@ -219,7 +219,6 @@
       "unnamed": "Vêtement sans nom",
       "loadMore": "Afficher plus",
       "close": "Fermer",
-      "unsaved": "Pas encore enregistré : quitter cette page supprime la composition.",
       "layerCount": "{{count}} calques sur {{max}}",
       "ratio": "Format du cadre",
       "ratio45": "Portrait 4:5",
@@ -243,7 +242,8 @@
       "exportNeedsLayers": "Ajoutez d’abord au moins un vêtement.",
       "exportWaiting": "En attente du chargement des images.",
       "arrange": "Déplacer et empiler",
-      "archivedGarment": "archivé"
+      "archivedGarment": "archivé",
+      "titleEdit": "Modifier la tenue"
     },
     "new": "Nouvelle tenue",
     "name": "Nom",
@@ -308,7 +308,9 @@
         "changed": "Une image de vêtement a changé pendant la publication. Rien n’a été publié ; réessayez.",
         "limit": "Il n’y a plus de place pour l’aperçu. Libérez de l’espace et réessayez.",
         "network": "Pas de connexion. Rien n’a été publié ; réessayez.",
-        "failed": "La publication a échoué. Rien n’a été publié."
+        "failed": "La publication a échoué. Rien n’a été publié.",
+        "edited": "Vous avez modifié la tenue pendant sa publication. Rien n’a été publié ; publiez à nouveau.",
+        "renderer": "Cette version de l’application est périmée. Rechargez la page et réessayez."
       }
     }
   },

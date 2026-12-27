@@ -1,5 +1,5 @@
 import { MAX_LAYERS, frameFor } from '@smart-wardrobe/domain'
-import { FLAT, zoomAt, type ViewState } from '@smart-wardrobe/outfit-editor'
+import { FLAT, removeLayer, zoomAt, type ViewState } from '@smart-wardrobe/outfit-editor'
 import { Button } from '@smart-wardrobe/ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -103,7 +103,7 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
     <section aria-labelledby="ed-h" className="mx-auto flex max-w-5xl flex-col gap-3 p-4 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 id="ed-h" className="font-display text-2xl">
-          {t('outfits.editor.title')}
+          {t(start.revision === 0 ? 'outfits.editor.title' : 'outfits.editor.titleEdit')}
         </h1>
         <Link to="/outfits" className="inline-flex min-h-11 items-center text-sm text-muted underline">
           {t('outfits.title')}
@@ -118,7 +118,13 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
           else await navigate({ to: '/outfits' })
         }}
         onCopy={async () => {
-          const id = await draft.saveAsCopy()
+          const archived = new Set(
+            ed.comp.items.filter((p) => ed.garments[p.clothingId]?.archived).map((p) => p.clothingId),
+          )
+          const id = await draft.saveAsCopy((d) => ({
+            ...d,
+            composition: [...archived].reduce((c, g) => removeLayer(c, g), d.composition),
+          }))
           if (id) await navigate({ to: '/outfits/$id/edit', params: { id }, replace: true })
         }}
         onDiscard={async () => {

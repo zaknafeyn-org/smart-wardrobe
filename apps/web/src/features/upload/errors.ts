@@ -18,6 +18,7 @@ const ERR: Record<UploadError, string> = {
   payload_too_large: 'errInvalid',
   conflict: 'errConflict',
   stale: 'errConflict',
+  renderer_outdated: 'errGeneric',
   operation_conflict: 'errGeneric',
   not_found: 'errNotFound',
   network: 'errNetwork',

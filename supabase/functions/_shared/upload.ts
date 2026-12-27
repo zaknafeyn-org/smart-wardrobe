@@ -57,6 +57,7 @@ export interface UploadDb {
     opKey: string,
     outfitId: string,
     revision: number,
+    renderer: number,
     mainBytes: number,
     thumbBytes: number,
   ): Promise<Reservation>
@@ -83,7 +84,7 @@ export type UploadRequest = {
   /** When set, the item's image is replaced and the category fields are ignored. */
   replaceItemId?: string | null
   /** When set, the files are the preview of this outfit's draft at this revision and the item fields are ignored. */
-  preview?: { outfitId: string; revision: number } | null
+  preview?: { outfitId: string; revision: number; renderer: number } | null
 }
 
 const HEX64 = /^[0-9a-f]{64}$/
@@ -105,6 +106,7 @@ export const statusFor = (code: string) =>
     operation_conflict: 409,
     size_mismatch: 409,
     stale: 409,
+    renderer_outdated: 409,
   })[code] ?? 500
 
 async function stage(store: ObjectStore, key: string, bytes: Uint8Array) {
@@ -122,7 +124,11 @@ export async function uploadImage(
   if (
     !UUID.test(req.opKey) ||
     (pv
-      ? !UUID.test(pv.outfitId) || !Number.isInteger(pv.revision) || pv.revision < 1
+      ? !UUID.test(pv.outfitId) ||
+        !Number.isInteger(pv.revision) ||
+        pv.revision < 1 ||
+        !Number.isInteger(pv.renderer) ||
+        pv.renderer < 1
       : !HEX64.test(req.sourceHash) ||
         (req.replaceItemId
           ? !UUID.test(req.replaceItemId)
@@ -147,6 +153,7 @@ export async function uploadImage(
         req.opKey,
         pv.outfitId,
         pv.revision,
+        pv.renderer,
         req.main.length,
         req.thumb.length,
       )

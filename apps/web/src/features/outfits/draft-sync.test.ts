@@ -172,6 +172,23 @@ describe('DraftSync', () => {
     expect(last()).toBe('clean')
   })
 
+  it('a copy can leave work out, and a copy with nothing left is refused', async () => {
+    const save = vi.fn(async (r: SaveRequest) => r.expected + 1)
+    const { sync } = setup(save, 5)
+    sync.change(doc(3))
+    await vi.advanceTimersByTimeAsync(100)
+    save.mockClear()
+    await sync.fork('copy', (d) => ({
+      ...d,
+      composition: { ...d.composition, items: d.composition.items.slice(0, 2) },
+    }))
+    expect(save.mock.calls[0]![0]).toMatchObject({ id: 'copy', expected: 0 })
+    expect(save.mock.calls[0]![0].doc.composition.items).toHaveLength(2)
+    save.mockClear()
+    await sync.fork('copy2', (d) => ({ ...d, composition: { ...d.composition, items: [] } }))
+    expect(save).not.toHaveBeenCalled()
+    expect(sync.state).toMatchObject({ status: 'rejected', code: 'archived_garment', id: 'copy' })
+  })
   it('an empty composition is never sent', async () => {
     const save = vi.fn(async (r: SaveRequest) => r.expected + 1)
     const { sync, last } = setup(save)

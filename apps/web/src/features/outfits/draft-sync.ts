@@ -127,8 +127,16 @@ export class DraftSync {
     this.set('clean')
   }
 
-  /** After "save as copy": the same work under a new outfit that has no history. Sent at once. */
-  fork(id: string): Promise<void> {
+  /**
+   * After "save as copy": the same work under a new outfit that has no history. Sent at once. `adapt` may change the work for
+   * the copy (e.g. leave out archived garments, which a new outfit may not contain); a copy with nothing left is refused.
+   */
+  fork(id: string, adapt?: (d: DraftDoc) => DraftDoc): Promise<void> {
+    if (adapt && this.latest) this.latest = adapt(this.latest)
+    if (this.latest && this.latest.composition.items.length === 0) {
+      this.set('rejected', 'archived_garment')
+      return Promise.resolve()
+    }
     this.id = id
     this.revision = 0
     this.attempt = null

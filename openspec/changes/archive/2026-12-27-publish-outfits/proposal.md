@@ -6,8 +6,8 @@ Phase 8, second part. Drafts exist (save-outfit-drafts) but nothing is published
 
 - `publish_outfit`: promotes the draft atomically with a preview prepared for exactly that draft revision, a name and at least one layer. A failed publication changes nothing.
 - Previews are stored images (768 px picture plus a grid thumbnail) uploaded through the existing private upload function with a new preview mode: reservation, byte accounting against the owner and the shared ceiling, no item slot, retry-safe, cleanup through the existing asset lifecycle.
-- A preview records the ordered garment images it was rendered from. Publication recomputes them under lock and refuses a mismatch (a garment image was replaced after preparing); a preview for an older draft revision is refused.
-- Republishing retires the previous preview (owner charge ends at once, objects are deleted by the asset cleanup). Deleting an outfit retires its preview. A preview that is uploaded but never published is retired after an hour.
+- A preview records the renderer version and the ordered garment images it was rendered from. Publication recomputes them under lock and refuses a mismatch (a garment image was replaced after preparing); a preview for an older draft revision is refused.
+- Republishing retires the previous preview (owner charge ends at once, objects are deleted by the asset cleanup). Deleting an outfit retires its preview. A preview that is uploaded but never published is retired after an hour, by the owner's next preview or by the scheduled asset cleanup.
 - The grid shows the last publication's preview; a replaced garment image marks the preview as outdated (computed on read, shown as a badge) so it is never silently wrong. Re-rendering outdated previews is Phase 9 work.
 - Editor: publish panel with progress and recoverable errors; strings in en, uk, fr.
 

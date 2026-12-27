@@ -89,12 +89,13 @@ function adapters(sb: ReturnType<typeof admin>): { db: UploadDb; store: ObjectSt
         if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
         return data
       },
-      async reservePreview(uid, opKey, outfitId, revision, mainBytes, thumbBytes) {
+      async reservePreview(uid, opKey, outfitId, revision, renderer, mainBytes, thumbBytes) {
         const { data, error } = await sb.rpc('reserve_preview', {
           uid,
           op_key: opKey,
           p_outfit: outfitId,
           p_revision: revision,
+          p_renderer: renderer,
           p_main_bytes: mainBytes,
           p_thumb_bytes: thumbBytes,
         })
@@ -177,7 +178,11 @@ Deno.serve(async (req) => {
         name: text('name')?.slice(0, 120) || null,
         replaceItemId: text('item_id') || null,
         preview: text('outfit_id')
-          ? { outfitId: text('outfit_id')!, revision: Number(text('outfit_revision')) }
+          ? {
+              outfitId: text('outfit_id')!,
+              revision: Number(text('outfit_revision')),
+              renderer: Number(text('preview_renderer')),
+            }
           : null,
       },
     )

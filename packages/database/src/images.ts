@@ -17,6 +17,7 @@ export type UploadFailureCode =
   | 'operation_conflict'
   | 'not_found'
   | 'stale'
+  | 'renderer_outdated'
   | 'network'
   | 'upload_failed'
 
@@ -35,6 +36,7 @@ const KNOWN: readonly UploadFailureCode[] = [
   'operation_conflict',
   'not_found',
   'stale',
+  'renderer_outdated',
 ]
 
 export class UploadFailure extends Error {
@@ -78,7 +80,15 @@ export async function replaceItemImage(
  */
 export async function uploadOutfitPreview(
   client: AppClient,
-  p: { operationKey: string; outfitId: string; revision: number; main: Uint8Array; thumb: Uint8Array },
+  p: {
+    operationKey: string
+    outfitId: string
+    revision: number
+    /** Version of the renderer that drew the preview; the server refuses versions it no longer accepts. */
+    renderer: number
+    main: Uint8Array
+    thumb: Uint8Array
+  },
 ): Promise<{ assetId: string }> {
   const out = await send(
     client,
@@ -92,7 +102,7 @@ export async function uploadOutfitPreview(
       name: null,
     },
     null,
-    { outfitId: p.outfitId, revision: p.revision },
+    { outfitId: p.outfitId, revision: p.revision, renderer: p.renderer },
   )
   return { assetId: out.assetId }
 }
@@ -101,7 +111,7 @@ async function send(
   client: AppClient,
   p: UploadPayload,
   replaceItemId: string | null,
-  preview: { outfitId: string; revision: number } | null = null,
+  preview: { outfitId: string; revision: number; renderer: number } | null = null,
 ): Promise<{ itemId: string; assetId: string }> {
   const form = new FormData()
   form.set('main', blob(p.main), 'main.webp')
@@ -111,6 +121,7 @@ async function send(
   if (preview) {
     form.set('outfit_id', preview.outfitId)
     form.set('outfit_revision', String(preview.revision))
+    form.set('preview_renderer', String(preview.renderer))
   } else if (replaceItemId) form.set('item_id', replaceItemId)
   else form.set('category_id', p.categoryId)
   if (p.subcategoryId) form.set('subcategory_id', p.subcategoryId)

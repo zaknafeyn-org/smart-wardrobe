@@ -64,6 +64,7 @@ const preview = (m: M, id: string, revision: number, op = randomUUID()) =>
     operationKey: op,
     outfitId: id,
     revision,
+    renderer: 1,
     main: PMAIN,
     thumb: PTHUMB,
   }).then((r) => ({ ...r, op }))
@@ -125,6 +126,7 @@ describe('publishing through the real upload function', () => {
       operationKey: randomUUID(),
       outfitId: d.id,
       revision: d.rev,
+      renderer: 1,
       main: MAIN,
       thumb: THUMB,
     })
@@ -145,6 +147,22 @@ describe('publishing through the real upload function', () => {
       meta: { ...EMPTY_META, title: 'Changed' },
     })
     await expect(publishOutfit(m.client, stale.id, stale.rev, ps.op)).rejects.toMatchObject({ code: 'stale' })
+  })
+
+  it('refuses a preview from a renderer version the server no longer accepts', async () => {
+    const m = await member('pub-renderer', { items: 5 })
+    const d = await draftOf(m, [await newItem(m)])
+    await expect(
+      uploadOutfitPreview(m.client, {
+        operationKey: randomUUID(),
+        outfitId: d.id,
+        revision: d.rev,
+        renderer: 2,
+        main: PMAIN,
+        thumb: PTHUMB,
+      }),
+    ).rejects.toMatchObject({ code: 'renderer_outdated' })
+    expect(Number((await usage(m.id)).reserved_bytes)).toBe(0)
   })
 
   it('previews respect the owner byte limit and leave nothing staged when refused', async () => {
