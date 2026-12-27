@@ -33,6 +33,10 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
   )
   const baseline = useRef<{ comp: Composition; meta: OutfitMeta }>({ comp: start.comp, meta: start.meta })
   const mounted = useRef(false)
+  const latest = useRef({ comp, meta })
+  useEffect(() => {
+    latest.current = { comp, meta }
+  })
 
   useEffect(() => {
     if (comp === baseline.current.comp && meta === baseline.current.meta) return
@@ -105,8 +109,34 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
     }
   }, [sync, qc, userId])
 
+  /** Saves anything pending, then says what is stored. Null when something is still unsaved (conflict, refusal, offline). */
+  const settle = useCallback(async (): Promise<{
+    id: string
+    revision: number
+    comp: Composition
+    meta: OutfitMeta
+  } | null> => {
+    await sync.flush()
+    const s = sync.state
+    if (s.status !== 'clean' || s.revision < 1 || sync.pending) return null
+    return { id: s.id, revision: s.revision, comp: latest.current.comp, meta: latest.current.meta }
+  }, [sync])
+
+  /** The draft became the publication at `revision`. Edits made while publishing become the next draft. */
+  const afterPublish = useCallback(
+    (revision: number, at: { comp: Composition; meta: OutfitMeta }) => {
+      sync.adopt(revision, null)
+      const now = latest.current
+      if (now.comp !== at.comp || now.meta !== at.meta) sync.change({ composition: now.comp, meta: now.meta })
+      void qc.invalidateQueries({ queryKey: ['outfits', userId] })
+    },
+    [sync, qc, userId],
+  )
+
   return {
     state,
+    settle,
+    afterPublish,
     meta,
     setTitle: useCallback((title: string) => setMeta((m) => ({ ...m, title: title || null })), []),
     reload,

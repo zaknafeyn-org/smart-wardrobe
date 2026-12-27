@@ -77,8 +77,8 @@ select throws_ok(format($$select public.save_draft('10000000-0000-0000-0000-0000
 
 -- ---- published versions are never touched by draft saves
 select tests.as_postgres();
-insert into public.outfit_versions (id, owner, outfit, kind, title, ratio, background, preview_key) values
-  ('30000000-0000-0000-0000-000000000001', :'a', '10000000-0000-0000-0000-000000000001', 'published', 'Live look', '1:1', null, 'p/key.webp');
+insert into public.outfit_versions (id, owner, outfit, kind, title, ratio, background, published_at) values
+  ('30000000-0000-0000-0000-000000000001', :'a', '10000000-0000-0000-0000-000000000001', 'published', 'Live look', '1:1', null, now());
 insert into public.outfit_items (owner, version, clothing_id, center_x, center_y, width, height, rotation, flip_x, z)
   values (:'a', '30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003', 0.25, 0.75, 0.5, 0.5, 12.5, true, 0);
 update public.outfits set revision = revision + 1 where id = '10000000-0000-0000-0000-000000000001';

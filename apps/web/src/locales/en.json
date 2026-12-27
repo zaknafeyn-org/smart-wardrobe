@@ -282,6 +282,31 @@
         "outfit_limit": "You have reached the limit of saved outfits.",
         "other": "The server refused this outfit. Your changes are not saved."
       }
+    },
+    "previewStale": "Preview outdated",
+    "publish": {
+      "title": "Publish",
+      "hint": "Publishing makes this version the outfit shown in your grid. Until then it stays a private draft.",
+      "hintPublished": "Your grid shows the last published version. Changes stay in the draft until you publish again.",
+      "action": "Publish outfit",
+      "again": "Publish changes",
+      "phase": {
+        "saving": "Saving the draft…",
+        "rendering": "Rendering the preview…",
+        "uploading": "Uploading the preview…",
+        "publishing": "Publishing…"
+      },
+      "done": "Published.",
+      "error": {
+        "empty": "Add at least one garment first.",
+        "name": "Give the outfit a name first.",
+        "unsaved": "The draft is not saved yet. Resolve the message above, then try again.",
+        "stale": "The outfit changed somewhere else. Reload it before publishing.",
+        "changed": "A garment image changed while publishing. Nothing was published; try again.",
+        "limit": "There is no room left for the preview. Free some space and try again.",
+        "network": "No connection. Nothing was published; try again.",
+        "failed": "Publishing failed. Nothing was published."
+      }
     }
   },
   "collections": {

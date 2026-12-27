@@ -7,6 +7,7 @@ export const LIMITS = {
   thumbBytes: 100 * 1024,
   mainSide: 1536,
   thumbSide: 384,
+  previewSide: 768,
 }
 
 export type Encoded = { bytes: Uint8Array; width: number; height: number }
@@ -35,6 +36,17 @@ async function encodeUnder(img: Rgba, maxBytes: number, qualities: number[]): Pr
 
 export async function encodeVariants(img: Rgba): Promise<{ main: Encoded; thumb: Encoded }> {
   const main = await encodeUnder(fitWithin(img, LIMITS.mainSide), LIMITS.mainBytes, [85, 75, 65, 55, 45, 35])
+  const thumb = await encodeUnder(fitWithin(img, LIMITS.thumbSide), LIMITS.thumbBytes, [75, 60, 45])
+  return { main, thumb }
+}
+
+/** An outfit preview: a 768 px picture and a grid thumbnail, under the same byte budgets as garment images. */
+export async function encodePreview(img: Rgba): Promise<{ main: Encoded; thumb: Encoded }> {
+  const main = await encodeUnder(
+    fitWithin(img, LIMITS.previewSide),
+    LIMITS.mainBytes,
+    [85, 75, 65, 55, 45, 35],
+  )
   const thumb = await encodeUnder(fitWithin(img, LIMITS.thumbSide), LIMITS.thumbBytes, [75, 60, 45])
   return { main, thumb }
 }

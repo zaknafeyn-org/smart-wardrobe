@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseWebp } from '../../../supabase/functions/_shared/webp'
-import { encodeVariants, encodeWebp, LIMITS } from './encode'
+import { encodePreview, encodeVariants, encodeWebp, LIMITS } from './encode'
 import { make, type Rgba } from './pixels'
 import { applyOps, NO_OPS, prepareFromPixels, sha256Hex } from './process'
 
@@ -87,5 +87,22 @@ describe('encoding contract with the server parser', () => {
     const a = await encodeWebp(noise(16, 16), 75)
     const b = await encodeWebp(noise(16, 16), 75)
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true)
+  })
+})
+
+describe('outfit preview encoding', () => {
+  it('fits 768 px and 384 px, stays under the byte budgets, keeps alpha and is accepted by the server parser', async () => {
+    const { main, thumb } = await encodePreview(noise(1000, 800, 200))
+    const m = parseWebp(main.bytes)
+    const t = parseWebp(thumb.bytes)
+    expect(Math.max(m.width, m.height)).toBe(LIMITS.previewSide)
+    expect(Math.max(t.width, t.height)).toBe(LIMITS.thumbSide)
+    expect(main.bytes.length).toBeLessThanOrEqual(LIMITS.mainBytes)
+    expect(thumb.bytes.length).toBeLessThanOrEqual(LIMITS.thumbBytes)
+    expect(m.hasAlpha).toBe(true)
+  })
+  it('never enlarges a small rendering', async () => {
+    const { main } = await encodePreview(noise(120, 150))
+    expect([parseWebp(main.bytes).width, parseWebp(main.bytes).height]).toEqual([120, 150])
   })
 })

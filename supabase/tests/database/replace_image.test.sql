@@ -58,6 +58,8 @@ reset role;
 select is((select stored_bytes from public.usage where user_id = :'a'::uuid), 33000::bigint, 'replay charged nothing again');
 
 -- ---- old asset cleanup
+-- Other owners' leftovers (previews retired by other runs) are leased out of the way: claims are global.
+update public.image_assets set delete_lease_until = now() + interval '1 hour' where state = 'pending_delete' and owner <> :'a'::uuid;
 set local role service_role;
 select is((select count(*)::int from public.claim_pending_assets()), 1, 'the old asset is claimed');
 select is((select count(*)::int from public.claim_pending_assets()), 0, 'a leased asset is not claimed twice');

@@ -26,8 +26,13 @@ export const EMPTY_META: OutfitMeta = {
 export interface OutfitDoc {
   composition: Composition
   meta: OutfitMeta
+  /** Stored preview of a publication; null for drafts. */
   previewKey: string | null
+  previewThumbKey: string | null
+  /** A garment image changed after the preview was made; republishing refreshes it. */
+  previewStale: boolean
   updatedAt: string
+  publishedAt: string | null
 }
 export interface OutfitRecord {
   id: string
@@ -43,7 +48,8 @@ export interface OutfitCard {
   favorite: boolean
   ratio: Composition['aspectRatio']
   background: string | null
-  previewKey: string | null
+  previewThumbKey: string | null
+  previewStale: boolean
   layerCount: number
   hasDraft: boolean
   hasPublished: boolean
@@ -67,7 +73,8 @@ interface CardRow {
   favorite: boolean
   ratio: Composition['aspectRatio']
   background: string | null
-  preview_key: string | null
+  preview_thumb_key: string | null
+  preview_stale: boolean
   layer_count: number
   has_draft: boolean
   has_published: boolean
@@ -102,7 +109,8 @@ export async function listOutfits(
     favorite: r.favorite,
     ratio: r.ratio,
     background: r.background,
-    previewKey: r.preview_key,
+    previewThumbKey: r.preview_thumb_key,
+    previewStale: r.preview_stale,
     layerCount: r.layer_count,
     hasDraft: r.has_draft,
     hasPublished: r.has_published,
@@ -176,4 +184,20 @@ export async function garmentsFor(c: AppClient, ids: string[]): Promise<GarmentR
     thumbKey: r.thumb_key,
     mainKey: r.main_key,
   }))
+}
+
+/** Promotes the draft to the published version together with the preview uploaded under `previewOp`. Returns the new revision. */
+export async function publishOutfit(
+  c: AppClient,
+  id: string,
+  expected: number,
+  previewOp: string,
+): Promise<number> {
+  const { data, error } = await c.rpc('publish_outfit', {
+    p_outfit: id,
+    p_expected: expected,
+    p_preview_op: previewOp,
+  })
+  if (error) throw toDataError(error)
+  return data as number
 }

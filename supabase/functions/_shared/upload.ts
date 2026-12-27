@@ -10,6 +10,7 @@ export const LIMITS = {
   mainSide: 1536,
   thumbSide: 384,
   bodyBytes: 640_000,
+  previewSide: 768,
 }
 
 export type Reservation = {
@@ -37,7 +38,7 @@ export type FinalizeArgs = {
   subcategory: string | null
   name: string | null
 }
-export type FinalizeResult = { item_id: string; asset_id: string; replayed: boolean }
+export type FinalizeResult = { item_id?: string; asset_id: string; replayed: boolean }
 export interface UploadDb {
   reserve(uid: string, opKey: string, mainBytes: number, thumbBytes: number): Promise<Reservation>
   finalize(args: FinalizeArgs): Promise<FinalizeResult>
@@ -50,6 +51,18 @@ export interface UploadDb {
     thumbBytes: number,
   ): Promise<Reservation>
   finalizeReplacement(args: Omit<FinalizeArgs, 'category' | 'subcategory' | 'name'>): Promise<FinalizeResult>
+  /** A preview of an outfit's draft: bytes only, no item slot. Bound to the draft revision it was prepared for. */
+  reservePreview(
+    uid: string,
+    opKey: string,
+    outfitId: string,
+    revision: number,
+    mainBytes: number,
+    thumbBytes: number,
+  ): Promise<Reservation>
+  finalizePreview(
+    args: Omit<FinalizeArgs, 'category' | 'subcategory' | 'name' | 'sourceHash'>,
+  ): Promise<FinalizeResult>
 }
 export interface ObjectStore {
   /** Size in bytes, or null when the object does not exist. */
@@ -69,6 +82,8 @@ export type UploadRequest = {
   name: string | null
   /** When set, the item's image is replaced and the category fields are ignored. */
   replaceItemId?: string | null
+  /** When set, the files are the preview of this outfit's draft at this revision and the item fields are ignored. */
+  preview?: { outfitId: string; revision: number } | null
 }
 
 const HEX64 = /^[0-9a-f]{64}$/
@@ -89,6 +104,7 @@ export const statusFor = (code: string) =>
     conflict: 409,
     operation_conflict: 409,
     size_mismatch: 409,
+    stale: 409,
   })[code] ?? 500
 
 async function stage(store: ObjectStore, key: string, bytes: Uint8Array) {
@@ -102,33 +118,47 @@ export async function uploadImage(
   deps: { db: UploadDb; store: ObjectStore; sha256Hex: (b: Uint8Array) => Promise<string> },
   req: UploadRequest,
 ) {
+  const pv = req.preview ?? null
   if (
     !UUID.test(req.opKey) ||
-    !HEX64.test(req.sourceHash) ||
-    (req.replaceItemId
-      ? !UUID.test(req.replaceItemId)
-      : !UUID.test(req.category) || (req.subcategory !== null && !UUID.test(req.subcategory)))
+    (pv
+      ? !UUID.test(pv.outfitId) || !Number.isInteger(pv.revision) || pv.revision < 1
+      : !HEX64.test(req.sourceHash) ||
+        (req.replaceItemId
+          ? !UUID.test(req.replaceItemId)
+          : !UUID.test(req.category) || (req.subcategory !== null && !UUID.test(req.subcategory))))
   )
     throw new UploadError('invalid_request')
   if (req.main.length > LIMITS.mainBytes || req.thumb.length > LIMITS.thumbBytes)
     throw new UploadError('invalid_image', 422)
   const main = parseWebp(req.main)
   const thumb = parseWebp(req.thumb)
+  if (pv && Math.max(main.width, main.height) > LIMITS.previewSide)
+    throw new UploadError('invalid_image', 422)
   if (
     Math.max(main.width, main.height) > LIMITS.mainSide ||
     Math.max(thumb.width, thumb.height) > LIMITS.thumbSide
   )
     throw new UploadError('invalid_image', 422)
 
-  const res = req.replaceItemId
-    ? await deps.db.reserveReplacement(
+  const res = pv
+    ? await deps.db.reservePreview(
         req.uid,
         req.opKey,
-        req.replaceItemId,
+        pv.outfitId,
+        pv.revision,
         req.main.length,
         req.thumb.length,
       )
-    : await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
+    : req.replaceItemId
+      ? await deps.db.reserveReplacement(
+          req.uid,
+          req.opKey,
+          req.replaceItemId,
+          req.main.length,
+          req.thumb.length,
+        )
+      : await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
   if (res.state === 'reserved' && new Date(res.expires_at).getTime() > Date.now()) {
     // The same operation key with a different payload must not stage anything: objects are immutable.
     if (res.main_bytes !== req.main.length || res.thumb_bytes !== req.thumb.length)
@@ -157,6 +187,7 @@ export async function uploadImage(
     sourceHash: req.sourceHash,
     encodedHash: await deps.sha256Hex(req.main),
   }
+  if (pv) return deps.db.finalizePreview(common)
   if (req.replaceItemId) return deps.db.finalizeReplacement(common)
   return deps.db.finalize({ ...common, category: req.category, subcategory: req.subcategory, name: req.name })
 }

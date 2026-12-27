@@ -285,6 +285,31 @@
         "outfit_limit": "Vous avez atteint la limite de tenues enregistrées.",
         "other": "Le serveur a refusé cette tenue. Vos modifications ne sont pas enregistrées."
       }
+    },
+    "previewStale": "Aperçu périmé",
+    "publish": {
+      "title": "Publication",
+      "hint": "La publication fait de cette version la tenue affichée dans votre grille. D’ici là, c’est un brouillon privé.",
+      "hintPublished": "Votre grille affiche la dernière version publiée. Les modifications restent dans le brouillon jusqu’à une nouvelle publication.",
+      "action": "Publier la tenue",
+      "again": "Publier les modifications",
+      "phase": {
+        "saving": "Enregistrement du brouillon…",
+        "rendering": "Création de l’aperçu…",
+        "uploading": "Envoi de l’aperçu…",
+        "publishing": "Publication…"
+      },
+      "done": "Publié.",
+      "error": {
+        "empty": "Ajoutez d’abord au moins un vêtement.",
+        "name": "Donnez d’abord un nom à la tenue.",
+        "unsaved": "Le brouillon n’est pas encore enregistré. Réglez le message ci-dessus, puis réessayez.",
+        "stale": "La tenue a changé ailleurs. Rechargez-la avant de publier.",
+        "changed": "Une image de vêtement a changé pendant la publication. Rien n’a été publié ; réessayez.",
+        "limit": "Il n’y a plus de place pour l’aperçu. Libérez de l’espace et réessayez.",
+        "network": "Pas de connexion. Rien n’a été publié ; réessayez.",
+        "failed": "La publication a échoué. Rien n’a été publié."
+      }
     }
   },
   "collections": {

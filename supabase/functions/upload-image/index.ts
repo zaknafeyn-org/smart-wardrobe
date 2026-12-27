@@ -89,6 +89,34 @@ function adapters(sb: ReturnType<typeof admin>): { db: UploadDb; store: ObjectSt
         if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
         return data
       },
+      async reservePreview(uid, opKey, outfitId, revision, mainBytes, thumbBytes) {
+        const { data, error } = await sb.rpc('reserve_preview', {
+          uid,
+          op_key: opKey,
+          p_outfit: outfitId,
+          p_revision: revision,
+          p_main_bytes: mainBytes,
+          p_thumb_bytes: thumbBytes,
+        })
+        if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
+        return data
+      },
+      async finalizePreview(a) {
+        const { data, error } = await sb.rpc('finalize_preview', {
+          uid: a.uid,
+          op_key: a.opKey,
+          p_main_bytes: a.mainBytes,
+          p_thumb_bytes: a.thumbBytes,
+          p_width: a.width,
+          p_height: a.height,
+          p_thumb_width: a.thumbWidth,
+          p_thumb_height: a.thumbHeight,
+          p_has_alpha: a.hasAlpha,
+          p_encoded_hash: a.encodedHash,
+        })
+        if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
+        return data
+      },
     },
     store: {
       async size(key) {
@@ -148,9 +176,12 @@ Deno.serve(async (req) => {
         subcategory: text('subcategory_id') || null,
         name: text('name')?.slice(0, 120) || null,
         replaceItemId: text('item_id') || null,
+        preview: text('outfit_id')
+          ? { outfitId: text('outfit_id')!, revision: Number(text('outfit_revision')) }
+          : null,
       },
     )
-    return json({ itemId: result.item_id, assetId: result.asset_id, replayed: result.replayed })
+    return json({ itemId: result.item_id ?? null, assetId: result.asset_id, replayed: result.replayed })
   } catch (e) {
     if (e instanceof UploadError) return json({ error: e.code }, e.status)
     console.error('upload-image failed', e instanceof Error ? e.message : 'unknown')

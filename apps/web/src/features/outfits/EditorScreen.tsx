@@ -13,9 +13,11 @@ import { FrameControls } from './FrameControls'
 import { Controls, MOVE_STEP, ROTATE_STEP, SCALE_STEP, type ControlActions } from './Controls'
 import { LayersPanel } from './LayersPanel'
 import { Picker } from './Picker'
+import { PublishPanel } from './PublishPanel'
 import { SaveStatus } from './SaveStatus'
 import { useDraft } from './use-draft'
 import { useEditor } from './use-editor'
+import { usePublish } from './use-publish'
 import type { Start } from './outfit-load'
 import { useExport } from './use-export'
 
@@ -27,6 +29,7 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
   const navigate = useNavigate()
   const ed = useEditor({ comp: start.comp, garments: start.garments })
   const draft = useDraft(auth.userId, start, ed.comp)
+  const pub = usePublish(draft, ed.garments, start.hasPublished)
   const [picking, setPicking] = useState(false)
   const [notice, setNotice] = useState('')
   const [view, setView] = useState<ViewState>(FLAT)
@@ -108,7 +111,7 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
       </div>
       <SaveStatus
         state={draft.state}
-        hasPublished={start.hasPublished}
+        hasPublished={pub.published}
         onReload={async () => {
           const s = await draft.reload()
           if (s) ed.load(s.comp, s.garments)
@@ -166,6 +169,12 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
       </div>
       <FrameControls comp={ed.comp} onRatio={ed.ratio} onBackground={ed.background} />
       <Controls a={actions} hasSelection={!!ed.selected} canUndo={ed.canUndo} canRedo={ed.canRedo} />
+      <PublishPanel
+        state={pub.state}
+        published={pub.published}
+        canPublish={ed.comp.items.length > 0 && !!draft.meta.title?.trim()}
+        onPublish={() => void pub.publish()}
+      />
       <ExportPanel ex={ex} empty={ed.comp.items.length === 0} />
       {!ed.selected && ed.comp.items.length ? (
         <p className="text-xs text-muted">{t('outfits.editor.noSelection')}</p>

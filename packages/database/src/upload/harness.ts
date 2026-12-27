@@ -122,6 +122,38 @@ export const pgDb: UploadDb & CleanupDb = {
           ])
         ).rows[0].r,
     ),
+  reservePreview: (uid, op, outfit, revision, mb, tb) =>
+    asService(
+      async (c) =>
+        (
+          await c.query('select * from public.reserve_preview($1, $2, $3, $4, $5, $6)', [
+            uid,
+            op,
+            outfit,
+            revision,
+            mb,
+            tb,
+          ])
+        ).rows[0],
+    ),
+  finalizePreview: (a) =>
+    asService(
+      async (c) =>
+        (
+          await c.query('select public.finalize_preview($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as r', [
+            a.uid,
+            a.opKey,
+            a.mainBytes,
+            a.thumbBytes,
+            a.width,
+            a.height,
+            a.thumbWidth,
+            a.thumbHeight,
+            a.hasAlpha,
+            a.encodedHash,
+          ])
+        ).rows[0].r,
+    ),
   claim: (limit) =>
     asService(
       async (c) => (await c.query('select * from public.claim_expired_reservations($1)', [limit])).rows,

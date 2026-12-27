@@ -166,7 +166,7 @@ describe('races and crashes', () => {
     const m = await member('rp-race', { items: 3 })
     const store = new FaultyStore()
     const created = await uploadImage(deps(store), request(m))
-    const itemId = created.item_id
+    const itemId = created.item_id!
     const opA = randomUUID()
     const opB = randomUUID()
     // Both replacements reserve against the same current asset before either finalizes: a true race.
@@ -223,7 +223,7 @@ describe('races and crashes', () => {
   it('a crash after finalize but before the old objects are deleted keeps global capacity charged until deletion is confirmed', async () => {
     const m = await member('rp-crash', { items: 3 })
     const store = new FaultyStore()
-    const itemId = (await uploadImage(deps(store), request(m))).item_id
+    const itemId = (await uploadImage(deps(store), request(m))).item_id!
     await uploadImage(
       deps(store),
       request(m, randomUUID(), { replaceItemId: itemId, main: SMALL_MAIN, thumb: SMALL_THUMB }),

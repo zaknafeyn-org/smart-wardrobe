@@ -17,6 +17,7 @@ const ERR: Record<UploadError, string> = {
   forbidden: 'errAuth',
   payload_too_large: 'errInvalid',
   conflict: 'errConflict',
+  stale: 'errConflict',
   operation_conflict: 'errGeneric',
   not_found: 'errNotFound',
   network: 'errNetwork',

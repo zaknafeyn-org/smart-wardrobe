@@ -16,6 +16,7 @@ export type UploadFailureCode =
   | 'conflict'
   | 'operation_conflict'
   | 'not_found'
+  | 'stale'
   | 'network'
   | 'upload_failed'
 
@@ -33,6 +34,7 @@ const KNOWN: readonly UploadFailureCode[] = [
   'conflict',
   'operation_conflict',
   'not_found',
+  'stale',
 ]
 
 export class UploadFailure extends Error {
@@ -70,17 +72,46 @@ export async function replaceItemImage(
   return send(client, { ...p, categoryId: '', subcategoryId: null, name: null }, itemId)
 }
 
+/**
+ * Uploads the preview image pair of an outfit's draft at a given draft revision. The server records which garment images it
+ * was rendered from, so publication can refuse a preview that is no longer true. Costs bytes, never an item slot.
+ */
+export async function uploadOutfitPreview(
+  client: AppClient,
+  p: { operationKey: string; outfitId: string; revision: number; main: Uint8Array; thumb: Uint8Array },
+): Promise<{ assetId: string }> {
+  const out = await send(
+    client,
+    {
+      operationKey: p.operationKey,
+      main: p.main,
+      thumb: p.thumb,
+      sourceHash: '',
+      categoryId: '',
+      subcategoryId: null,
+      name: null,
+    },
+    null,
+    { outfitId: p.outfitId, revision: p.revision },
+  )
+  return { assetId: out.assetId }
+}
+
 async function send(
   client: AppClient,
   p: UploadPayload,
   replaceItemId: string | null,
+  preview: { outfitId: string; revision: number } | null = null,
 ): Promise<{ itemId: string; assetId: string }> {
   const form = new FormData()
   form.set('main', blob(p.main), 'main.webp')
   form.set('thumb', blob(p.thumb), 'thumb.webp')
   form.set('operation_key', p.operationKey)
   form.set('source_hash', p.sourceHash)
-  if (replaceItemId) form.set('item_id', replaceItemId)
+  if (preview) {
+    form.set('outfit_id', preview.outfitId)
+    form.set('outfit_revision', String(preview.revision))
+  } else if (replaceItemId) form.set('item_id', replaceItemId)
   else form.set('category_id', p.categoryId)
   if (p.subcategoryId) form.set('subcategory_id', p.subcategoryId)
   if (p.name) form.set('name', p.name)
@@ -92,9 +123,9 @@ async function send(
     }
     throw new UploadFailure(error instanceof FunctionsFetchError ? 'network' : 'upload_failed')
   }
-  const out = data as { itemId?: string; assetId?: string } | null
-  if (!out?.itemId || !out.assetId) throw new UploadFailure('upload_failed')
-  return { itemId: out.itemId, assetId: out.assetId }
+  const out = data as { itemId?: string | null; assetId?: string } | null
+  if (!out?.assetId || (!out.itemId && !preview)) throw new UploadFailure('upload_failed')
+  return { itemId: out.itemId ?? '', assetId: out.assetId }
 }
 
 /** How many of the owner's own images came from the same source file (exact duplicate hint). */

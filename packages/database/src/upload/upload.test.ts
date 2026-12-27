@@ -47,6 +47,14 @@ function rig(over: Partial<Reservation> = {}) {
       calls.push(`finalizeReplacement:${a.mainBytes}`)
       return { item_id: 'item', asset_id: 'r', replayed: res.state === 'committed' }
     },
+    async reservePreview(_u, _o, outfit, revision, mb, tb) {
+      calls.push(`reservePreview:${outfit}:${revision}`)
+      return { ...res, main_bytes: mb, thumb_bytes: tb }
+    },
+    async finalizePreview(a) {
+      calls.push(`finalizePreview:${a.mainBytes}`)
+      return { asset_id: 'r', replayed: res.state === 'committed' }
+    },
   }
   const store: ObjectStore = {
     async size(k) {
@@ -122,6 +130,64 @@ describe('replacement order', () => {
       statusFor('operation_conflict'),
       statusFor('nonsense'),
     ]).toEqual([409, 404, 409, 500])
+  })
+})
+
+describe('uploadImage preview of an outfit draft', () => {
+  const OUTFIT = '10000000-0000-0000-0000-000000000001'
+  const pv = (o: Partial<Parameters<typeof uploadImage>[1]> = {}) =>
+    req({
+      preview: { outfitId: OUTFIT, revision: 3 },
+      sourceHash: '',
+      category: '',
+      name: null,
+      main: lossless({ w: 600, h: 750, alpha: true, bytes: 4000 }),
+      ...o,
+    })
+  it('reserves bound to the revision, stages both objects and finalizes as a preview, never as an item', async () => {
+    const r = rig()
+    const out = await uploadImage(r.deps, pv())
+    expect(out).toMatchObject({ asset_id: 'r', replayed: false })
+    expect(out).not.toHaveProperty('item_id')
+    expect(r.calls).toEqual([
+      `reservePreview:${OUTFIT}:3`,
+      'put:main.webp',
+      'put:thumb.webp',
+      'finalizePreview:4000',
+    ])
+  })
+  it('needs no source hash but a valid outfit and revision', async () => {
+    const r = rig()
+    expect(await fails(uploadImage(r.deps, pv({ preview: { outfitId: 'nope', revision: 3 } })))).toBe(
+      'invalid_request',
+    )
+    expect(await fails(uploadImage(r.deps, pv({ preview: { outfitId: OUTFIT, revision: 0 } })))).toBe(
+      'invalid_request',
+    )
+    expect(await fails(uploadImage(r.deps, pv({ preview: { outfitId: OUTFIT, revision: 1.5 } })))).toBe(
+      'invalid_request',
+    )
+    expect(r.calls).toEqual([])
+  })
+  it('refuses a picture larger than a preview before reserving', async () => {
+    const r = rig()
+    const big = lossless({ w: 800, h: 1000, alpha: true, bytes: 4000 })
+    expect(await fails(uploadImage(r.deps, pv({ main: big })))).toBe('invalid_image')
+    expect(r.calls).toEqual([])
+  })
+  it('a payload that differs from the reservation stages nothing', async () => {
+    const r = rig()
+    r.db.reservePreview = async () => ({
+      id: 'r',
+      state: 'reserved',
+      main_key: 'k/m',
+      thumb_key: 'k/t',
+      main_bytes: 1,
+      thumb_bytes: 1,
+      expires_at: FUTURE(),
+    })
+    expect(await fails(uploadImage(r.deps, pv()))).toBe('operation_conflict')
+    expect(r.objects.size).toBe(0)
   })
 })
 
