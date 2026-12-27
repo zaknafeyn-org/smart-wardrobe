@@ -618,7 +618,7 @@ Full gate: lint, typecheck, format, spec validation (13 after archiving both cha
 
 ## Next task
 
-The plan has no phase after 13. What remains is physical and hosted verification, none of it possible on this machine:
+The plan has no phase after 13. What remains is physical and hosted verification, none of it possible on this machine: `docs/DEVICE_TESTING.md` has the install steps, the hosted setup and the full checklist.
 
 - Install on a real iPhone and Android phone; check safe-area spacing, the status bar, launching online and offline, and a real update prompt from two deployed versions.
 - Deploy (not done on purpose) and confirm the `vercel.json` headers, edge functions, scheduled cleanup, the Auth redirect allow-list and Google re-authentication.
