@@ -124,3 +124,4 @@ export {
   type ShareField,
   type ShareLink,
 } from './share'
+export * from './account-deletion'

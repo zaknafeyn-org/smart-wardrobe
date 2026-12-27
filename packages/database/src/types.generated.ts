@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "activated_at": string,"role": string,"source": string,"status": string,"status_changed_at": string,"taxonomy_seeded_at": string | null,"user_id": string
+                    "activated_at": string,"deletion_lease_until": string | null,"role": string,"source": string,"status": string,"status_changed_at": string,"taxonomy_seeded_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id": string
+                    "activated_at"?: string,"deletion_lease_until"?: string | null,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "activated_at"?: string,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id"?: string
+                    "activated_at"?: string,"deletion_lease_until"?: string | null,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -686,8 +686,16 @@ isOneToOne: true
 "admin_set_status":
 { Args: { "p_status": string,"p_user": string }; Returns: undefined
                            },
+"begin_account_deletion":
+{ Args: { "p_user": string }; Returns: string
+                           },
 "bulk_update":
 { Args: { "p_ids": (string)[],"p_op": Json }; Returns: number
+                           },
+"claim_deleting_accounts":
+{ Args: { "lease"?: string,"p_limit"?: number }; Returns: {
+              "user_id": string
+            }[]
                            },
 "claim_expired_reservations":
 { Args: { "lease"?: string,"p_limit"?: number }; Returns: {
@@ -760,6 +768,9 @@ isOneToOne: true
                            },
 "finalize_upload":
 { Args: { "op_key": string,"p_category": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_name": string,"p_source_hash": string,"p_subcategory": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
+                           },
+"finish_account_deletion":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "garments_for":
 { Args: { "p_ids": (string)[] }; Returns: {

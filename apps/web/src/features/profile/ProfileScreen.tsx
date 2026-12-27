@@ -197,6 +197,13 @@ export function ProfileScreen({ auth }: { auth: ActiveAuth }) {
         </Link>
       </nav>
       <Button onClick={signOut}>{t('auth.signOut')}</Button>
+      <Link
+        to="/profile/delete"
+        data-testid="delete-link"
+        className="flex min-h-11 items-center justify-center rounded-card border border-line px-3 text-danger"
+      >
+        {t('account.delete.link')}
+      </Link>
     </section>
   )
 }

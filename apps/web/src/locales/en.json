@@ -968,5 +968,43 @@
       "not_found": "That member no longer exists.",
       "failed": "This could not be done. Try again."
     }
+  },
+  "account": {
+    "back": "Back to profile",
+    "delete": {
+      "link": "Delete account",
+      "title": "Delete account",
+      "intro": "This permanently deletes your account and everything in it. It cannot be undone.",
+      "removes": {
+        "garments": "Your garments and their pictures",
+        "outfits": "Your outfits, drafts and published looks",
+        "links": "Every share link, which stops working at once",
+        "settings": "Your categories, tags and settings",
+        "access": "Your sign-in to this app: you will be signed out everywhere"
+      },
+      "keepCopies": "Files you already exported stay with you. Share links cannot be recalled from people who saved the picture.",
+      "exportFirst": "Export my data first",
+      "adminNote": "If you are the only administrator, make someone else an administrator first. Deletion is refused until then.",
+      "reauth": "For your safety, sign in again to continue. This only takes a moment.",
+      "typeEmail": "Type your email ({{email}}) to confirm",
+      "sure": "I understand this cannot be undone",
+      "action": "Delete my account permanently",
+      "working": "Deleting…",
+      "error": {
+        "reauth": "Your sign-in is too old. Sign in again and retry.",
+        "confirm_mismatch": "That is not the email of this account.",
+        "sole_admin": "You are the only administrator. Make someone else an administrator first.",
+        "not_active": "This account cannot be deleted right now.",
+        "unauthenticated": "You are signed out. Sign in again.",
+        "failed": "This could not be done. Nothing was lost; try again."
+      }
+    },
+    "goodbye": {
+      "title": "Your account has been deleted",
+      "body": "Your wardrobe and everything in it are gone. Thank you for being here.",
+      "pendingTitle": "Your account is being deleted",
+      "pendingBody": "Your access is closed. The last cleanup will finish by itself shortly; nothing more is needed.",
+      "home": "Back to the start"
+    }
   }
 }

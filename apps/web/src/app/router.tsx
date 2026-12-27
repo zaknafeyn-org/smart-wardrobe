@@ -1,4 +1,5 @@
 import { AdminScreen } from '../features/admin'
+import { DeleteAccountScreen, GoodbyePage } from '../features/account'
 import { lazy, Suspense } from 'react'
 import {
   createRootRoute,
@@ -25,7 +26,7 @@ import { TabBar } from './TabBar'
 // The public link page is outside the signed-in shell: no auth gate, no tab bar, no account calls.
 function Root() {
   const path = useRouterState({ select: (s) => s.location.pathname })
-  return path === '/share' ? <Outlet /> : <Shell />
+  return path === '/share' || path === '/goodbye' ? <Outlet /> : <Shell />
 }
 function Shell() {
   return (
@@ -177,6 +178,18 @@ const restoreRoute = createRoute({
     return <AuthGate>{(auth) => <RestoreScreen auth={auth} />}</AuthGate>
   },
 })
+const deleteRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/profile/delete',
+  component: function DeleteRoute() {
+    return <AuthGate>{(auth) => <DeleteAccountScreen auth={auth} />}</AuthGate>
+  },
+})
+const goodbye = createRoute({
+  getParentRoute: () => root,
+  path: '/goodbye',
+  component: GoodbyePage,
+})
 const adminRoute = createRoute({
   getParentRoute: () => root,
   path: '/profile/admin',
@@ -211,6 +224,8 @@ export const router = createRouter({
     exportRoute,
     restoreRoute,
     adminRoute,
+    deleteRoute,
+    goodbye,
   ]),
 })
 declare module '@tanstack/react-router' {

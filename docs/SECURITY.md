@@ -47,6 +47,8 @@ Count previews separately against the global ceiling. Warn at 80% and 90% of con
 
 Require fresh authentication and explicit irreversible-action confirmation. Revoke links and membership first. Stop uploads, clean objects through the Storage API, remove dependent records, then remove the Auth user. Resume failed steps with an opaque job ID. Minimize retained audit data. Test cancellation before commit and failures after revocation.
 
+As built (phase 12b): fresh means a sign-in in the last five minutes, read by the function from the token's `amr` claim, plus the typed account email. The membership status `deleting` is the resume key, so no separate job ID is needed: the scheduled cleanup claims such accounts under a lease and repeats the steps. Deleting also removes the email from the allowlist and revokes its open invitations, so re-admission needs an admin. The sole active admin is refused. Audit rows keep only the user id.
+
 References for implementation review are [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Storage access](https://supabase.com/docs/guides/storage/security/access-control) and [admission hooks](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook).
 
 ## Operator bootstrap and local identities

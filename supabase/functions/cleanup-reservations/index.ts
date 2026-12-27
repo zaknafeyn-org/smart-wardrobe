@@ -1,5 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { cleanupAssets, cleanupExpired, type ObjectStore } from '../_shared/upload.ts'
+import { erase } from '../_shared/account.ts'
+import { adapters } from '../_shared/account-adapters.ts'
 
 // Invoked by a scheduler (hosted: pg_cron or a Supabase scheduled invocation; see docs/PROGRESS.md). Service credential only.
 Deno.serve(async (req) => {
@@ -53,5 +55,17 @@ Deno.serve(async (req) => {
       },
     },
   })
-  return Response.json({ ...result, assets }, { headers: { 'Cache-Control': 'no-store' } })
+  // Accounts whose deletion was interrupted after access was revoked: the person is signed out, so the cleanup finishes it.
+  const deleting = { resumed: 0, failed: 0 }
+  const { data: claimed, error: claimError } = await sb.rpc('claim_deleting_accounts', { p_limit: 5 })
+  if (claimError) throw claimError
+  for (const row of (claimed ?? []) as { user_id: string }[]) {
+    try {
+      await erase(row.user_id, adapters(sb))
+      deleting.resumed++
+    } catch {
+      deleting.failed++ // the lease expires and the next run tries again
+    }
+  }
+  return Response.json({ ...result, assets, deleting }, { headers: { 'Cache-Control': 'no-store' } })
 })

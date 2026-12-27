@@ -972,5 +972,43 @@
       "not_found": "Ce membre n’existe plus.",
       "failed": "L’opération a échoué. Réessayez."
     }
+  },
+  "account": {
+    "back": "Retour au profil",
+    "delete": {
+      "link": "Supprimer le compte",
+      "title": "Supprimer le compte",
+      "intro": "Cela supprime définitivement votre compte et tout son contenu. C’est irréversible.",
+      "removes": {
+        "garments": "Vos vêtements et leurs images",
+        "outfits": "Vos tenues, brouillons et tenues publiées",
+        "links": "Tous les liens de partage, qui cessent de fonctionner aussitôt",
+        "settings": "Vos catégories, étiquettes et réglages",
+        "access": "Votre connexion à l’application : vous serez déconnecté partout"
+      },
+      "keepCopies": "Les fichiers déjà exportés restent chez vous. Un lien ne peut pas être rappelé auprès de qui a enregistré l’image.",
+      "exportFirst": "Exporter d’abord mes données",
+      "adminNote": "Si vous êtes le seul administrateur, nommez d’abord un autre administrateur. La suppression est refusée d’ici là.",
+      "reauth": "Par sécurité, reconnectez-vous pour continuer. Cela ne prend qu’un instant.",
+      "typeEmail": "Saisissez votre e-mail ({{email}}) pour confirmer",
+      "sure": "Je comprends que c’est irréversible",
+      "action": "Supprimer définitivement mon compte",
+      "working": "Suppression…",
+      "error": {
+        "reauth": "Votre connexion est trop ancienne. Reconnectez-vous et réessayez.",
+        "confirm_mismatch": "Ce n’est pas l’e-mail de ce compte.",
+        "sole_admin": "Vous êtes le seul administrateur. Nommez d’abord un autre administrateur.",
+        "not_active": "Ce compte ne peut pas être supprimé pour le moment.",
+        "unauthenticated": "Vous êtes déconnecté. Reconnectez-vous.",
+        "failed": "L’opération a échoué. Rien n’est perdu ; réessayez."
+      }
+    },
+    "goodbye": {
+      "title": "Votre compte a été supprimé",
+      "body": "Votre garde-robe et tout son contenu ont disparu. Merci d’être passé par ici.",
+      "pendingTitle": "Votre compte est en cours de suppression",
+      "pendingBody": "Votre accès est fermé. Le dernier nettoyage se terminera de lui-même sous peu ; rien d’autre à faire.",
+      "home": "Retour à l’accueil"
+    }
   }
 }

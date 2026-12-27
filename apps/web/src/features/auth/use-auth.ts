@@ -68,10 +68,14 @@ export function useAuthState(): AuthState {
 
 export function useSignIn() {
   return {
-    google: async () => {
+    /** `path` is where Google returns to; `again` makes Google ask for the password even if it is signed in already. */
+    google: async (path = '', again = false) => {
       const { error } = await getClient().auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: {
+          redirectTo: window.location.origin + path,
+          ...(again ? { queryParams: { prompt: 'login' } } : {}),
+        },
       })
       if (error) throw error
     },

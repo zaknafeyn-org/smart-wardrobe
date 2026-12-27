@@ -467,7 +467,8 @@
   "functions": {
     "upload-image": { "verify_jwt": false },
     "cleanup-reservations": { "verify_jwt": false },
-    "resolve-share": { "verify_jwt": false }
+    "resolve-share": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": false }
   },
 
   "edge_runtime": {
