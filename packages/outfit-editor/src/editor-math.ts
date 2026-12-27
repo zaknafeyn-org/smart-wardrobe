@@ -1,4 +1,4 @@
-import { LOGICAL, clamp01, type Composition, type Placement } from '@smart-wardrobe/domain'
+import { LOGICAL, clamp01, type Composition, type Frame, type Placement } from '@smart-wardrobe/domain'
 
 // ---- viewport -------------------------------------------------------------
 export interface View {
@@ -8,11 +8,19 @@ export interface View {
   scale: number
 }
 /** Fit the logical frame inside a viewport with padding, then apply zoom/pan. */
-export function fitView(vw: number, vh: number, pad = 12, zoom = 1, panX = 0, panY = 0): View {
-  const s = Math.min((vw - 2 * pad) / LOGICAL.W, (vh - 2 * pad) / LOGICAL.H) * zoom
+export function fitView(
+  vw: number,
+  vh: number,
+  pad = 12,
+  zoom = 1,
+  panX = 0,
+  panY = 0,
+  frame: Frame = LOGICAL,
+): View {
+  const s = Math.min((vw - 2 * pad) / frame.W, (vh - 2 * pad) / frame.H) * zoom
   return {
-    x: (vw - LOGICAL.W * s) / 2 + panX,
-    y: (vh - LOGICAL.H * s) / 2 + panY,
+    x: (vw - frame.W * s) / 2 + panX,
+    y: (vh - frame.H * s) / 2 + panY,
     scale: s,
   }
 }
@@ -25,8 +33,8 @@ export const toLogical = (v: View, sx: number, sy: number) => ({
   y: (sy - v.y) / v.scale,
 })
 /** Projected screen center of a placement (logical center via view). */
-export const projectCenter = (p: Placement, v: View) =>
-  toScreen(v, p.centerX * LOGICAL.W, p.centerY * LOGICAL.H)
+export const projectCenter = (p: Placement, v: View, frame: Frame = LOGICAL) =>
+  toScreen(v, p.centerX * frame.W, p.centerY * frame.H)
 
 // ---- gestures (pure) --------------------------------------------------------
 export interface Pt {
@@ -38,23 +46,30 @@ const dist = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y)
 const ang = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
 
 /** One-finger drag: logical-space delta applied to the starting placement. */
-export function dragPlacement(start: Placement, from: Pt, to: Pt): Placement {
+export function dragPlacement(start: Placement, from: Pt, to: Pt, frame: Frame = LOGICAL): Placement {
   return {
     ...start,
-    centerX: clamp01(start.centerX + (to.x - from.x) / LOGICAL.W),
-    centerY: clamp01(start.centerY + (to.y - from.y) / LOGICAL.H),
+    centerX: clamp01(start.centerX + (to.x - from.x) / frame.W),
+    centerY: clamp01(start.centerY + (to.y - from.y) / frame.H),
   }
 }
 /**
  * Two-finger transform in logical coordinates: proportional scale, rotation about the
  * finger midpoint, translation. Min/max scale keeps results recoverable.
  */
-export function pinchPlacement(start: Placement, a0: Pt, b0: Pt, a1: Pt, b1: Pt): Placement {
+export function pinchPlacement(
+  start: Placement,
+  a0: Pt,
+  b0: Pt,
+  a1: Pt,
+  b1: Pt,
+  frame: Frame = LOGICAL,
+): Placement {
   const s = Math.min(4, Math.max(0.1, dist(a1, b1) / Math.max(dist(a0, b0), 1e-6)))
   const dTheta = ang(a1, b1) - ang(a0, b0)
   const m0 = mid(a0, b0)
   const m1 = mid(a1, b1)
-  const c0 = { x: start.centerX * LOGICAL.W, y: start.centerY * LOGICAL.H }
+  const c0 = { x: start.centerX * frame.W, y: start.centerY * frame.H }
   const r = (dTheta * Math.PI) / 180
   const vx = c0.x - m0.x
   const vy = c0.y - m0.y
@@ -64,8 +79,8 @@ export function pinchPlacement(start: Placement, a0: Pt, b0: Pt, a1: Pt, b1: Pt)
   const height = Math.min(1.5, start.height * s)
   return {
     ...start,
-    centerX: clamp01(cx / LOGICAL.W),
-    centerY: clamp01(cy / LOGICAL.H),
+    centerX: clamp01(cx / frame.W),
+    centerY: clamp01(cy / frame.H),
     width,
     height,
     rotation: normalizeDeg(start.rotation + dTheta),
@@ -106,5 +121,8 @@ export class History {
   }
   get depth() {
     return this.past.length
+  }
+  get redoDepth() {
+    return this.future.length
   }
 }

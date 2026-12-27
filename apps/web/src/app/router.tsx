@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createRootRoute, createRoute, createRouter, Navigate, Outlet } from '@tanstack/react-router'
 import { AuthGate } from '../features/auth'
 import { OutfitsScreen } from '../features/outfits'
@@ -52,6 +53,25 @@ const itemEdit = createRoute({
     return <AuthGate>{(auth) => <ItemEditScreen auth={auth} />}</AuthGate>
   },
 })
+// The editor (Konva) is the heaviest screen, so it loads only when opened.
+const EditorScreen = lazy(() =>
+  import('../features/outfits/EditorScreen').then((m) => ({ default: m.EditorScreen })),
+)
+const outfitNew = createRoute({
+  getParentRoute: () => root,
+  path: '/outfits/new',
+  component: function OutfitNewRoute() {
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <EditorScreen auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
+  },
+})
 const outfits = createRoute({ getParentRoute: () => root, path: '/outfits', component: OutfitsScreen })
 const collections = createRoute({
   getParentRoute: () => root,
@@ -101,6 +121,7 @@ export const router = createRouter({
     clothes,
     itemEdit,
     outfits,
+    outfitNew,
     collections,
     profile,
     upload,

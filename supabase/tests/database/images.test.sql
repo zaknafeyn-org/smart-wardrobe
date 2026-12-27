@@ -110,6 +110,8 @@ select is((select count(*)::int from public.clothing_items where owner = :'a'::u
 select is((select item_count from public.usage where user_id = :'a'::uuid), 1, 'replay did not recount');
 
 -- ---- expiry, claim, release
+-- The local database may hold other owners' abandoned reservations from e2e or integration runs; set them aside (rolled back with this test) so the claim counts below are about this test's data only.
+update public.reservations set state = 'released' where owner <> :'a'::uuid and state in ('reserved', 'cleaning');
 update public.reservations set expires_at = now() - interval '1 minute' where id = :'r2'::uuid;
 set local role service_role;
 select throws_ok(format($$select public.finalize_upload(%L, '00000000-0000-0000-0000-0000000000a2', 1000, 100, 8, 6, 4, 3, false, repeat('a', 64), repeat('b', 64), %L, null, null)$$, :'a', :'cat'), 'P0001', 'reservation_expired', 'an expired reservation cannot commit');

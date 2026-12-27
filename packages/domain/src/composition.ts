@@ -11,9 +11,12 @@ export interface Placement {
   flipX: boolean
   zIndex: number
 }
+export const RATIOS = ['4:5', '1:1', '5:4'] as const
+export type Ratio = (typeof RATIOS)[number]
 export interface Composition {
   schemaVersion: 1
-  aspectRatio: '4:5'
+  aspectRatio: Ratio
+  /** `#RRGGBB`, or null for a transparent canvas. Independent of the app theme. */
   background: string | null
   items: Placement[]
 }
@@ -21,19 +24,55 @@ export interface AssetSize {
   width: number
   height: number
 }
-/** Logical canvas for 4:5; normalized values are fractions of these. */
-export const LOGICAL = { W: 800, H: 1000 } as const
+export interface Frame {
+  W: number
+  H: number
+}
+/** Logical canvas of the default portrait ratio; normalized values are fractions of the frame. */
+export const LOGICAL: Frame = { W: 800, H: 1000 }
+const FRAMES: Record<Ratio, Frame> = {
+  '4:5': LOGICAL,
+  '1:1': { W: 1000, H: 1000 },
+  '5:4': { W: 1000, H: 800 },
+}
+export const frameFor = (r: Ratio): Frame => FRAMES[r]
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 
 export const emptyComposition = (): Composition => ({
   schemaVersion: 1,
   aspectRatio: '4:5',
-  background: null,
+  background: '#ffffff',
   items: [],
 })
+
+export const setBackground = (c: Composition, background: string | null): Composition =>
+  background === null || HEX_COLOR.test(background) ? { ...c, background } : c
+
+/**
+ * Switch the frame ratio. Centers (fractions of the frame) and the drawn size in logical pixels are kept, so nothing
+ * stretches; a box that would then outgrow the new frame is scaled down uniformly to fit it.
+ */
+export function setRatio(c: Composition, ratio: Ratio): Composition {
+  if (c.aspectRatio === ratio) return c
+  const from = frameFor(c.aspectRatio)
+  const to = frameFor(ratio)
+  return {
+    ...c,
+    aspectRatio: ratio,
+    items: c.items.map((p) => {
+      const bw = (p.width * from.W) / to.W
+      const bh = (p.height * from.H) / to.H
+      const k = Math.min(1, 1 / Math.max(bw, bh))
+      return { ...p, width: bw * k, height: bh * k }
+    }),
+  }
+}
 
 export function validate(c: Composition): string[] {
   const errors: string[] = []
   if (c.schemaVersion !== 1) errors.push('schemaVersion')
+  if (!RATIOS.includes(c.aspectRatio)) errors.push('aspectRatio')
+  if (c.background !== null && !HEX_COLOR.test(c.background)) errors.push('background')
   if (c.items.length > MAX_LAYERS) errors.push('too-many-layers')
   const ids = new Set<string>()
   const sorted = [...c.items].sort((a, b) => a.zIndex - b.zIndex)

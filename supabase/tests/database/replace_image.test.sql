@@ -105,6 +105,7 @@ select is((select state from public.reservations where id = :'r5'::uuid), 'reser
 -- abandoned replacement reservations are released by the existing cleanup
 update public.reservations set expires_at = now() - interval '1 minute' where id = :'r5'::uuid;
 set local role service_role;
+update public.reservations set state = 'released' where id <> :'r5'::uuid and state in ('reserved', 'cleaning') and expires_at < now() and owner <> :'a'::uuid;
 select is((select count(*)::int from public.claim_expired_reservations() where id = :'r5'::uuid), 1, 'cleanup claims an abandoned replacement');
 select public.release_reservation(:'r5'::uuid);
 reset role;
