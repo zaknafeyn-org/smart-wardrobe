@@ -17,7 +17,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 7b / export-outfit           | 2c722e1..1e683dd | See "Phase 7b evidence"                               | Native share sheet on a phone; large exports on a phone                                                   |
 | 8a / save-outfit-drafts      | 69ff051          | See "Phase 8a evidence"                               | Drafts on a phone and a second real device; flaky-network behaviour on a phone                            |
 | 8b / publish-outfits         | 99b0aaa..de9e318 | See "Phase 8b evidence"                               | Publishing from a real phone and opening on a second real device; preview quality on device               |
-| 8c / outfit-discovery        | see git log      | See "Phase 8c evidence"                               | Garment filter and duplicate on a real phone                                                              |
+| 8c / outfit-discovery        | 405192a          | See "Phase 8c evidence"                               | Garment filter and duplicate on a real phone                                                              |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
