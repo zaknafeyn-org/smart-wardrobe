@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "activated_at": string,"deletion_lease_until": string | null,"role": string,"source": string,"status": string,"status_changed_at": string,"taxonomy_seeded_at": string | null,"user_id": string
+                    "activated_at": string,"deletion_counted": boolean,"deletion_lease_until": string | null,"role": string,"source": string,"status": string,"status_changed_at": string,"taxonomy_seeded_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string,"deletion_lease_until"?: string | null,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id": string
+                    "activated_at"?: string,"deletion_counted"?: boolean,"deletion_lease_until"?: string | null,"role"?: string,"source": string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "activated_at"?: string,"deletion_lease_until"?: string | null,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id"?: string
+                    "activated_at"?: string,"deletion_counted"?: boolean,"deletion_lease_until"?: string | null,"role"?: string,"source"?: string,"status"?: string,"status_changed_at"?: string,"taxonomy_seeded_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

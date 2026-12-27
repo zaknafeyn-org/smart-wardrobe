@@ -11,5 +11,5 @@
 
 ## 3. Verify
 
-- [x] 3.1 e2e: stale sign-in refused, wrong email refused, sole admin refused, deletion of a member with garments and a link
+- [x] 3.1 e2e: stale sign-in refused, wrong email refused, deletion of a member with garments, interrupted deletion finished by the cleanup (the sole-admin refusal and link removal are covered by pgTAP and unit tests, not e2e)
 - [x] 3.2 Full pipeline, PROGRESS, archive
