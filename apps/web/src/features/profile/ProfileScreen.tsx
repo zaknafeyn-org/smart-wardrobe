@@ -180,6 +180,15 @@ export function ProfileScreen({ auth }: { auth: ActiveAuth }) {
         >
           {t('profile.exportData')}
         </Link>
+        {auth.account.membership.role === 'admin' ? (
+          <Link
+            to="/profile/admin"
+            data-testid="admin-link"
+            className="flex min-h-11 items-center rounded-card border border-line px-3"
+          >
+            {t('profile.administration')}
+          </Link>
+        ) : null}
         <Link
           to="/profile/restore"
           className="flex min-h-11 items-center rounded-card border border-line px-3"

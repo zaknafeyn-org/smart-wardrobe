@@ -656,6 +656,36 @@ isOneToOne: true
             "activate":
 { Args: { "invitation_token"?: string }; Returns: Json
                            },
+"admin_add_allowlist":
+{ Args: { "p_email": string,"p_role"?: string }; Returns: undefined
+                           },
+"admin_audit":
+{ Args: { "p_before"?: number,"p_limit"?: number }; Returns: Json
+                           },
+"admin_capacity":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_members":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_remove_allowlist":
+{ Args: { "p_email": string }; Returns: undefined
+                           },
+"admin_set_defaults":
+{ Args: { "p_bytes": number,"p_items": number,"p_links": number,"p_outfits": number }; Returns: undefined
+                           },
+"admin_set_global":
+{ Args: { "p_bytes": number,"p_items": number }; Returns: undefined
+                           },
+"admin_set_quota":
+{ Args: { "p_bytes": number,"p_items": number,"p_links": number,"p_outfits": number,"p_user": string }; Returns: undefined
+                           },
+"admin_set_role":
+{ Args: { "p_role": string,"p_user": string }; Returns: undefined
+                           },
+"admin_set_status":
+{ Args: { "p_status": string,"p_user": string }; Returns: undefined
+                           },
 "bulk_update":
 { Args: { "p_ids": (string)[],"p_op": Json }; Returns: number
                            },

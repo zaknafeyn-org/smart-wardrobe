@@ -20,6 +20,10 @@ export type DataErrorCode =
   | 'conflict'
   | 'not_published'
   | 'link_limit'
+  | 'invalid_input'
+  | 'self_change'
+  | 'last_admin'
+  | 'not_active'
   | 'forbidden'
   | 'request_failed'
 
@@ -44,6 +48,8 @@ export function toDataError(e: PgLike | null | undefined): DataError {
       return new DataError('invalid_reference')
     case '42501':
       return new DataError('forbidden')
+    case '22023':
+      return new DataError('invalid_input')
     case 'P0001': {
       const m = e.message ?? ''
       for (const c of [
@@ -66,6 +72,9 @@ export function toDataError(e: PgLike | null | undefined): DataError {
         'impact_changed',
         'not_published',
         'link_limit',
+        'self_change',
+        'last_admin',
+        'not_active',
         'conflict',
       ] as const)
         if (m.includes(c)) return new DataError(c)

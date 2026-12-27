@@ -417,7 +417,8 @@
     "organize": "Organize",
     "importGarments": "Import garments from ZIP",
     "exportData": "Export and back up",
-    "restoreBackup": "Restore a backup"
+    "restoreBackup": "Restore a backup",
+    "administration": "Administration"
   },
   "taxonomy": {
     "tops": "Tops",
@@ -868,6 +869,104 @@
         "not_published": "Publish this outfit first.",
         "failed": "This could not be done. Try again."
       }
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "back": "Back to profile",
+    "notAdmin": "Only administrators can open this page.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "limit": {
+      "items": "Garments",
+      "mib": "Storage (MiB)",
+      "outfits": "Outfits",
+      "links": "Share links"
+    },
+    "capacity": {
+      "title": "Capacity",
+      "used": "{{used}} of {{max}} MiB used ({{percent}}%)",
+      "warn": "Storage is {{percent}}% full. Consider raising the ceiling or asking members to remove things.",
+      "critical": "Storage is {{percent}}% full. New uploads will soon be refused.",
+      "ceiling": "Global ceiling",
+      "maxItems": "Garments in total",
+      "maxMib": "Storage in total (MiB)"
+    },
+    "defaults": {
+      "title": "Limits for new members",
+      "hint": "Only people who join after you save inherit these. Existing members keep their own limits."
+    },
+    "members": {
+      "title": "Members",
+      "privacy": "You see identifiers, limits and counters only, never anyone's garments, outfits or pictures.",
+      "you": "you",
+      "role": {
+        "user": "Member",
+        "admin": "Administrator"
+      },
+      "status": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "deleting": "Being deleted"
+      },
+      "usage": "{{items}}/{{maxItems}} garments · {{mib}}/{{maxMib}} MiB · {{outfits}}/{{maxOutfits}} outfits · {{links}}/{{maxLinks}} links",
+      "limits": "Limits",
+      "makeAdmin": "Make administrator",
+      "makeUser": "Make member",
+      "suspend": "Suspend",
+      "suspendAsk": "Sign this person out and block access?",
+      "reactivate": "Reactivate"
+    },
+    "access": {
+      "title": "Who can join",
+      "allowlist": "Allowed emails",
+      "allowlistHint": "Removing an email stops future sign-ups only. Someone who already joined stays until you suspend them.",
+      "email": "Email",
+      "role": "Role",
+      "add": "Add",
+      "remove": "Remove",
+      "invitations": "Invitations",
+      "inviteHint": "An invitation is a link valid for seven days that you send yourself. Nothing is emailed.",
+      "invite": "Create invitation",
+      "inviteFor": "Invitation for {{email}}",
+      "inviteOnce": "Copy it now: it cannot be shown again. If you lose it, revoke it and create another.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "done": "Done",
+      "revoke": "Revoke",
+      "expires": "until {{date}}",
+      "state": {
+        "open": "Open",
+        "used": "Used",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      }
+    },
+    "audit": {
+      "title": "History",
+      "more": "Show more",
+      "actions": {
+        "membership.activated": "joined",
+        "membership.suspended": "suspended",
+        "membership.reactivated": "reactivated",
+        "role.changed": "role changed for",
+        "quota.set": "limits changed for",
+        "defaults.set": "defaults for new members changed",
+        "capacity.set": "global ceiling changed",
+        "allowlist.added": "allowed",
+        "allowlist.removed": "no longer allowed",
+        "invitation.created": "invited",
+        "invitation.revoked": "invitation revoked"
+      }
+    },
+    "error": {
+      "forbidden": "You are not allowed to do this.",
+      "invalid_input": "Check the values and try again.",
+      "self_change": "You cannot change your own role or access.",
+      "last_admin": "There must always be one active administrator.",
+      "not_active": "This account is being deleted.",
+      "not_found": "That member no longer exists.",
+      "failed": "This could not be done. Try again."
     }
   }
 }

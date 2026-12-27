@@ -89,6 +89,7 @@ export {
   type OutfitView,
 } from './outfits'
 export * from './lifecycle'
+export * from './admin'
 export { getCapacity, type Capacity } from './capacity'
 export {
   findOpenRestore,

@@ -420,7 +420,8 @@
     "organize": "Organisation",
     "importGarments": "Importer des vêtements depuis un ZIP",
     "exportData": "Exporter et sauvegarder",
-    "restoreBackup": "Restaurer une sauvegarde"
+    "restoreBackup": "Restaurer une sauvegarde",
+    "administration": "Administration"
   },
   "taxonomy": {
     "tops": "Hauts",
@@ -872,6 +873,104 @@
         "not_published": "Publiez d’abord cette tenue.",
         "failed": "L’opération a échoué. Réessayez."
       }
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "back": "Retour au profil",
+    "notAdmin": "Seuls les administrateurs peuvent ouvrir cette page.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "limit": {
+      "items": "Vêtements",
+      "mib": "Stockage (Mio)",
+      "outfits": "Tenues",
+      "links": "Liens de partage"
+    },
+    "capacity": {
+      "title": "Capacité",
+      "used": "{{used}} sur {{max}} Mio utilisés ({{percent}} %)",
+      "warn": "Le stockage est plein à {{percent}} %. Pensez à relever le plafond ou à demander aux membres de supprimer des éléments.",
+      "critical": "Le stockage est plein à {{percent}} %. Les nouveaux envois seront bientôt refusés.",
+      "ceiling": "Plafond global",
+      "maxItems": "Vêtements au total",
+      "maxMib": "Stockage total (Mio)"
+    },
+    "defaults": {
+      "title": "Limites des nouveaux membres",
+      "hint": "Seules les personnes qui rejoignent après l’enregistrement les héritent. Les membres existants gardent leurs limites."
+    },
+    "members": {
+      "title": "Membres",
+      "privacy": "Vous voyez uniquement des identifiants, des limites et des compteurs, jamais les vêtements, tenues ou images de quelqu’un.",
+      "you": "vous",
+      "role": {
+        "user": "Membre",
+        "admin": "Administrateur"
+      },
+      "status": {
+        "active": "Actif",
+        "suspended": "Suspendu",
+        "deleting": "En cours de suppression"
+      },
+      "usage": "{{items}}/{{maxItems}} vêtements · {{mib}}/{{maxMib}} Mio · {{outfits}}/{{maxOutfits}} tenues · {{links}}/{{maxLinks}} liens",
+      "limits": "Limites",
+      "makeAdmin": "Nommer administrateur",
+      "makeUser": "Rendre membre",
+      "suspend": "Suspendre",
+      "suspendAsk": "Déconnecter cette personne et bloquer l’accès ?",
+      "reactivate": "Réactiver"
+    },
+    "access": {
+      "title": "Qui peut rejoindre",
+      "allowlist": "Adresses autorisées",
+      "allowlistHint": "Retirer une adresse n’empêche que les inscriptions futures. Une personne déjà inscrite reste jusqu’à sa suspension.",
+      "email": "E-mail",
+      "role": "Rôle",
+      "add": "Ajouter",
+      "remove": "Retirer",
+      "invitations": "Invitations",
+      "inviteHint": "Une invitation est un lien valable sept jours que vous envoyez vous-même. Rien n’est envoyé automatiquement.",
+      "invite": "Créer une invitation",
+      "inviteFor": "Invitation pour {{email}}",
+      "inviteOnce": "Copiez-la maintenant : elle ne peut plus être affichée. Si vous la perdez, révoquez-la et créez-en une autre.",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "done": "Terminé",
+      "revoke": "Révoquer",
+      "expires": "jusqu’au {{date}}",
+      "state": {
+        "open": "Ouverte",
+        "used": "Utilisée",
+        "revoked": "Révoquée",
+        "expired": "Expirée"
+      }
+    },
+    "audit": {
+      "title": "Historique",
+      "more": "Afficher plus",
+      "actions": {
+        "membership.activated": "a rejoint",
+        "membership.suspended": "suspendu",
+        "membership.reactivated": "réactivé",
+        "role.changed": "rôle modifié pour",
+        "quota.set": "limites modifiées pour",
+        "defaults.set": "limites des nouveaux membres modifiées",
+        "capacity.set": "plafond global modifié",
+        "allowlist.added": "autorisé",
+        "allowlist.removed": "n’est plus autorisé",
+        "invitation.created": "invité",
+        "invitation.revoked": "invitation révoquée"
+      }
+    },
+    "error": {
+      "forbidden": "Vous n’avez pas le droit de faire cela.",
+      "invalid_input": "Vérifiez les valeurs et réessayez.",
+      "self_change": "Vous ne pouvez pas modifier votre propre rôle ou accès.",
+      "last_admin": "Il doit toujours rester un administrateur actif.",
+      "not_active": "Ce compte est en cours de suppression.",
+      "not_found": "Ce membre n’existe plus.",
+      "failed": "L’opération a échoué. Réessayez."
     }
   }
 }

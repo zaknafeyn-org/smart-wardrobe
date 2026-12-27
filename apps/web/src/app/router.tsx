@@ -1,3 +1,4 @@
+import { AdminScreen } from '../features/admin'
 import { lazy, Suspense } from 'react'
 import {
   createRootRoute,
@@ -176,6 +177,13 @@ const restoreRoute = createRoute({
     return <AuthGate>{(auth) => <RestoreScreen auth={auth} />}</AuthGate>
   },
 })
+const adminRoute = createRoute({
+  getParentRoute: () => root,
+  path: '/profile/admin',
+  component: function AdminRoute() {
+    return <AuthGate>{(auth) => <AdminScreen auth={auth} />}</AuthGate>
+  },
+})
 const dictionaries = createRoute({
   getParentRoute: () => root,
   path: '/profile/dictionaries',
@@ -202,6 +210,7 @@ export const router = createRouter({
     importRoute,
     exportRoute,
     restoreRoute,
+    adminRoute,
   ]),
 })
 declare module '@tanstack/react-router' {
