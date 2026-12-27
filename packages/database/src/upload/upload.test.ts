@@ -39,6 +39,14 @@ function rig(over: Partial<Reservation> = {}) {
       calls.push(`finalize:${a.mainBytes}:${a.encodedHash.length}`)
       return { item_id: 'item', asset_id: 'r', replayed: res.state === 'committed' }
     },
+    async reserveReplacement(_u, _o, item, mb, tb) {
+      calls.push(`reserveReplacement:${item}`)
+      return { ...res, main_bytes: mb, thumb_bytes: tb }
+    },
+    async finalizeReplacement(a) {
+      calls.push(`finalizeReplacement:${a.mainBytes}`)
+      return { item_id: 'item', asset_id: 'r', replayed: res.state === 'committed' }
+    },
   }
   const store: ObjectStore = {
     async size(k) {
@@ -70,6 +78,52 @@ const fails = async (p: Promise<unknown>) =>
     () => 'ok',
     (e: unknown) => (e instanceof UploadError ? e.code : `other:${String(e)}`),
   )
+
+const ITEM = '11111111-1111-4111-8111-111111111111'
+describe('replacement order', () => {
+  it('uses the replacement reserve and finalize, ignores category fields, and stages the same way', async () => {
+    const r = rig()
+    const out = await uploadImage(
+      r.deps,
+      req({ replaceItemId: ITEM, category: 'ignored', subcategory: 'ignored' }),
+    )
+    expect(out).toMatchObject({ item_id: 'item' })
+    expect(r.calls).toEqual([
+      `reserveReplacement:${ITEM}`,
+      'put:main.webp',
+      'put:thumb.webp',
+      'finalizeReplacement:4000',
+    ])
+  })
+  it('refuses a malformed item id before reserving anything', async () => {
+    const r = rig()
+    expect(await fails(uploadImage(r.deps, req({ replaceItemId: 'nope' })))).toBe('invalid_request')
+    expect(r.calls).toEqual([])
+  })
+  it('a payload that differs from the reservation stages nothing', async () => {
+    const r = rig()
+    r.db.reserveReplacement = async () => ({
+      id: 'r',
+      state: 'reserved',
+      main_key: 'k/m',
+      thumb_key: 'k/t',
+      main_bytes: 1,
+      thumb_bytes: 1,
+      expires_at: FUTURE(),
+    })
+    expect(await fails(uploadImage(r.deps, req({ replaceItemId: ITEM })))).toBe('operation_conflict')
+    expect(r.objects.size).toBe(0)
+  })
+  it('maps the new database reasons to statuses', async () => {
+    const { statusFor } = await import('../../../../supabase/functions/_shared/upload')
+    expect([
+      statusFor('conflict'),
+      statusFor('not_found'),
+      statusFor('operation_conflict'),
+      statusFor('nonsense'),
+    ]).toEqual([409, 404, 409, 500])
+  })
+})
 
 describe('uploadImage order', () => {
   it('validates, reserves, writes main then thumbnail, then finalizes with verified sizes', async () => {
@@ -210,6 +264,51 @@ describe('cleanupExpired', () => {
         db: { claim: async () => [resv('a'), resv('b')], release: async (id) => void released.push(id) },
       })
       expect(out).toEqual({ claimed: 2, released: 0, failed: 2 })
+    }
+    expect(released).toEqual([])
+  })
+})
+
+describe('cleanupAssets', () => {
+  const asset = { id: 'a', main_key: 'o/a/main.webp', thumb_key: 'o/a/thumb.webp' }
+  it('releases capacity only after both objects are confirmed gone', async () => {
+    const { cleanupAssets } = await import('../../../../supabase/functions/_shared/upload')
+    const objects = new Map([
+      [asset.main_key, 1],
+      [asset.thumb_key, 1],
+    ])
+    const released: string[] = []
+    const store: ObjectStore = {
+      size: async (k) => objects.get(k) ?? null,
+      put: async () => undefined,
+      remove: async (keys) => keys.forEach((k) => objects.delete(k)),
+    }
+    const out = await cleanupAssets({
+      store,
+      db: { claim: async () => [asset], release: async (id) => void released.push(id) },
+    })
+    expect(out).toEqual({ claimed: 1, released: 1, failed: 0 })
+    expect(released).toEqual(['a'])
+  })
+  it('keeps capacity charged when deletion fails or the object is still there', async () => {
+    const { cleanupAssets } = await import('../../../../supabase/functions/_shared/upload')
+    const released: string[] = []
+    const failing: ObjectStore = {
+      size: async () => 1,
+      put: async () => undefined,
+      remove: async () => Promise.reject(new Error('x')),
+    }
+    const lying: ObjectStore = {
+      size: async () => 1,
+      put: async () => undefined,
+      remove: async () => undefined,
+    }
+    for (const store of [failing, lying]) {
+      const out = await cleanupAssets({
+        store,
+        db: { claim: async () => [asset], release: async (id) => void released.push(id) },
+      })
+      expect(out).toEqual({ claimed: 1, released: 0, failed: 1 })
     }
     expect(released).toEqual([])
   })

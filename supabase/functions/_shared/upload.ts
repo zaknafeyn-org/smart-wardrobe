@@ -37,9 +37,19 @@ export type FinalizeArgs = {
   subcategory: string | null
   name: string | null
 }
+export type FinalizeResult = { item_id: string; asset_id: string; replayed: boolean }
 export interface UploadDb {
   reserve(uid: string, opKey: string, mainBytes: number, thumbBytes: number): Promise<Reservation>
-  finalize(args: FinalizeArgs): Promise<{ item_id: string; asset_id: string; replayed: boolean }>
+  finalize(args: FinalizeArgs): Promise<FinalizeResult>
+  /** Replacement of an existing item's image: same discipline, no new item. */
+  reserveReplacement(
+    uid: string,
+    opKey: string,
+    itemId: string,
+    mainBytes: number,
+    thumbBytes: number,
+  ): Promise<Reservation>
+  finalizeReplacement(args: Omit<FinalizeArgs, 'category' | 'subcategory' | 'name'>): Promise<FinalizeResult>
 }
 export interface ObjectStore {
   /** Size in bytes, or null when the object does not exist. */
@@ -57,6 +67,8 @@ export type UploadRequest = {
   category: string
   subcategory: string | null
   name: string | null
+  /** When set, the item's image is replaced and the category fields are ignored. */
+  replaceItemId?: string | null
 }
 
 const HEX64 = /^[0-9a-f]{64}$/
@@ -73,6 +85,10 @@ export const statusFor = (code: string) =>
     reservation_expired: 410,
     invalid_image: 422,
     invalid_request: 400,
+    not_found: 404,
+    conflict: 409,
+    operation_conflict: 409,
+    size_mismatch: 409,
   })[code] ?? 500
 
 async function stage(store: ObjectStore, key: string, bytes: Uint8Array) {
@@ -89,8 +105,9 @@ export async function uploadImage(
   if (
     !UUID.test(req.opKey) ||
     !HEX64.test(req.sourceHash) ||
-    !UUID.test(req.category) ||
-    (req.subcategory !== null && !UUID.test(req.subcategory))
+    (req.replaceItemId
+      ? !UUID.test(req.replaceItemId)
+      : !UUID.test(req.category) || (req.subcategory !== null && !UUID.test(req.subcategory)))
   )
     throw new UploadError('invalid_request')
   if (req.main.length > LIMITS.mainBytes || req.thumb.length > LIMITS.thumbBytes)
@@ -103,7 +120,15 @@ export async function uploadImage(
   )
     throw new UploadError('invalid_image', 422)
 
-  const res = await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
+  const res = req.replaceItemId
+    ? await deps.db.reserveReplacement(
+        req.uid,
+        req.opKey,
+        req.replaceItemId,
+        req.main.length,
+        req.thumb.length,
+      )
+    : await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
   if (res.state === 'reserved' && new Date(res.expires_at).getTime() > Date.now()) {
     // The same operation key with a different payload must not stage anything: objects are immutable.
     if (res.main_bytes !== req.main.length || res.thumb_bytes !== req.thumb.length)
@@ -119,7 +144,7 @@ export async function uploadImage(
   } else if (res.state !== 'committed') {
     throw new UploadError('reservation_expired', 410) // the client must start over with a new operation key
   }
-  return deps.db.finalize({
+  const common = {
     uid: req.uid,
     opKey: req.opKey,
     mainBytes: req.main.length,
@@ -131,10 +156,9 @@ export async function uploadImage(
     hasAlpha: main.hasAlpha,
     sourceHash: req.sourceHash,
     encodedHash: await deps.sha256Hex(req.main),
-    category: req.category,
-    subcategory: req.subcategory,
-    name: req.name,
-  })
+  }
+  if (req.replaceItemId) return deps.db.finalizeReplacement(common)
+  return deps.db.finalize({ ...common, category: req.category, subcategory: req.subcategory, name: req.name })
 }
 
 export interface CleanupDb {
@@ -155,6 +179,32 @@ export async function cleanupExpired(deps: { db: CleanupDb; store: ObjectStore }
       out.released++
     } catch {
       out.failed++ // stays 'cleaning'; the lease expires and the next run retries. Capacity remains charged.
+    }
+  }
+  return out
+}
+
+export type PendingAsset = { id: string; main_key: string; thumb_key: string }
+export interface AssetCleanupDb {
+  claim(limit: number): Promise<PendingAsset[]>
+  release(id: string): Promise<void>
+}
+/**
+ * Deletes the objects of replaced images. Global capacity is released only after the Storage API confirms both are gone;
+ * a failure leaves the asset leased and charged, and the next run retries.
+ */
+export async function cleanupAssets(deps: { db: AssetCleanupDb; store: ObjectStore }, limit = 20) {
+  const out = { claimed: 0, released: 0, failed: 0 }
+  for (const a of await deps.db.claim(limit)) {
+    out.claimed++
+    try {
+      await deps.store.remove([a.main_key, a.thumb_key])
+      if ((await deps.store.size(a.main_key)) !== null || (await deps.store.size(a.thumb_key)) !== null)
+        throw new Error('still present')
+      await deps.db.release(a.id)
+      out.released++
+    } catch {
+      out.failed++
     }
   }
   return out

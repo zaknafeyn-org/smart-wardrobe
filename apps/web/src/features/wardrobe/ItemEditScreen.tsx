@@ -8,7 +8,9 @@ import { useDictionary } from '../dictionaries'
 import { diffPatch, toForm, type EditForm } from './edit-form'
 import { CategorySelects, CheckGroup } from './ItemFields'
 import { toggleIn } from './filters'
-import { PALETTE, SEASONS, isUuid, useItem, useItemActions, type Item } from './use-items'
+import { uploadErrorKey } from '../upload'
+import { useReplaceImage } from './use-replace-image'
+import { PALETTE, SEASONS, isUuid, useImageUrl, useItem, useItemActions, type Item } from './use-items'
 
 const route = getRouteApi('/clothes/$itemId/edit')
 const input = 'min-h-11 rounded-card border border-line bg-surface px-3'
@@ -98,6 +100,16 @@ function EditForm({
       <h1 id="edit-h" className="font-display text-2xl">
         {t('clothes.editor.title')}
       </h1>
+      <ReplaceImage
+        userId={userId}
+        item={latest}
+        onReplaced={async () => {
+          // The swap bumps the revision by exactly one and changes no form field: adopt it, so saving after replacing is not "stale".
+          const fresh = await refetch()
+          if (fresh && fresh.revision === item.revision + 1)
+            setItem({ ...item, revision: fresh.revision, thumbKey: fresh.thumbKey, mainKey: fresh.mainKey })
+        }}
+      />
       {field(
         t('clothes.fields.name'),
         <input
@@ -259,6 +271,80 @@ function EditForm({
           {t('clothes.editor.cancel')}
         </Link>
       </div>
+    </section>
+  )
+}
+
+/** Replacing the photo acts at once (it is its own operation, not part of the form) and keeps the item id. */
+function ReplaceImage({
+  userId,
+  item,
+  onReplaced,
+}: {
+  userId: string
+  item: Item
+  onReplaced: () => Promise<void>
+}) {
+  const { t } = useTranslation()
+  const { state, choose, submit } = useReplaceImage(userId, item.id, onReplaced)
+  const current = useImageUrl(item.thumbKey)
+  const busy = state.status === 'processing' || state.status === 'uploading'
+  return (
+    <section aria-labelledby="replace-h" className="flex flex-col gap-2 rounded-card border border-line p-3">
+      <h2 id="replace-h" className="text-sm font-medium">
+        {t('clothes.editor.replaceTitle')}
+      </h2>
+      <div className="flex items-start gap-3">
+        <div className="aspect-[4/5] w-24 overflow-hidden rounded-card bg-line">
+          {current ? (
+            <img src={current} alt={t('clothes.editor.currentImage')} className="size-full object-cover" />
+          ) : null}
+        </div>
+        {state.previewUrl ? (
+          <div className="aspect-[4/5] w-24 overflow-hidden rounded-card bg-line">
+            <img
+              src={state.previewUrl}
+              alt={t('clothes.editor.replacePreview')}
+              className="size-full object-cover"
+            />
+          </div>
+        ) : null}
+      </div>
+      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-card border border-line px-4 text-sm">
+        {t('clothes.editor.replaceChoose')}
+        <input
+          type="file"
+          accept="image/png,image/webp,image/jpeg"
+          className="sr-only"
+          data-testid="replace-file"
+          disabled={busy}
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) void choose(f)
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {state.status === 'ready' || state.status === 'uploading' ? (
+        <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+          {state.status === 'uploading' ? t('clothes.editor.replacing') : t('clothes.editor.replaceSubmit')}
+        </Button>
+      ) : null}
+      {state.status === 'processing' ? (
+        <p role="status" className="text-sm text-muted">
+          {t('upload.processing')}
+        </p>
+      ) : null}
+      {state.status === 'done' ? (
+        <p role="status" className="text-sm">
+          {t('clothes.editor.replaced')}
+        </p>
+      ) : null}
+      {state.error ? (
+        <p role="alert" className="text-sm text-danger">
+          {t(`upload.${uploadErrorKey(state.error)}`)}
+        </p>
+      ) : null}
     </section>
   )
 }

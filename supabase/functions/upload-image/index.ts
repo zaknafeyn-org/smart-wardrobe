@@ -61,6 +61,34 @@ function adapters(sb: ReturnType<typeof admin>): { db: UploadDb; store: ObjectSt
         }
         return data
       },
+      async reserveReplacement(uid, opKey, itemId, mainBytes, thumbBytes) {
+        const { data, error } = await sb.rpc('reserve_replacement', {
+          uid,
+          op_key: opKey,
+          p_item: itemId,
+          p_main_bytes: mainBytes,
+          p_thumb_bytes: thumbBytes,
+        })
+        if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
+        return data
+      },
+      async finalizeReplacement(a) {
+        const { data, error } = await sb.rpc('finalize_replacement', {
+          uid: a.uid,
+          op_key: a.opKey,
+          p_main_bytes: a.mainBytes,
+          p_thumb_bytes: a.thumbBytes,
+          p_width: a.width,
+          p_height: a.height,
+          p_thumb_width: a.thumbWidth,
+          p_thumb_height: a.thumbHeight,
+          p_has_alpha: a.hasAlpha,
+          p_source_hash: a.sourceHash,
+          p_encoded_hash: a.encodedHash,
+        })
+        if (error) throw new UploadError(error.message.trim(), statusFor(error.message.trim()))
+        return data
+      },
     },
     store: {
       async size(key) {
@@ -119,6 +147,7 @@ Deno.serve(async (req) => {
         category: text('category_id') ?? '',
         subcategory: text('subcategory_id') || null,
         name: text('name')?.slice(0, 120) || null,
+        replaceItemId: text('item_id') || null,
       },
     )
     return json({ itemId: result.item_id, assetId: result.asset_id, replayed: result.replayed })

@@ -160,7 +160,14 @@
       "reload": "Reload",
       "tagPlaceholder": "Add a tag",
       "tagAdd": "Add",
-      "tagRemove": "Remove tag {{name}}"
+      "tagRemove": "Remove tag {{name}}",
+      "replaceTitle": "Replace image",
+      "replaceChoose": "Choose a new photo",
+      "replaceSubmit": "Replace",
+      "replacing": "Replacing…",
+      "replaced": "Image replaced. The item and everything linked to it stay the same.",
+      "replacePreview": "Preview of the new image",
+      "currentImage": "Current image"
     }
   },
   "outfits": {
@@ -356,6 +363,8 @@
     "errExpired": "The upload took too long. Try again.",
     "errAuth": "Please sign in again.",
     "errNetwork": "No connection. Your photo is ready, so you can try again.",
-    "errGeneric": "Something went wrong. Try again."
+    "errGeneric": "Something went wrong. Try again.",
+    "errConflict": "This item's image was changed elsewhere. Reload and try again.",
+    "errNotFound": "This item no longer exists."
   }
 }

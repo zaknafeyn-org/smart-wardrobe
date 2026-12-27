@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { cleanupExpired, type ObjectStore } from '../_shared/upload.ts'
+import { cleanupAssets, cleanupExpired, type ObjectStore } from '../_shared/upload.ts'
 
 // Invoked by a scheduler (hosted: pg_cron or a Supabase scheduled invocation; see docs/PROGRESS.md). Service credential only.
 Deno.serve(async (req) => {
@@ -39,5 +39,19 @@ Deno.serve(async (req) => {
       },
     },
   })
-  return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+  const assets = await cleanupAssets({
+    store,
+    db: {
+      async claim(limit) {
+        const { data, error } = await sb.rpc('claim_pending_assets', { p_limit: limit })
+        if (error) throw error
+        return data
+      },
+      async release(id) {
+        const { error } = await sb.rpc('release_asset', { p_asset: id })
+        if (error) throw error
+      },
+    },
+  })
+  return Response.json({ ...result, assets }, { headers: { 'Cache-Control': 'no-store' } })
 })

@@ -27,6 +27,10 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(upload|clothes)\.spec\.ts/ },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: /(upload|clothes|replace)\.spec\.ts/,
+    },
   ],
 })

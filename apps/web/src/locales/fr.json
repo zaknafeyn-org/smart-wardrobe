@@ -163,7 +163,14 @@
       "reload": "Recharger",
       "tagPlaceholder": "Ajouter une étiquette",
       "tagAdd": "Ajouter",
-      "tagRemove": "Retirer l’étiquette {{name}}"
+      "tagRemove": "Retirer l’étiquette {{name}}",
+      "replaceTitle": "Remplacer l’image",
+      "replaceChoose": "Choisir une nouvelle photo",
+      "replaceSubmit": "Remplacer",
+      "replacing": "Remplacement…",
+      "replaced": "Image remplacée. L’article et tout ce qui y est lié restent identiques.",
+      "replacePreview": "Aperçu de la nouvelle image",
+      "currentImage": "Image actuelle"
     }
   },
   "outfits": {
@@ -360,6 +367,8 @@
     "errExpired": "L’envoi a pris trop de temps. Réessayez.",
     "errAuth": "Reconnectez-vous.",
     "errNetwork": "Pas de connexion. Votre photo est prête, vous pouvez réessayer.",
-    "errGeneric": "Une erreur est survenue. Réessayez."
+    "errGeneric": "Une erreur est survenue. Réessayez.",
+    "errConflict": "L’image de cet article a été modifiée ailleurs. Rechargez puis réessayez.",
+    "errNotFound": "Cet article n’existe plus."
   }
 }

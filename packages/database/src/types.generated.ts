@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"image_assets": {
                   Row: {
-                    "created_at": string,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision": number,"source_hash": string,"state": string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
+                    "created_at": string,"delete_attempts": number,"delete_lease_until": string | null,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision": number,"source_hash": string,"state": string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision"?: number,"source_hash": string,"state"?: string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
+                    "created_at"?: string,"delete_attempts"?: number,"delete_lease_until"?: string | null,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision"?: number,"source_hash": string,"state"?: string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
                   }
                   Update: {
-                    "created_at"?: string,"encoded_hash"?: string,"has_alpha"?: boolean,"height"?: number,"id"?: string,"main_bytes"?: number,"main_key"?: string,"owner"?: string,"revision"?: number,"source_hash"?: string,"state"?: string,"thumb_bytes"?: number,"thumb_height"?: number,"thumb_key"?: string,"thumb_width"?: number,"width"?: number
+                    "created_at"?: string,"delete_attempts"?: number,"delete_lease_until"?: string | null,"encoded_hash"?: string,"has_alpha"?: boolean,"height"?: number,"id"?: string,"main_bytes"?: number,"main_key"?: string,"owner"?: string,"revision"?: number,"source_hash"?: string,"state"?: string,"thumb_bytes"?: number,"thumb_height"?: number,"thumb_key"?: string,"thumb_width"?: number,"width"?: number
                   }
                   Relationships: [
                     {
@@ -319,14 +319,14 @@ isOneToOne: true
                   ]
                 },"reservations": {
                   Row: {
-                    "asset_id": string | null,"attempts": number,"created_at": string,"expires_at": string,"id": string,"item_id": string | null,"lease_until": string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"reserved_items": number,"state": string,"thumb_bytes": number,"thumb_key": string
+                    "asset_id": string | null,"attempts": number,"created_at": string,"expires_at": string,"id": string,"item_id": string | null,"lease_until": string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"replaces_asset_id": string | null,"replaces_item_id": string | null,"reserved_items": number,"state": string,"thumb_bytes": number,"thumb_key": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"reserved_items": number,"state"?: string,"thumb_bytes": number,"thumb_key": string
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items": number,"state"?: string,"thumb_bytes": number,"thumb_key": string
                   }
                   Update: {
-                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes"?: number,"main_key"?: string,"operation_key"?: string,"owner"?: string,"personal_bytes"?: number,"physical_bytes"?: number,"reserved_items"?: number,"state"?: string,"thumb_bytes"?: number,"thumb_key"?: string
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes"?: number,"main_key"?: string,"operation_key"?: string,"owner"?: string,"personal_bytes"?: number,"physical_bytes"?: number,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items"?: number,"state"?: string,"thumb_bytes"?: number,"thumb_key"?: string
                   }
                   Relationships: [
                     {
@@ -470,6 +470,8 @@ isOneToOne: true
 "owner": string,
 "personal_bytes": number,
 "physical_bytes": number,
+"replaces_asset_id": string | null,
+"replaces_item_id": string | null,
 "reserved_items": number,
 "state": string,
 "thumb_bytes": number,
@@ -481,6 +483,11 @@ isOneToOne: true
         isOneToOne: false
         isSetofReturn: true
       } },
+"claim_pending_assets":
+{ Args: { "lease"?: string,"p_limit"?: number }; Returns: {
+              "id": string,"main_bytes": number,"main_key": string,"owner": string,"thumb_bytes": number,"thumb_key": string
+            }[]
+                           },
 "create_invitation":
 { Args: { "invitee_email": string }; Returns: string
                            },
@@ -489,6 +496,9 @@ isOneToOne: true
                            },
 "delete_subcategory":
 { Args: { "dest_category"?: string,"dest_subcategory"?: string,"subcategory": string }; Returns: number
+                           },
+"finalize_replacement":
+{ Args: { "op_key": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_source_hash": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
                            },
 "finalize_upload":
 { Args: { "op_key": string,"p_category": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_name": string,"p_source_hash": string,"p_subcategory": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
@@ -501,6 +511,9 @@ isOneToOne: true
               "archived_at": string,"brand": string,"category_id": string,"color_ids": (string)[],"created_at": string,"cursor_key": string,"favorite": boolean,"id": string,"location_id": string,"main_key": string,"name": string,"notes": string,"palette_keys": (string)[],"revision": number,"seasons": (string)[],"size": string,"subcategory_id": string,"tag_ids": (string)[],"thumb_key": string,"updated_at": string
             }[]
                            },
+"release_asset":
+{ Args: { "p_asset": string }; Returns: undefined
+                           },
 "release_reservation":
 { Args: { "res": string }; Returns: undefined
                            },
@@ -510,6 +523,34 @@ isOneToOne: true
 "reorder_subcategories":
 { Args: { "ordered_ids": (string)[],"parent": string }; Returns: undefined
                            },
+"reserve_replacement":
+{ Args: { "op_key": string,"p_item": string,"p_main_bytes": number,"p_thumb_bytes": number,"ttl"?: string,"uid": string }; Returns: {
+              "asset_id": string | null,
+"attempts": number,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"item_id": string | null,
+"lease_until": string | null,
+"main_bytes": number,
+"main_key": string,
+"operation_key": string,
+"owner": string,
+"personal_bytes": number,
+"physical_bytes": number,
+"replaces_asset_id": string | null,
+"replaces_item_id": string | null,
+"reserved_items": number,
+"state": string,
+"thumb_bytes": number,
+"thumb_key": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "reservations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "reserve_upload":
 { Args: { "op_key": string,"p_main_bytes": number,"p_thumb_bytes": number,"ttl"?: string,"uid": string }; Returns: {
               "asset_id": string | null,
@@ -525,6 +566,8 @@ isOneToOne: true
 "owner": string,
 "personal_bytes": number,
 "physical_bytes": number,
+"replaces_asset_id": string | null,
+"replaces_item_id": string | null,
 "reserved_items": number,
 "state": string,
 "thumb_bytes": number,

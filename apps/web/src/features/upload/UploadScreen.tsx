@@ -5,27 +5,10 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
 import { displayName, useTaxonomy } from '../categories'
-import { useUpload, type UploadError } from './use-upload'
+import { uploadErrorKey } from './errors'
+import { useUpload } from './use-upload'
 
 const field = 'min-h-11 w-full rounded-card border border-line bg-surface px-3'
-const ERR: Record<UploadError, string> = {
-  too_large: 'errTooLarge',
-  undecodable: 'errUndecodable',
-  empty_image: 'errEmpty',
-  too_complex: 'errComplex',
-  item_limit: 'errItemLimit',
-  byte_limit: 'errByteLimit',
-  global_limit: 'errGlobal',
-  rate_limited: 'errRate',
-  invalid_image: 'errInvalid',
-  invalid_category: 'errCategory',
-  reservation_expired: 'errExpired',
-  unauthenticated: 'errAuth',
-  forbidden: 'errAuth',
-  payload_too_large: 'errInvalid',
-  network: 'errNetwork',
-  upload_failed: 'errGeneric',
-}
 
 function Tool({
   label,
@@ -141,7 +124,7 @@ export function UploadScreen({ auth }: { auth: ActiveAuth }) {
       {state.status === 'processing' ? <p role="status">{t('upload.processing')}</p> : null}
       {state.error ? (
         <p role="alert" className="text-danger">
-          {t(`upload.${ERR[state.error]}`)}
+          {t(`upload.${uploadErrorKey(state.error)}`)}
         </p>
       ) : null}
 

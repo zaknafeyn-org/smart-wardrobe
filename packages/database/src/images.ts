@@ -13,6 +13,9 @@ export type UploadFailureCode =
   | 'unauthenticated'
   | 'forbidden'
   | 'payload_too_large'
+  | 'conflict'
+  | 'operation_conflict'
+  | 'not_found'
   | 'network'
   | 'upload_failed'
 
@@ -27,6 +30,9 @@ const KNOWN: readonly UploadFailureCode[] = [
   'unauthenticated',
   'forbidden',
   'payload_too_large',
+  'conflict',
+  'operation_conflict',
+  'not_found',
 ]
 
 export class UploadFailure extends Error {
@@ -52,12 +58,30 @@ export async function uploadItemImage(
   client: AppClient,
   p: UploadPayload,
 ): Promise<{ itemId: string; assetId: string }> {
+  return send(client, p, null)
+}
+
+/** Replaces the image of an existing item; the item keeps its id. Same retry rules as an upload. */
+export async function replaceItemImage(
+  client: AppClient,
+  itemId: string,
+  p: Omit<UploadPayload, 'categoryId' | 'subcategoryId' | 'name'>,
+): Promise<{ itemId: string; assetId: string }> {
+  return send(client, { ...p, categoryId: '', subcategoryId: null, name: null }, itemId)
+}
+
+async function send(
+  client: AppClient,
+  p: UploadPayload,
+  replaceItemId: string | null,
+): Promise<{ itemId: string; assetId: string }> {
   const form = new FormData()
   form.set('main', blob(p.main), 'main.webp')
   form.set('thumb', blob(p.thumb), 'thumb.webp')
   form.set('operation_key', p.operationKey)
   form.set('source_hash', p.sourceHash)
-  form.set('category_id', p.categoryId)
+  if (replaceItemId) form.set('item_id', replaceItemId)
+  else form.set('category_id', p.categoryId)
   if (p.subcategoryId) form.set('subcategory_id', p.subcategoryId)
   if (p.name) form.set('name', p.name)
   const { data, error } = await client.functions.invoke('upload-image', { body: form })
@@ -79,6 +103,7 @@ export async function countAssetsWithSourceHash(client: AppClient, sourceHash: s
     .from('image_assets')
     .select('id', { count: 'exact', head: true })
     .eq('source_hash', sourceHash)
+    .eq('state', 'active')
   if (error) throw new UploadFailure('upload_failed')
   return count ?? 0
 }

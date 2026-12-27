@@ -127,7 +127,15 @@ describe('uploadItemImage', () => {
 
 describe('asset reads', () => {
   const table = (result: unknown) => ({
-    select: () => ({ eq: () => Object.assign(Promise.resolve(result), { single: async () => result }) }),
+    select: () => {
+      // eq() chains: the duplicate count filters by hash and by active state
+      type Chain = Promise<unknown> & { single: () => Promise<unknown>; eq: () => Chain }
+      const chain: Chain = Object.assign(Promise.resolve(result), {
+        single: async () => result,
+        eq: () => chain,
+      })
+      return { eq: () => chain }
+    },
   })
   it('counts duplicates and fails closed', async () => {
     expect(

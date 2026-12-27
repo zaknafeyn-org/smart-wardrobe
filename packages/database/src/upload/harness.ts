@@ -5,6 +5,7 @@ import { expect } from 'vitest'
 import {
   statusFor,
   UploadError,
+  type AssetCleanupDb,
   type CleanupDb,
   type FinalizeArgs,
   type ObjectStore,
@@ -89,12 +90,50 @@ export const pgDb: UploadDb & CleanupDb = {
           )
         ).rows[0].r,
     ),
+  reserveReplacement: (uid, op, item, mb, tb) =>
+    asService(
+      async (c) =>
+        (
+          await c.query('select * from public.reserve_replacement($1, $2, $3, $4, $5)', [
+            uid,
+            op,
+            item,
+            mb,
+            tb,
+          ])
+        ).rows[0],
+    ),
+  finalizeReplacement: (a) =>
+    asService(
+      async (c) =>
+        (
+          await c.query('select public.finalize_replacement($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) as r', [
+            a.uid,
+            a.opKey,
+            a.mainBytes,
+            a.thumbBytes,
+            a.width,
+            a.height,
+            a.thumbWidth,
+            a.thumbHeight,
+            a.hasAlpha,
+            a.sourceHash,
+            a.encodedHash,
+          ])
+        ).rows[0].r,
+    ),
   claim: (limit) =>
     asService(
       async (c) => (await c.query('select * from public.claim_expired_reservations($1)', [limit])).rows,
     ),
   release: (id) =>
     asService(async (c) => void (await c.query('select public.release_reservation($1)', [id]))),
+}
+
+export const pgAssets: AssetCleanupDb = {
+  claim: (limit) =>
+    asService(async (c) => (await c.query('select * from public.claim_pending_assets($1)', [limit])).rows),
+  release: (id) => asService(async (c) => void (await c.query('select public.release_asset($1)', [id]))),
 }
 
 /** In-memory bucket whose operations can be made to fail, to simulate crashes between steps. */
