@@ -417,7 +417,8 @@
     "manageDictionaries": "Étiquettes, emplacements et couleurs",
     "organize": "Organisation",
     "importGarments": "Importer des vêtements depuis un ZIP",
-    "exportData": "Exporter et sauvegarder"
+    "exportData": "Exporter et sauvegarder",
+    "restoreBackup": "Restaurer une sauvegarde"
   },
   "taxonomy": {
     "tops": "Hauts",
@@ -731,6 +732,77 @@
       "title": "Sauvegarde complète",
       "hint": "Tout pour reconstruire votre garde-robe : vêtements archivés, catégories, libellés, réglages et tenues modifiables publiées et brouillons.",
       "button": "Faire une sauvegarde complète"
+    }
+  },
+  "restore": {
+    "title": "Restaurer une sauvegarde",
+    "back": "Retour au profil",
+    "intro": "Restaure dans votre garde-robe une sauvegarde complète faite par cette application. Elle est d’abord lue et vérifiée sur cet appareil ; rien ne change avant que vous lanciez la restauration.",
+    "choose": "Choisir un fichier de sauvegarde",
+    "opening": "Lecture et vérification de la sauvegarde…",
+    "summary": "Cette sauvegarde contient {{garments}} vêtements (dont {{archived}} archivés) et {{outfits}} tenues.",
+    "skipped": "{{garments}} vêtement(s) n’ont pas d’image dans la sauvegarde et {{outfits}} tenue(s) qui les utilisent sont ignorées.",
+    "additive": "Tout est ajouté comme de nouveaux enregistrements. Rien de ce que vous avez déjà n’est modifié ni remplacé. Les droits, liens de partage, invitations et quotas ne sont jamais restaurés.",
+    "resumable_one": "Une restauration précédente de cette sauvegarde s’est arrêtée après {{count}} enregistrement. Continuer reprend là où elle s’est arrêtée, sans doublon.",
+    "resumable_other": "Une restauration précédente de cette sauvegarde s’est arrêtée après {{count}} enregistrements. Continuer reprend là où elle s’est arrêtée, sans doublon.",
+    "short": "Votre compte n’a pas assez de place pour cette sauvegarde : {{what}}.",
+    "what": {
+      "items": "emplacements de vêtements",
+      "bytes": "stockage",
+      "outfits": "emplacements de tenues"
+    },
+    "conflicts": "Noms que vous avez déjà",
+    "conflictsHint": "Ils existent déjà dans votre compte. Laissez coché pour utiliser l’existant ; décochez pour ajouter celui de la sauvegarde à part, avec la mention « (restored) ».",
+    "useExisting": "Utiliser mon {{kind}} existant « {{label}} »",
+    "kind": {
+      "category": "catégorie",
+      "subcategory": "sous-catégorie",
+      "tag": "étiquette",
+      "location": "emplacement",
+      "color": "couleur"
+    },
+    "replaceSettings": "Remplacer aussi mes préférences d’affichage par celles de la sauvegarde",
+    "start": "Restaurer",
+    "resume": "Continuer la restauration",
+    "cancel": "Annuler",
+    "progress": "{{garments}} vêtements et {{outfits}} tenues restaurés…",
+    "interrupted": "La restauration s’est arrêtée après {{garments}} vêtements et {{outfits}} tenues.",
+    "finishAnyway": "Garder ce qui a été restauré",
+    "remove": "Retirer ce que cette restauration a ajouté",
+    "confirmRemoval": "Seuls les vêtements, tenues et étiquettes créés par cette restauration sont supprimés. Ce que vous aviez avant, ou avez modifié depuis, reste. Cette action est irréversible.",
+    "removeYes": "Les retirer",
+    "done": "{{garments}} vêtements et {{outfits}} tenues restaurés.",
+    "doneHint": "Les aperçus des tenues sont redessinés la première fois que vous les ouvrez ou les publiez.",
+    "openWardrobe": "Ouvrir la garde-robe",
+    "removed": "{{garments}} vêtements et {{outfits}} tenues ajoutés par cette restauration ont été retirés.",
+    "kept_one": "{{count}} enregistrement conservé car autre chose l’utilise encore.",
+    "kept_other": "{{count}} enregistrements conservés car autre chose les utilise encore.",
+    "refused": {
+      "unreadable": "Ce fichier n’a pas pu être lu comme une sauvegarde.",
+      "backup_missing": "Ce ZIP ne contient pas de backup.json.",
+      "unsupported_version": "Cette sauvegarde vient d’une version plus récente de l’application et ne peut pas être restaurée ici.",
+      "backup_invalid": "Ce fichier est endommagé ou n’est pas une sauvegarde Smart Wardrobe.",
+      "backup_refs": "Cette sauvegarde renvoie à des enregistrements absents ; elle ne peut pas être restaurée.",
+      "asset_missing": "Une image listée dans la sauvegarde manque dans le fichier.",
+      "checksum_mismatch": "La sauvegarde ne correspond pas à ses sommes de contrôle et peut être endommagée.",
+      "unexpected_format": "Une image de la sauvegarde n’est pas valide.",
+      "too_many_entries": "Cette archive contient trop de fichiers.",
+      "entry_too_large": "Un fichier de l’archive est trop volumineux.",
+      "archive_too_large": "Cette archive est trop volumineuse.",
+      "unsafe_path": "Cette archive contient des noms de fichiers dangereux.",
+      "encrypted": "Les archives chiffrées ne sont pas prises en charge."
+    },
+    "reason": {
+      "item_limit": "Vous avez atteint votre limite de vêtements.",
+      "byte_limit": "Vous avez atteint votre limite de stockage.",
+      "global_limit": "Le service a atteint sa capacité pour le moment.",
+      "rate_limited": "Trop de requêtes ; patientez un peu puis continuez.",
+      "outfit_limit": "Vous avez atteint votre limite de tenues.",
+      "duplicate_name": "Un nom de la sauvegarde entre en conflit avec un des vôtres.",
+      "invalid_reference": "Un enregistrement renvoie à quelque chose qui n’a pas été restauré.",
+      "invalid_composition": "Une tenue de la sauvegarde n’est pas valide.",
+      "invalid_name": "Un nom de la sauvegarde n’est pas valide.",
+      "request_failed": "La restauration n’a pas pu être terminée."
     }
   }
 }

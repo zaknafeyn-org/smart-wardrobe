@@ -475,6 +475,46 @@ isOneToOne: false
       referencedColumns: ["user_id"]
     }
                   ]
+                },"restore_jobs": {
+                  Row: {
+                    "backup_hash": string,"created_at": string,"id": string,"owner": string,"state": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "backup_hash": string,"created_at"?: string,"id"?: string,"owner": string,"state"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "backup_hash"?: string,"created_at"?: string,"id"?: string,"owner"?: string,"state"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restore_jobs_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"restore_map": {
+                  Row: {
+                    "created": boolean,"job": string,"kind": string,"local_id": string,"new_id": string,"owner": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created": boolean,"job": string,"kind": string,"local_id": string,"new_id": string,"owner": string
+                  }
+                  Update: {
+                    "created"?: boolean,"job"?: string,"kind"?: string,"local_id"?: string,"new_id"?: string,"owner"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "restore_map_owner_job_fkey"
+      columns: ["owner","job"]
+isOneToOne: false
+      referencedRelation: "restore_jobs"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
                 },"subcategories": {
                   Row: {
                     "created_at": string,"id": string,"label": string | null,"owner": string,"parent_id": string,"rank": number,"seed_key": string | null
@@ -806,6 +846,27 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"restore_begin":
+{ Args: { "p_hash": string }; Returns: Json
+                           },
+"restore_dictionaries":
+{ Args: { "p_doc": Json,"p_job": string }; Returns: undefined
+                           },
+"restore_finish":
+{ Args: { "p_job": string }; Returns: undefined
+                           },
+"restore_garment":
+{ Args: { "p_doc": Json,"p_item": string,"p_job": string,"p_local": string }; Returns: string
+                           },
+"restore_outfit":
+{ Args: { "p_doc": Json,"p_job": string,"p_local": string }; Returns: string
+                           },
+"restore_rollback":
+{ Args: { "p_job": string }; Returns: Json
+                           },
+"restore_settings":
+{ Args: { "p_doc": Json,"p_job": string }; Returns: undefined
+                           },
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
                            },

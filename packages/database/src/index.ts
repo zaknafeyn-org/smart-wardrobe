@@ -90,4 +90,18 @@ export {
 } from './outfits'
 export * from './lifecycle'
 export { getCapacity, type Capacity } from './capacity'
+export {
+  findOpenRestore,
+  getOutfitsLeft,
+  restoreBegin,
+  restoreDictionaries,
+  restoreFinish,
+  restoreGarment,
+  restoreOutfit,
+  restoreRollback,
+  restoreSettings,
+  type RestoreJob,
+  type RestoreMapEntry,
+  type RollbackResult,
+} from './restore'
 export { readWardrobe, type AssetInfo, type SettingsData, type WardrobeData } from './wardrobe-data'

@@ -414,7 +414,8 @@
     "manageDictionaries": "Tags, locations and colors",
     "organize": "Organize",
     "importGarments": "Import garments from ZIP",
-    "exportData": "Export and back up"
+    "exportData": "Export and back up",
+    "restoreBackup": "Restore a backup"
   },
   "taxonomy": {
     "tops": "Tops",
@@ -727,6 +728,77 @@
       "title": "Full backup",
       "hint": "Everything needed to rebuild your wardrobe: archived garments, categories, labels, settings and editable published and draft outfits.",
       "button": "Make a full backup"
+    }
+  },
+  "restore": {
+    "title": "Restore a backup",
+    "back": "Back to profile",
+    "intro": "Restores a full backup made by this app into your wardrobe. It is read and checked on this device first; nothing changes until you start.",
+    "choose": "Choose a backup file",
+    "opening": "Reading and checking the backup…",
+    "summary": "This backup holds {{garments}} garments ({{archived}} archived) and {{outfits}} outfits.",
+    "skipped": "{{garments}} garment(s) have no picture in the backup and {{outfits}} outfit(s) that use them are left out.",
+    "additive": "Everything is added as new records. Nothing you already have is changed or replaced. Permissions, sharing links, invitations and quotas are never restored.",
+    "resumable_one": "An earlier restore of this backup stopped after {{count}} record. Continuing picks up where it stopped without duplicating anything.",
+    "resumable_other": "An earlier restore of this backup stopped after {{count}} records. Continuing picks up where it stopped without duplicating anything.",
+    "short": "Your account does not have enough room for this backup: {{what}}.",
+    "what": {
+      "items": "garment slots",
+      "bytes": "storage",
+      "outfits": "outfit slots"
+    },
+    "conflicts": "Names you already have",
+    "conflictsHint": "These exist in your account. Keep them ticked to use the existing entry; untick to add the backup’s as a separate one named “(restored)”.",
+    "useExisting": "Use my existing {{kind}} “{{label}}”",
+    "kind": {
+      "category": "category",
+      "subcategory": "subcategory",
+      "tag": "tag",
+      "location": "location",
+      "color": "color"
+    },
+    "replaceSettings": "Also replace my display preferences with the ones in the backup",
+    "start": "Restore",
+    "resume": "Continue restoring",
+    "cancel": "Cancel",
+    "progress": "Restored {{garments}} garments and {{outfits}} outfits…",
+    "interrupted": "The restore stopped after {{garments}} garments and {{outfits}} outfits.",
+    "finishAnyway": "Keep what was restored",
+    "remove": "Remove what this restore added",
+    "confirmRemoval": "This removes only the garments, outfits and labels this restore created. Anything you had before, or changed since, stays. This cannot be undone.",
+    "removeYes": "Remove them",
+    "done": "Restored {{garments}} garments and {{outfits}} outfits.",
+    "doneHint": "Outfit previews are drawn again the first time you open or publish them.",
+    "openWardrobe": "Open the wardrobe",
+    "removed": "Removed {{garments}} garments and {{outfits}} outfits that this restore added.",
+    "kept_one": "{{count}} record was kept because something else still uses it.",
+    "kept_other": "{{count}} records were kept because something else still uses them.",
+    "refused": {
+      "unreadable": "This file could not be read as a backup.",
+      "backup_missing": "This ZIP has no backup.json.",
+      "unsupported_version": "This backup was made by a newer version of the app and cannot be restored here.",
+      "backup_invalid": "This backup file is damaged or not a Smart Wardrobe backup.",
+      "backup_refs": "This backup refers to records it does not contain, so it cannot be restored.",
+      "asset_missing": "A picture listed in the backup is missing from the file.",
+      "checksum_mismatch": "The backup does not match its checksums and may be damaged.",
+      "unexpected_format": "A picture in the backup is not a valid image.",
+      "too_many_entries": "This archive holds too many files.",
+      "entry_too_large": "A file in this archive is too large.",
+      "archive_too_large": "This archive is too large.",
+      "unsafe_path": "This archive contains unsafe file names.",
+      "encrypted": "Encrypted archives are not supported."
+    },
+    "reason": {
+      "item_limit": "You have reached your garment limit.",
+      "byte_limit": "You have reached your storage limit.",
+      "global_limit": "The service has reached its capacity for now.",
+      "rate_limited": "Too many requests; wait a little and continue.",
+      "outfit_limit": "You have reached your outfit limit.",
+      "duplicate_name": "A name in the backup conflicts with one you have.",
+      "invalid_reference": "A record refers to something that was not restored.",
+      "invalid_composition": "An outfit in the backup is not valid.",
+      "invalid_name": "A name in the backup is not valid.",
+      "request_failed": "The restore could not be completed."
     }
   }
 }
