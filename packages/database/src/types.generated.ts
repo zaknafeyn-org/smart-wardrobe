@@ -515,6 +515,32 @@ isOneToOne: false
       referencedColumns: ["owner","id"]
     }
                   ]
+                },"share_links": {
+                  Row: {
+                    "allow_download": boolean,"created_at": string,"expires_at": string | null,"fields": (string)[],"id": string,"outfit": string,"owner": string,"revoked_at": string | null,"token_digest": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_download"?: boolean,"created_at"?: string,"expires_at"?: string | null,"fields"?: (string)[],"id"?: string,"outfit": string,"owner": string,"revoked_at"?: string | null,"token_digest": string
+                  }
+                  Update: {
+                    "allow_download"?: boolean,"created_at"?: string,"expires_at"?: string | null,"fields"?: (string)[],"id"?: string,"outfit"?: string,"owner"?: string,"revoked_at"?: string | null,"token_digest"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "share_links_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "share_links_owner_outfit_fkey"
+      columns: ["owner","outfit"]
+isOneToOne: false
+      referencedRelation: "outfits"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
                 },"subcategories": {
                   Row: {
                     "created_at": string,"id": string,"label": string | null,"owner": string,"parent_id": string,"rank": number,"seed_key": string | null
@@ -674,6 +700,9 @@ isOneToOne: true
                            },
 "create_invitation":
 { Args: { "invitee_email": string }; Returns: string
+                           },
+"create_share_link":
+{ Args: { "p_digest": string,"p_download": boolean,"p_expires": string,"p_fields": (string)[],"p_outfit": string }; Returns: string
                            },
 "delete_category":
 { Args: { "category": string,"dest_category"?: string,"dest_subcategory"?: string }; Returns: number
@@ -846,6 +875,12 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"resolve_share":
+{ Args: { "p_client": string,"p_digest": string }; Returns: Json
+                           },
+"resolve_share_image":
+{ Args: { "p_client": string,"p_digest": string }; Returns: Json
+                           },
 "restore_begin":
 { Args: { "p_hash": string }; Returns: Json
                            },
@@ -869,6 +904,9 @@ isOneToOne: true
                            },
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
+                           },
+"revoke_share_link":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "save_draft":
 { Args: { "p_doc": Json,"p_expected": number,"p_op": string,"p_outfit": string }; Returns: number

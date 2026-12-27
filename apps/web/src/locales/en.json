@@ -800,5 +800,22 @@
       "invalid_name": "A name in the backup is not valid.",
       "request_failed": "The restore could not be completed."
     }
+  },
+  "share": {
+    "state": {
+      "loading": "Opening…",
+      "unavailable": "This link is not available.",
+      "throttled": "Too many requests. Try again in a minute.",
+      "error": "Something went wrong. Try again later.",
+      "refreshing": "This outfit is being updated. It will appear here in a moment."
+    },
+    "imageAlt": "Shared outfit",
+    "mood": "Mood",
+    "occasion": "Occasion",
+    "seasons": "Seasons",
+    "tags": "Tags",
+    "garments": "Garments",
+    "size": "size {{size}}",
+    "download": "Download picture"
   }
 }

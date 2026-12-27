@@ -1,5 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { createRootRoute, createRoute, createRouter, Navigate, Outlet } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Navigate,
+  Outlet,
+  useRouterState,
+} from '@tanstack/react-router'
 import { AuthGate } from '../features/auth'
 import { OutfitsScreen } from '../features/outfits'
 import { ProfileScreen, useApplyPreferences } from '../features/profile'
@@ -7,12 +14,18 @@ import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
 import { ExportScreen } from '../features/backup'
 import { RestoreScreen } from '../features/restore'
+import { SharePage } from '../features/sharing'
 import { ImportScreen } from '../features/import'
 import { ReviewScreen, UploadScreen } from '../features/upload'
 import { ClothesScreen, ItemEditScreen, isUuid } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
 import { TabBar } from './TabBar'
 
+// The public link page is outside the signed-in shell: no auth gate, no tab bar, no account calls.
+function Root() {
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  return path === '/share' ? <Outlet /> : <Shell />
+}
 function Shell() {
   return (
     <AuthGate>
@@ -34,7 +47,8 @@ function Applied({ account, children }: { account: ActiveAuth['account']; childr
   return <>{children}</>
 }
 
-const root = createRootRoute({ component: Shell })
+const root = createRootRoute({ component: Root })
+const sharePublic = createRoute({ getParentRoute: () => root, path: '/share', component: SharePage })
 const index = createRoute({
   getParentRoute: () => root,
   path: '/',
@@ -172,6 +186,7 @@ const dictionaries = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([
+    sharePublic,
     index,
     clothes,
     itemEdit,

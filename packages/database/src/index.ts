@@ -105,3 +105,21 @@ export {
   type RollbackResult,
 } from './restore'
 export { readWardrobe, type AssetInfo, type SettingsData, type WardrobeData } from './wardrobe-data'
+export {
+  DEFAULT_SHARE_FIELDS,
+  SHARE_FIELDS,
+  createShareLink,
+  digestOf,
+  linkStatus,
+  listShareLinks,
+  newSecret,
+  openShare,
+  openShareImage,
+  revokeShareLink,
+  type CreateShare,
+  type LinkStatus,
+  type PublicGarment,
+  type PublicShare,
+  type ShareField,
+  type ShareLink,
+} from './share'

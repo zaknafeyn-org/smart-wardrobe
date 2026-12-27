@@ -804,5 +804,22 @@
       "invalid_name": "Un nom de la sauvegarde n’est pas valide.",
       "request_failed": "La restauration n’a pas pu être terminée."
     }
+  },
+  "share": {
+    "state": {
+      "loading": "Ouverture…",
+      "unavailable": "Ce lien n’est pas disponible.",
+      "throttled": "Trop de requêtes. Réessayez dans une minute.",
+      "error": "Un problème est survenu. Réessayez plus tard.",
+      "refreshing": "Cette tenue est en cours de mise à jour. Elle apparaîtra ici dans un instant."
+    },
+    "imageAlt": "Tenue partagée",
+    "mood": "Ambiance",
+    "occasion": "Occasion",
+    "seasons": "Saisons",
+    "tags": "Étiquettes",
+    "garments": "Vêtements",
+    "size": "taille {{size}}",
+    "download": "Télécharger l’image"
   }
 }

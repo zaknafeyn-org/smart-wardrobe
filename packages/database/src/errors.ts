@@ -18,6 +18,8 @@ export type DataErrorCode =
   | 'not_archived'
   | 'impact_changed'
   | 'conflict'
+  | 'not_published'
+  | 'link_limit'
   | 'forbidden'
   | 'request_failed'
 
@@ -62,6 +64,8 @@ export function toDataError(e: PgLike | null | undefined): DataError {
         'no_active_garments',
         'not_archived',
         'impact_changed',
+        'not_published',
+        'link_limit',
         'conflict',
       ] as const)
         if (m.includes(c)) return new DataError(c)
