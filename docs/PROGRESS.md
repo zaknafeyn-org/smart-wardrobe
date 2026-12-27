@@ -158,7 +158,7 @@ Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScr
 - A custom name clashing with a _translated default_ in another language is only blocked by the UI in the active language; SQL cannot see translations. A second language could therefore hold a custom name equal to another language's default for the same sibling.
 - Clients cannot create or edit items yet, so moves are proven through SQL fixtures. The "Edit tag in use" lifecycle and join tables arrive in phase 6; deleting a dictionary entry now has no dependents to protect.
 - Concurrent edits from two sessions are guarded by the stale-order check for reorder only; renames are last-write-wins.
-- Chromium only; no physical device or screen-reader pass; web unit coverage is low (hooks and screens are covered by e2e, not unit tests).
+- Chromium only; no physical device or screen-reader pass; web unit coverage is 14% of statements (hooks and screens are covered by e2e, not unit tests; falling as UI grows, so it needs a plan before phase 6).
 
 ## Next task
 
