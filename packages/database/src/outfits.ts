@@ -191,6 +191,12 @@ export async function garmentsFor(c: AppClient, ids: string[]): Promise<GarmentR
   }))
 }
 
+/** Swaps in the preview uploaded under `previewOp` (with `target: 'published'`) for the publication; nothing else changes. */
+export async function refreshPreview(c: AppClient, id: string, previewOp: string): Promise<void> {
+  const { error } = await c.rpc('refresh_preview', { p_outfit: id, p_preview_op: previewOp })
+  if (error) throw toDataError(error)
+}
+
 /** Promotes the draft to the published version together with the preview uploaded under `previewOp`. Returns the new revision. */
 export async function publishOutfit(
   c: AppClient,

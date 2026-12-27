@@ -362,7 +362,14 @@
       "countMore": "In {{count}}+ published outfits",
       "drafts": "Private drafts that use it"
     },
-    "matchAll": "Must contain all of them"
+    "matchAll": "Must contain all of them",
+    "refresh": {
+      "working_one": "Refreshing {{count}} outdated preview…",
+      "working_other": "Refreshing {{count}} outdated previews…",
+      "failed_one": "{{count}} preview could not be refreshed and stays marked outdated.",
+      "failed_other": "{{count}} previews could not be refreshed and stay marked outdated.",
+      "retry": "Try again"
+    }
   },
   "collections": {
     "title": "Collections",

@@ -24,7 +24,7 @@ const lostConnection = (e: unknown) =>
   (e instanceof UploadFailure && e.code === 'network') ||
   (e instanceof DataError && e.code === 'request_failed')
 /** One more try with the same operation after a lost connection: the server replays an answer it already gave. */
-async function again<T>(f: () => Promise<T>): Promise<T> {
+export async function again<T>(f: () => Promise<T>): Promise<T> {
   try {
     return await f()
   } catch (e) {

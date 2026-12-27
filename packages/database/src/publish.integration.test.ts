@@ -2,7 +2,16 @@ import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { addLayer, emptyComposition } from '@smart-wardrobe/domain'
 import { afterAll, describe, expect, it } from 'vitest'
-import { EMPTY_META, getOutfit, publishOutfit, saveDraft, uploadOutfitPreview, UploadFailure } from './index'
+import {
+  EMPTY_META,
+  getOutfit,
+  listOutfits,
+  publishOutfit,
+  refreshPreview,
+  saveDraft,
+  uploadOutfitPreview,
+  UploadFailure,
+} from './index'
 import { lossless } from './upload/fixtures'
 import { MAIN, THUMB, member, pool, usage } from './upload/harness'
 
@@ -202,5 +211,84 @@ describe('publishing through the real upload function', () => {
     expect(Number((await usage(m.id)).stored_bytes)).toBe(stored)
     const { rows } = await pool.query('select outfit_count from public.usage where user_id = $1', [m.id])
     expect(rows[0].outfit_count).toBe(1)
+  })
+})
+
+describe('refreshing the preview of a publication', () => {
+  it('a replaced garment image makes the preview stale; a new preview fixes it without republishing', async () => {
+    const m = await member('pub-refresh', { items: 5 })
+    const item = await newItem(m)
+    const d = await draftOf(m, [item])
+    const first = await preview(m, d.id, d.rev)
+    const rev = await publishOutfit(m.client, d.id, d.rev, first.op)
+    const at = (await listOutfits(m.client, 'published', null, null, 10)).items[0]!
+    expect(at.previewStale).toBe(false)
+    const publishedAt = (
+      await pool.query(
+        'select published_at::text as t from public.outfit_versions where outfit = $1 and kind = $2',
+        [d.id, 'published'],
+      )
+    ).rows[0].t
+
+    await replaceImage(m, item)
+    expect((await listOutfits(m.client, 'published', null, null, 10)).items[0]!.previewStale).toBe(true)
+
+    // the draft moves on while the preview is being made: that must not matter
+    await saveDraft(m.client, {
+      id: d.id,
+      op: randomUUID(),
+      expected: rev,
+      composition: d.composition,
+      meta: { ...EMPTY_META, title: 'Edited' },
+    })
+
+    const op = randomUUID()
+    await uploadOutfitPreview(m.client, {
+      operationKey: op,
+      outfitId: d.id,
+      revision: rev,
+      renderer: 1,
+      main: PMAIN,
+      thumb: PTHUMB,
+      target: 'published',
+    })
+    await refreshPreview(m.client, d.id, op)
+    await refreshPreview(m.client, d.id, op) // a retry after a lost answer
+    const card = (await listOutfits(m.client, 'published', null, null, 10)).items[0]!
+    expect(card.previewStale).toBe(false)
+    expect(card.previewThumbKey).not.toBe(at.previewThumbKey)
+    const after = (
+      await pool.query(
+        'select published_at::text as t from public.outfit_versions where outfit = $1 and kind = $2',
+        [d.id, 'published'],
+      )
+    ).rows[0].t
+    expect(after).toBe(publishedAt)
+    expect((await getOutfit(m.client, d.id))!.draft!.meta.title).toBe('Edited')
+    // the first preview is retired and, once cleanup runs, its objects are gone
+    expect((await runCleanup()).status).toBe(200)
+    expect(await exists(at.previewThumbKey!)).toBe(false)
+    expect(await exists(card.previewThumbKey!)).toBe(true)
+  })
+
+  it('a preview made for the draft cannot refresh a publication, and the other way round', async () => {
+    const m = await member('pub-refresh2', { items: 5 })
+    const item = await newItem(m)
+    const d = await draftOf(m, [item])
+    const first = await preview(m, d.id, d.rev)
+    await publishOutfit(m.client, d.id, d.rev, first.op)
+    await expect(refreshPreview(m.client, d.id, first.op)).rejects.toMatchObject({ code: 'conflict' })
+    const op = randomUUID()
+    await uploadOutfitPreview(m.client, {
+      operationKey: op,
+      outfitId: d.id,
+      revision: 1,
+      renderer: 1,
+      main: PMAIN,
+      thumb: PTHUMB,
+      target: 'published',
+    })
+    const d2 = await draftOf(m, [item], 'Other')
+    await expect(publishOutfit(m.client, d2.id, d2.rev, op)).rejects.toMatchObject({ code: 'conflict' })
   })
 })

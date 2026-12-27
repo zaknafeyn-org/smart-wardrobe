@@ -18,6 +18,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 8a / save-outfit-drafts      | 69ff051          | See "Phase 8a evidence"                               | Drafts on a phone and a second real device; flaky-network behaviour on a phone                            |
 | 8b / publish-outfits         | 99b0aaa..de9e318 | See "Phase 8b evidence"                               | Publishing from a real phone and opening on a second real device; preview quality on device               |
 | 8c / outfit-discovery        | 405192a          | See "Phase 8c evidence"                               | Garment filter and duplicate on a real phone                                                              |
+| 9a / purge-garments          | b87a018          | See "Phase 9a evidence"                               | Delete permanently on a real phone; hosted cleanup of the deleted objects                                 |
+| 9b / refresh-previews        | see git log      | See "Phase 9b evidence"                               | Redrawing previews on a real phone; server-side renderer for unattended links (sharing, §11)              |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -384,6 +386,44 @@ Spec: the accepted Publication requirement now states the byte-identical guarant
 - PRODUCT_SPEC's outfit search by title, description and tags and the season, mood and occasion filters are not listed in IMPLEMENTATION_PLAN Phase 8 or later phases; they remain unscheduled and need a place in the plan.
 - Draft-only references on the garment detail are limited to the six newest drafts; the Drafts view of the Outfits screen shows them all.
 
+## Phase 9a evidence (purge-garments)
+
+What now works, on the local stack: an archived garment shows "Delete permanently" in its detail. The dialog reads the impact fresh and lists, in words, the outfits that will be deleted (nothing else left in them), the published outfits that lose their publication while their draft stays, the drafts that are discarded while the publication stays, and the outfits that only lose a layer (how many layers remain). Nothing is removed until the member ticks the confirmation. The server recomputes the dependency set under lock and compares it with what was confirmed; anything different (an outfit saved, a layer added, the garment edited) stops the purge with `impact_changed`, the dialog reads the impact again and asks again. A confirmed purge removes the garment's layers from every version, closes up stacking, deletes outfits left empty, retires previews of removed publications, gives every changed outfit a new revision (an open editor gets `stale` and recovery), drops the owner's item count and bytes at once, frees the shared item slot and leaves the image `pending_delete` so shared bytes are released when cleanup confirms the objects are gone. Retried requests return the first answer. Sharing links do not exist yet, so the impact lists none and nothing is revoked.
+
+Decision: when a publication would be emptied but its draft still has layers, the publication goes and the outfit stays as that draft (less destructive than deleting the whole outfit; DATA_MODEL allows either with consent). See the archived change design.
+
+| Check          | Result                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pgTAP          | `purge_garments.test.sql` 39 assertions: all four outcomes, refusals, a changed dependency set, layers and stacking, preview retirement, accounting (owner and shared), revisions, replay, other members.                            |
+| Integration    | The acceptance case through the real API (a garment used twice: only the emptied outfit goes, the other keeps its layers with contiguous stacking) and a stale impact refused.                                                       |
+| E2E            | `purge.spec.ts`: no delete action on an active garment; archive; the dialog lists the outfits; a change while it is open stops the purge and asks again; the purge leaves exactly the other outfit with 2 layers and correct counts. |
+| Mutations      | No dependency compare, no stacking close-up, preview kept, no revision bump, no archived check, wrong empty-publication outcome and usage not reversed each fail pgTAP.                                                              |
+| Found by tests | The integration fixtures create garments without an image; the purge assumed one (guarded).                                                                                                                                          |
+
+## Phase 9b evidence (refresh-previews)
+
+What now works, on the local stack: a published outfit whose garment image was replaced (or lost a layer to a purge) is marked outdated, and opening the Outfits grid redraws its preview in the owner's browser from the published composition and the garments' current images: one at a time, six per visit, retry once on a lost connection, a status line and a retry action when it fails, and the outdated mark stays until a good preview replaces it. The server accepts the new preview only for the garment images it was drawn from and changes nothing else (composition, publication time, outfit revision and count); the old preview is retired and its objects deleted by cleanup. A draft saved in the meantime does not matter. Replacement images of another shape are contain-fitted in the original frame (pinned by a test).
+
+| Check          | Result                                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pgTAP          | `refresh_previews.test.sql` 26 assertions: stale detection, target and renderer checks, wrong purpose both ways, another member, images changed again, nothing but the preview changes, old preview retired and uncharged, draft untouched, replay.                      |
+| Integration    | Through the real upload function and storage: stale after a real image replacement, refresh, retry, old objects deleted by cleanup, new ones present; target mix-ups refused.                                                                                            |
+| Unit           | Upload function target pass-through and validation; contain-fit of a wide and a tall replacement.                                                                                                                                                                        |
+| E2E            | `refresh.spec.ts`: a real replacement through the app with an image of another shape, the grid redraws the preview, nothing else moves, a second visit does nothing; the failure path (status and retry) in `publish.spec.ts`; the outfit left after a purge is redrawn. |
+| Mutations      | No image comparison, old preview kept, snapshot not updated, target unchecked, publish accepting any target and a revision check on the publication each fail pgTAP; disabling the queue fails the e2e.                                                                  |
+| Found by tests | A reservation made for the publication could publish a draft with identical images; publishing now requires the draft target (the first version of that test passed for the wrong reason, so a second scenario isolates the target).                                     |
+
+Suite at the close of Phase 9 (local stack): unit and coverage gates pass (database 101, web 70, domain 16, outfit-editor 27, image-processing 30, ui 2), pgTAP passes, integration 78 of 78, build passes, full Playwright 129 of 129 on Chromium and WebKit.
+
+## Risks / not verified (phase 9)
+
+- No physical phone or second device; redrawing previews and the purge dialog ran in emulated Chromium and WebKit only.
+- A preview is redrawn only when the owner opens the Outfits grid. Until then the outdated mark shows. The server-side renderer or staged batch that ARCHITECTURE requires for links that must not depend on the owner returning belongs to sharing (§11) and is not built.
+- Permanent removal is irreversible once confirmed; the guards are the locked compare and the explicit checkbox. Backup and import (Phase 10) are the recovery route.
+- Sharing links are not listed or revoked by a purge because they do not exist yet; §11 must add them to `deletion_impact` and `purge_item`.
+- Archive, restore and the archived badge in outfits predate this phase (6a, 7); restoring keeps the same id and links, covered there.
+- Hard deletion of an account (PRODUCT_SPEC) is not part of this phase.
+
 ## Next task
 
-Phase 9: lifecycle (replacement refreshes previews of linked outfits, archive and removal rules for garments used by outfits, outfit deletion and cleanup). Phase 8 is complete on the local stack; pending physical checks: drafts and publishing on a real phone and a second real device, preview quality on device, garment filter and duplicate on a phone, plus the Phase 7 carry-overs (real-finger gestures, native share sheet, editor and export performance with 30 real garments).
+Phase 10: import and back up (ZIP and CSV parsing in a worker, dry run, category approvals, quota estimates, row-level outcomes; export of a backup). Phase 9 is complete on the local stack; pending physical checks: purge and preview refresh on a real phone, plus the Phase 7 and 8 carry-overs (real-finger gestures, native share sheet, drafts and publishing across two real devices, editor and export performance with 30 real garments).

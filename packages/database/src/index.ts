@@ -76,6 +76,7 @@ export {
   garmentsFor,
   getOutfit,
   publishOutfit,
+  refreshPreview,
   listOutfits,
   saveDraft,
   type GarmentRef,

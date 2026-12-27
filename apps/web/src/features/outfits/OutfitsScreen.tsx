@@ -7,6 +7,7 @@ import { EmptyState } from '../../shared/EmptyState'
 import { toggleIn } from '../wardrobe/filters'
 import { OutfitPreview } from './OutfitPreview'
 import { Picker } from './Picker'
+import { useRefreshPreviews } from './refresh-previews'
 import { useDuplicate, useGarmentNames, useOutfits, type OutfitCard, type OutfitView } from './use-outfits'
 
 type Notice = { kind: 'copied'; id: string; omitted: number } | { kind: 'none' } | { kind: 'failed' }
@@ -59,6 +60,7 @@ export function OutfitsScreen({ auth }: { auth: ActiveAuth }) {
   const names = useGarmentNames(auth.userId, garments)
   const duplicate = useDuplicate(auth.userId)
   const cards = q.data?.pages.flatMap((p) => p.items) ?? []
+  const refresh = useRefreshPreviews(auth.userId, cards, view === 'published')
   const setGarments = (next: string[]) =>
     void navigate({ search: { garments: next.length ? next : undefined }, replace: true })
   const nameOf = (id: string) => names.data?.find((g) => g.id === id)?.name ?? t('outfits.editor.unnamed')
@@ -132,6 +134,20 @@ export function OutfitsScreen({ auth }: { auth: ActiveAuth }) {
             </label>
           ) : null}
         </div>
+      ) : null}
+      {refresh.working || refresh.pending > 0 ? (
+        <p role="status" data-testid="refresh-status" className="mt-3 text-sm text-muted">
+          {refresh.failed > 0 ? (
+            <>
+              {t('outfits.refresh.failed', { count: refresh.failed })}{' '}
+              <button type="button" className="underline" onClick={refresh.retry}>
+                {t('outfits.refresh.retry')}
+              </button>
+            </>
+          ) : (
+            t('outfits.refresh.working', { count: refresh.pending })
+          )}
+        </p>
       ) : null}
       {notice ? (
         <p role="status" data-testid="outfit-notice" className="mt-3 text-sm">

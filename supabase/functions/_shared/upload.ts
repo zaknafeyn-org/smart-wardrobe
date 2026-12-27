@@ -60,6 +60,8 @@ export interface UploadDb {
     renderer: number,
     mainBytes: number,
     thumbBytes: number,
+    /** 'published' prepares a replacement preview for the publication (bound to its current garment images, not to a draft revision). */
+    target: 'draft' | 'published',
   ): Promise<Reservation>
   finalizePreview(
     args: Omit<FinalizeArgs, 'category' | 'subcategory' | 'name' | 'sourceHash'>,
@@ -84,7 +86,7 @@ export type UploadRequest = {
   /** When set, the item's image is replaced and the category fields are ignored. */
   replaceItemId?: string | null
   /** When set, the files are the preview of this outfit's draft at this revision and the item fields are ignored. */
-  preview?: { outfitId: string; revision: number; renderer: number } | null
+  preview?: { outfitId: string; revision: number; renderer: number; target?: 'draft' | 'published' } | null
 }
 
 const HEX64 = /^[0-9a-f]{64}$/
@@ -128,7 +130,8 @@ export async function uploadImage(
         !Number.isInteger(pv.revision) ||
         pv.revision < 1 ||
         !Number.isInteger(pv.renderer) ||
-        pv.renderer < 1
+        pv.renderer < 1 ||
+        (pv.target !== undefined && pv.target !== 'draft' && pv.target !== 'published')
       : !HEX64.test(req.sourceHash) ||
         (req.replaceItemId
           ? !UUID.test(req.replaceItemId)
@@ -156,6 +159,7 @@ export async function uploadImage(
         pv.renderer,
         req.main.length,
         req.thumb.length,
+        pv.target ?? 'draft',
       )
     : req.replaceItemId
       ? await deps.db.reserveReplacement(

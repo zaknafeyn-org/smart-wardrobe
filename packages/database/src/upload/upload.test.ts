@@ -47,8 +47,10 @@ function rig(over: Partial<Reservation> = {}) {
       calls.push(`finalizeReplacement:${a.mainBytes}`)
       return { item_id: 'item', asset_id: 'r', replayed: res.state === 'committed' }
     },
-    async reservePreview(_u, _o, outfit, revision, renderer, mb, tb) {
-      calls.push(`reservePreview:${outfit}:${revision}:${renderer}`)
+    async reservePreview(_u, _o, outfit, revision, renderer, mb, tb, target) {
+      calls.push(
+        `reservePreview:${outfit}:${revision}:${renderer}${target === 'published' ? ':published' : ''}`,
+      )
       return { ...res, main_bytes: mb, thumb_bytes: tb }
     },
     async finalizePreview(a) {
@@ -155,6 +157,24 @@ describe('uploadImage preview of an outfit draft', () => {
       'put:thumb.webp',
       'finalizePreview:4000',
     ])
+  })
+  it('can target the publication: the target reaches the reservation, an unknown one is refused', async () => {
+    const r = rig()
+    await uploadImage(
+      r.deps,
+      pv({ preview: { outfitId: OUTFIT, revision: 3, renderer: 1, target: 'published' } }),
+    )
+    expect(r.calls[0]).toBe(`reservePreview:${OUTFIT}:3:1:published`)
+    const bad = rig()
+    expect(
+      await fails(
+        uploadImage(
+          bad.deps,
+          pv({ preview: { outfitId: OUTFIT, revision: 3, renderer: 1, target: 'x' as 'draft' } }),
+        ),
+      ),
+    ).toBe('invalid_request')
+    expect(bad.calls).toEqual([])
   })
   it('needs no source hash but a valid outfit and revision', async () => {
     const r = rig()

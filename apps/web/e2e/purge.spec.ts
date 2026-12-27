@@ -98,4 +98,9 @@ test('archive a garment used twice, then delete it permanently: exactly the empt
   const grid = page.getByTestId('outfit-grid')
   await expect(grid.getByRole('link', { name: /Tee, jeans and coat/ })).toContainText('2 layers')
   await expect(grid.getByRole('link', { name: /Just the tee/ })).toHaveCount(0)
+  // its preview showed the removed garment: it is marked outdated and redrawn without the layer
+  await expect(grid.getByRole('link', { name: /Tee, jeans and coat/ })).not.toContainText(
+    'Preview outdated',
+    { timeout: 60_000 },
+  )
 })

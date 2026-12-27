@@ -365,7 +365,14 @@
       "countMore": "Dans {{count}}+ tenues publiées",
       "drafts": "Brouillons privés qui l’utilisent"
     },
-    "matchAll": "Doivent tous les contenir"
+    "matchAll": "Doivent tous les contenir",
+    "refresh": {
+      "working_one": "Actualisation de {{count}} aperçu périmé…",
+      "working_other": "Actualisation de {{count}} aperçus périmés…",
+      "failed_one": "{{count}} aperçu n’a pas pu être actualisé et reste marqué comme périmé.",
+      "failed_other": "{{count}} aperçus n’ont pas pu être actualisés et restent marqués comme périmés.",
+      "retry": "Réessayer"
+    }
   },
   "collections": {
     "title": "Collections",

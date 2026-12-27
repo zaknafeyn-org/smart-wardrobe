@@ -156,4 +156,7 @@ test('a replaced garment image marks the preview outdated instead of leaving it 
   await expect(page.getByTestId('outfit-grid').getByRole('link', { name: /Soon outdated/ })).toContainText(
     'Preview outdated',
   )
+  // this fake replacement has no stored image to draw from, so the refresh fails: the badge stays and the member is told
+  await expect(page.getByTestId('refresh-status')).toContainText('could not be refreshed')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })

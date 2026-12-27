@@ -56,6 +56,22 @@ describe('drawSpec', () => {
     expect(d.drawH).toBeLessThanOrEqual(p.height * 1000 + 1e-9)
     expect(d.cx).toBeCloseTo(400, 9)
   })
+  it('keeps the same frame and centre when the image changes shape: a replacement is contain-fitted, never stretched or moved', () => {
+    const p = at(three())
+    const wide = drawSpec(p, { width: 3000, height: 1000 }, 800, 1000)
+    const tall = drawSpec(p, { width: 1000, height: 3000 }, 800, 1000)
+    for (const d of [wide, tall]) {
+      expect(d.cx).toBe(wide.cx)
+      expect(d.cy).toBe(wide.cy)
+      expect(d.drawW).toBeLessThanOrEqual(p.width * 800 + 1e-9)
+      expect(d.drawH).toBeLessThanOrEqual(p.height * 1000 + 1e-9)
+    }
+    expect(wide.drawW / wide.drawH).toBeCloseTo(3, 9)
+    expect(tall.drawW / tall.drawH).toBeCloseTo(1 / 3, 9)
+    // the long side touches the frame, so the garment is as large as the frame allows
+    expect(Math.max(wide.drawW / (p.width * 800), wide.drawH / (p.height * 1000))).toBeCloseTo(1, 9)
+    expect(Math.max(tall.drawW / (p.width * 800), tall.drawH / (p.height * 1000))).toBeCloseTo(1, 9)
+  })
 })
 
 describe('validation edge cases', () => {

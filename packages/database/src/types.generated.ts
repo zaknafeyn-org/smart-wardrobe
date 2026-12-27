@@ -457,14 +457,14 @@ isOneToOne: false
                   ]
                 },"reservations": {
                   Row: {
-                    "asset_id": string | null,"attempts": number,"created_at": string,"expires_at": string,"id": string,"item_id": string | null,"lease_until": string | null,"main_bytes": number,"main_key": string,"operation_key": string,"outfit_id": string | null,"outfit_revision": number | null,"owner": string,"personal_bytes": number,"physical_bytes": number,"preview_assets": (string)[] | null,"published": boolean,"renderer_version": number | null,"replaces_asset_id": string | null,"replaces_item_id": string | null,"reserved_items": number,"state": string,"thumb_bytes": number,"thumb_key": string
+                    "asset_id": string | null,"attempts": number,"created_at": string,"expires_at": string,"id": string,"item_id": string | null,"lease_until": string | null,"main_bytes": number,"main_key": string,"operation_key": string,"outfit_id": string | null,"outfit_revision": number | null,"owner": string,"personal_bytes": number,"physical_bytes": number,"preview_assets": (string)[] | null,"preview_target": string | null,"published": boolean,"renderer_version": number | null,"replaces_asset_id": string | null,"replaces_item_id": string | null,"reserved_items": number,"state": string,"thumb_bytes": number,"thumb_key": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes": number,"main_key": string,"operation_key": string,"outfit_id"?: string | null,"outfit_revision"?: number | null,"owner": string,"personal_bytes": number,"physical_bytes": number,"preview_assets"?: (string)[] | null,"published"?: boolean,"renderer_version"?: number | null,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items": number,"state"?: string,"thumb_bytes": number,"thumb_key": string
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes": number,"main_key": string,"operation_key": string,"outfit_id"?: string | null,"outfit_revision"?: number | null,"owner": string,"personal_bytes": number,"physical_bytes": number,"preview_assets"?: (string)[] | null,"preview_target"?: string | null,"published"?: boolean,"renderer_version"?: number | null,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items": number,"state"?: string,"thumb_bytes": number,"thumb_key": string
                   }
                   Update: {
-                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes"?: number,"main_key"?: string,"operation_key"?: string,"outfit_id"?: string | null,"outfit_revision"?: number | null,"owner"?: string,"personal_bytes"?: number,"physical_bytes"?: number,"preview_assets"?: (string)[] | null,"published"?: boolean,"renderer_version"?: number | null,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items"?: number,"state"?: string,"thumb_bytes"?: number,"thumb_key"?: string
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes"?: number,"main_key"?: string,"operation_key"?: string,"outfit_id"?: string | null,"outfit_revision"?: number | null,"owner"?: string,"personal_bytes"?: number,"physical_bytes"?: number,"preview_assets"?: (string)[] | null,"preview_target"?: string | null,"published"?: boolean,"renderer_version"?: number | null,"replaces_asset_id"?: string | null,"replaces_item_id"?: string | null,"reserved_items"?: number,"state"?: string,"thumb_bytes"?: number,"thumb_key"?: string
                   }
                   Relationships: [
                     {
@@ -611,6 +611,7 @@ isOneToOne: true
 "personal_bytes": number,
 "physical_bytes": number,
 "preview_assets": (string)[] | null,
+"preview_target": string | null,
 "published": boolean,
 "renderer_version": number | null,
 "replaces_asset_id": string | null,
@@ -688,6 +689,9 @@ isOneToOne: true
 "purge_item":
 { Args: { "p_item": string,"p_observed": Json,"p_op": string }; Returns: Json
                            },
+"refresh_preview":
+{ Args: { "p_outfit": string,"p_preview_op": string }; Returns: undefined
+                           },
 "release_asset":
 { Args: { "p_asset": string }; Returns: undefined
                            },
@@ -701,7 +705,7 @@ isOneToOne: true
 { Args: { "ordered_ids": (string)[],"parent": string }; Returns: undefined
                            },
 "reserve_preview":
-{ Args: { "op_key": string,"p_main_bytes": number,"p_outfit": string,"p_renderer": number,"p_revision": number,"p_thumb_bytes": number,"ttl"?: string,"uid": string }; Returns: {
+{ Args: { "op_key": string,"p_main_bytes": number,"p_outfit": string,"p_renderer": number,"p_revision": number,"p_target"?: string,"p_thumb_bytes": number,"ttl"?: string,"uid": string }; Returns: {
               "asset_id": string | null,
 "attempts": number,
 "created_at": string,
@@ -718,6 +722,7 @@ isOneToOne: true
 "personal_bytes": number,
 "physical_bytes": number,
 "preview_assets": (string)[] | null,
+"preview_target": string | null,
 "published": boolean,
 "renderer_version": number | null,
 "replaces_asset_id": string | null,
@@ -751,6 +756,7 @@ isOneToOne: true
 "personal_bytes": number,
 "physical_bytes": number,
 "preview_assets": (string)[] | null,
+"preview_target": string | null,
 "published": boolean,
 "renderer_version": number | null,
 "replaces_asset_id": string | null,
@@ -784,6 +790,7 @@ isOneToOne: true
 "personal_bytes": number,
 "physical_bytes": number,
 "preview_assets": (string)[] | null,
+"preview_target": string | null,
 "published": boolean,
 "renderer_version": number | null,
 "replaces_asset_id": string | null,

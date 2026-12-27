@@ -86,6 +86,8 @@ export async function uploadOutfitPreview(
     revision: number
     /** Version of the renderer that drew the preview; the server refuses versions it no longer accepts. */
     renderer: number
+    /** 'published' prepares a replacement for the publication's own preview instead of a draft's. */
+    target?: 'draft' | 'published'
     main: Uint8Array
     thumb: Uint8Array
   },
@@ -102,7 +104,7 @@ export async function uploadOutfitPreview(
       name: null,
     },
     null,
-    { outfitId: p.outfitId, revision: p.revision, renderer: p.renderer },
+    { outfitId: p.outfitId, revision: p.revision, renderer: p.renderer, target: p.target ?? 'draft' },
   )
   return { assetId: out.assetId }
 }
@@ -111,7 +113,12 @@ async function send(
   client: AppClient,
   p: UploadPayload,
   replaceItemId: string | null,
-  preview: { outfitId: string; revision: number; renderer: number } | null = null,
+  preview: {
+    outfitId: string
+    revision: number
+    renderer: number
+    target: 'draft' | 'published'
+  } | null = null,
 ): Promise<{ itemId: string; assetId: string }> {
   const form = new FormData()
   form.set('main', blob(p.main), 'main.webp')
@@ -122,6 +129,7 @@ async function send(
     form.set('outfit_id', preview.outfitId)
     form.set('outfit_revision', String(preview.revision))
     form.set('preview_renderer', String(preview.renderer))
+    form.set('preview_target', preview.target)
   } else if (replaceItemId) form.set('item_id', replaceItemId)
   else form.set('category_id', p.categoryId)
   if (p.subcategoryId) form.set('subcategory_id', p.subcategoryId)
