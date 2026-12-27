@@ -22,7 +22,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 9b / refresh-previews        | 7e483b0..7c7b644 | See "Phase 9b evidence"                               | Redrawing previews on a real phone; server-side renderer for unattended links (sharing, §11)               |
 | 10a / import-garments        | d6137ed          | See "Phase 10a evidence"                              | Importing a real ZIP of 100 photos on a phone (memory, time); multi-image upload sharing the review screen |
 | 10b / export-data            | 804aed5          | See "Phase 10b evidence"                              | Building a full backup of a large wardrobe on a phone (memory, time)                                       |
-| 10c / restore-backup         | see git log      | See "Phase 10c evidence"                              | Restoring a very large backup on a phone (the ZIP is held in memory in the worker); no physical device run |
+| 10c / restore-backup         | d52b377          | See "Phase 10c evidence"                              | Restoring a very large backup on a phone (the ZIP is held in memory in the worker); no physical device run |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 

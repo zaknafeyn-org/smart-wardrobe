@@ -19,4 +19,4 @@
 
 ## 4. Close-out
 
-- [ ] 4.1 Full pipeline, PROGRESS, archive
+- [x] 4.1 Full pipeline, PROGRESS, archive
