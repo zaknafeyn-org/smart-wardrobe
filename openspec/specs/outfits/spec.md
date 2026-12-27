@@ -7,7 +7,7 @@ Maintain editable drafts and published looks for Smart Wardrobe across mobile an
 ## Requirements
 
 ### Requirement: Publication
-The app SHALL autosave nonempty private drafts and explicitly publish only named outfits with at least one layer.
+The app SHALL autosave nonempty private drafts and explicitly publish only named outfits with at least one layer. Editing a published outfit SHALL create or update only its draft; the published version SHALL stay byte-identical until it is republished.
 
 #### Scenario: An existing outfit has an unpublished draft
 - **WHEN** an existing outfit has an unpublished draft
@@ -17,8 +17,12 @@ The app SHALL autosave nonempty private drafts and explicitly publish only named
 - **WHEN** a second tab saves an obsolete revision
 - **THEN** the server rejects it and the editor offers recovery without silently overwriting
 
+#### Scenario: A published outfit is edited and saved
+- **WHEN** a member changes a published outfit and the draft is saved
+- **THEN** the grid and the published view still show the last publication, byte for byte
+
 ### Requirement: Discovery
-The app SHALL show linked outfit previews on clothing detail and offer filtering by one or more garments.
+The app SHALL show linked outfit previews with a count on clothing detail, list drafts that reference the garment apart as private, and offer filtering by one or more garments where any selected garment matches by default and all of them can be required. Use SHALL be counted from published outfits only. Duplicating an outfit SHALL be safe to retry.
 
 #### Scenario: A user follows view all outfits from a shirt
 - **WHEN** a user follows View all outfits from a shirt
@@ -27,6 +31,14 @@ The app SHALL show linked outfit previews on clothing detail and offer filtering
 #### Scenario: A user duplicates an outfit containing archived pieces
 - **WHEN** a user duplicates an outfit containing archived pieces
 - **THEN** a new private draft omits those pieces with a warning and duplication fails if none remain
+
+#### Scenario: A garment appears only in a draft
+- **WHEN** a garment is referenced only by a draft
+- **THEN** it is listed as unused, the published strip does not show that outfit, and the draft appears in a separate private section
+
+#### Scenario: A duplicate request is repeated
+- **WHEN** the same duplicate request is sent again after it succeeded
+- **THEN** the first answer is returned and only one copy exists
 
 ### Requirement: Idempotent draft saves
 Saving a draft SHALL be safe to retry: repeating a save with the same operation key SHALL return the revision of the first attempt without a second write, and a save from an out-of-date revision SHALL be rejected without changing the draft.
@@ -38,13 +50,6 @@ Saving a draft SHALL be safe to retry: repeating a save with the same operation 
 #### Scenario: A draft was deleted on another device
 - **WHEN** an autosave arrives for an outfit that no longer exists
 - **THEN** the outfit is not recreated and the editor offers to save the work as a separate copy
-
-### Requirement: Drafts leave publications untouched
-Editing a published outfit SHALL create or update only its draft; the published version SHALL stay byte-identical until it is republished.
-
-#### Scenario: A published outfit is edited and saved
-- **WHEN** a member changes a published outfit and the draft is saved
-- **THEN** the grid and the published view still show the last publication
 
 ### Requirement: Atomic publication with a matching preview
 Publishing SHALL promote the draft together with a preview prepared for exactly that draft revision and its current garment images, require a name and at least one layer, and SHALL change nothing when any condition fails.
@@ -58,7 +63,7 @@ Publishing SHALL promote the draft together with a preview prepared for exactly 
 - **THEN** it reports the revision it produced and the outfit is counted once
 
 ### Requirement: Previews are accounted and retired
-A preview SHALL be charged as stored bytes to the owner and the shared ceiling without using an item slot, SHALL be retired when it is replaced by a new publication, when its outfit is deleted or when it was never published, and SHALL be marked outdated when a garment it shows has a different image.
+A preview SHALL be charged as stored bytes to the owner and the shared ceiling without using an item slot, SHALL be retired when it is replaced by a new publication, when its outfit is deleted or when it was never published, and SHALL be marked outdated until it is refreshed when a garment it shows has a different image.
 
 #### Scenario: An outfit is republished
 - **WHEN** a published outfit is published again
@@ -66,4 +71,11 @@ A preview SHALL be charged as stored bytes to the owner and the shared ceiling w
 
 #### Scenario: A garment image is replaced after publication
 - **WHEN** a garment image of a published outfit is replaced
-- **THEN** the grid shows the existing preview marked as outdated
+- **THEN** the grid shows the existing preview marked as outdated until the preview is refreshed
+
+### Requirement: Garment use from publications
+Garment lists SHALL filter by used or unused and sort by most or least used, counting the distinct published outfits that contain the garment, with a deterministic identifier tie-breaker and stable paging.
+
+#### Scenario: A garment is in two publications and one draft
+- **WHEN** a garment is in two published outfits and one draft
+- **THEN** its use count is two

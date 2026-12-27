@@ -10,6 +10,7 @@ export function activeFilterCount(f: ItemFilters): number {
     f.size.trim() !== '',
     f.locationIds.length > 0,
     f.favorite,
+    f.usage !== 'any',
   ].filter(Boolean).length
 }
 export const hasAnyFilter = (f: ItemFilters) => activeFilterCount(f) > 0 || f.search.trim() !== ''

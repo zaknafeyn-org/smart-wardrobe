@@ -17,7 +17,7 @@ import { useGridColumns } from './use-grid-columns'
 import { isUuid, useItem, useItemActions, useItems, type BulkOp, type Item, type ItemSort } from './use-items'
 
 const route = getRouteApi('/clothes')
-const SORTS: ItemSort[] = ['created_desc', 'updated_desc', 'name_asc', 'name_desc']
+const SORTS: ItemSort[] = ['created_desc', 'updated_desc', 'name_asc', 'name_desc', 'used_desc', 'used_asc']
 const control = 'min-h-11 rounded-card border border-line bg-surface px-3 text-sm'
 
 export function ClothesScreen({ auth }: { auth: ActiveAuth }) {
@@ -263,6 +263,7 @@ export function ClothesScreen({ auth }: { auth: ActiveAuth }) {
         colors={colors}
       />
       <ItemDialog
+        userId={auth.userId}
         open={!!item}
         onClose={close}
         onCloseAutoFocus={(e) => {

@@ -6,7 +6,7 @@ import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
 import { ReviewScreen, UploadScreen } from '../features/upload'
-import { ClothesScreen, ItemEditScreen } from '../features/wardrobe'
+import { ClothesScreen, ItemEditScreen, isUuid } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
 import { TabBar } from './TabBar'
 
@@ -93,6 +93,13 @@ const outfitEdit = createRoute({
 const outfits = createRoute({
   getParentRoute: () => root,
   path: '/outfits',
+  // Garments to filter by, as ids; anything else in the link is ignored.
+  validateSearch: (s: Record<string, unknown>): { garments?: string[] } => {
+    // One id or a list. The key is always set so a raw, unvalidated value in the link can never leak through.
+    const raw = Array.isArray(s.garments) ? s.garments : typeof s.garments === 'string' ? [s.garments] : []
+    const g = raw.filter((x): x is string => typeof x === 'string' && isUuid(x)).slice(0, 10)
+    return { garments: g.length ? g : undefined }
+  },
   component: function OutfitsRoute() {
     return <AuthGate>{(auth) => <OutfitsScreen auth={auth} />}</AuthGate>
   },

@@ -133,6 +133,8 @@ export function useDraft(userId: string, start: Start, comp: Composition) {
       const now = latest.current
       if (now.comp !== at.comp || now.meta !== at.meta) sync.change({ composition: now.comp, meta: now.meta })
       void qc.invalidateQueries({ queryKey: ['outfits', userId] })
+      // garment use counts and filters read publications, and the clothes list is cached until told otherwise
+      void qc.invalidateQueries({ queryKey: ['items', userId] })
     },
     [sync, qc, userId],
   )

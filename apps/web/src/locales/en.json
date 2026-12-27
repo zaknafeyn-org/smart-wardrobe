@@ -68,7 +68,9 @@
       "created_desc": "Newest added",
       "updated_desc": "Recently changed",
       "name_asc": "Name A–Z",
-      "name_desc": "Name Z–A"
+      "name_desc": "Name Z–A",
+      "used_desc": "Most used",
+      "used_asc": "Least used"
     },
     "view": {
       "label": "View",
@@ -96,7 +98,11 @@
       "size": "Size",
       "location": "Location",
       "favoritesOnly": "Favorites only",
-      "none": "None yet"
+      "none": "None yet",
+      "usage": "Use in outfits",
+      "usageAny": "Any",
+      "usageUsed": "In a published outfit",
+      "usageUnused": "In no published outfit"
     },
     "fields": {
       "name": "Name",
@@ -309,7 +315,32 @@
         "edited": "You changed the outfit while it was being published. Nothing was published; publish again.",
         "renderer": "This version of the app is out of date. Reload the page and try again."
       }
-    }
+    },
+    "filterByGarment": "Filter by garment",
+    "activeFilters": "Garments in the filter",
+    "removeFilter": "Remove {{name}} from the filter",
+    "emptyFiltered": {
+      "title": "No outfit has all of these",
+      "body": "Remove a garment from the filter to see more outfits."
+    },
+    "duplicate": "Duplicate",
+    "duplicateOf": "Duplicate {{name}}",
+    "copied": "A copy was created as a draft.",
+    "copiedOmitted_one": "A copy was created as a draft. {{count}} archived garment was left out.",
+    "copiedOmitted_other": "A copy was created as a draft. {{count}} archived garments were left out.",
+    "openCopy": "Open the copy",
+    "copyNone": "Every garment in this outfit is archived, so there is nothing to copy.",
+    "copyFailed": "The copy could not be made. Try again.",
+    "linked": {
+      "title": "Used in outfits",
+      "none": "Not in any published outfit yet.",
+      "viewAll": "View all outfits with this garment",
+      "count_one": "In {{count}} published outfit",
+      "count_other": "In {{count}} published outfits",
+      "countMore": "In {{count}}+ published outfits",
+      "drafts": "Private drafts that use it"
+    },
+    "matchAll": "Must contain all of them"
   },
   "collections": {
     "title": "Collections",

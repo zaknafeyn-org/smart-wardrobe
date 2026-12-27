@@ -3,10 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { displayName, type Category } from '../categories'
 import type { DictionaryEntry } from '../dictionaries'
+import { LinkedOutfits } from '../outfits/LinkedOutfits'
 import { useImageUrl, type Item } from './use-items'
 
 /** Read-only detail. Editing is a separate screen so a half-typed edit can never be lost to a Back gesture. */
 export function ItemDialog({
+  userId,
   open,
   onClose,
   onCloseAutoFocus,
@@ -20,6 +22,7 @@ export function ItemDialog({
   onFavorite,
   onArchive,
 }: {
+  userId: string
   open: boolean
   onClose: () => void
   onCloseAutoFocus: (e: Event) => void
@@ -94,6 +97,7 @@ export function ItemDialog({
               </div>
             ))}
           </dl>
+          <LinkedOutfits userId={userId} itemId={item.id} />
           <div className="flex flex-wrap gap-2">
             <Link
               to="/clothes/$itemId/edit"

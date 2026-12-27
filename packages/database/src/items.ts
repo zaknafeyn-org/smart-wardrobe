@@ -22,7 +22,9 @@ export const PALETTE = [
   'multicolor',
 ] as const
 export type PaletteKey = (typeof PALETTE)[number]
-export type ItemSort = 'created_desc' | 'updated_desc' | 'name_asc' | 'name_desc'
+/** `used_*` count published outfits only; a draft says nothing about a garment being worn. */
+export type ItemSort = 'created_desc' | 'updated_desc' | 'name_asc' | 'name_desc' | 'used_desc' | 'used_asc'
+export type UsageFilter = 'any' | 'used' | 'unused'
 
 export interface ItemFilters {
   archived: boolean
@@ -36,6 +38,7 @@ export interface ItemFilters {
   size: string
   locationIds: string[]
   favorite: boolean
+  usage: UsageFilter
 }
 export const EMPTY_FILTERS: ItemFilters = {
   archived: false,
@@ -49,6 +52,7 @@ export const EMPTY_FILTERS: ItemFilters = {
   size: '',
   locationIds: [],
   favorite: false,
+  usage: 'any',
 }
 
 export interface Item {
@@ -94,6 +98,7 @@ export function toListArgs(f: ItemFilters, sort: ItemSort, cursor: Cursor | null
     p_sizes: f.size.trim() ? [f.size.trim().toLowerCase()] : null,
     p_location_ids: nz(f.locationIds),
     p_favorite: f.favorite ? true : null,
+    p_usage: f.usage === 'any' ? null : f.usage,
     p_sort: sort,
     p_cursor_key: cursor?.key ?? null,
     p_cursor_id: cursor?.id ?? null,

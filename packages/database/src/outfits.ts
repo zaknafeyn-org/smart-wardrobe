@@ -89,6 +89,9 @@ export async function listOutfits(
   cursor: OutfitCursor | null,
   limit: number,
   signal?: AbortSignal,
+  /** Only outfits with any of these garments (at most ten), or with all of them when `match` is 'all'. */
+  garments: string[] = [],
+  match: 'any' | 'all' = 'any',
 ): Promise<OutfitPage> {
   const args = {
     p_view: view,
@@ -96,6 +99,8 @@ export async function listOutfits(
     p_cursor_key: cursor?.key ?? null,
     p_cursor_id: cursor?.id ?? null,
     p_limit: limit,
+    p_garments: garments.length ? garments : null,
+    p_match: match,
   }
   let q = c.rpc('list_outfits', args as never)
   if (signal) q = q.abortSignal(signal)
@@ -200,4 +205,19 @@ export async function publishOutfit(
   })
   if (error) throw toDataError(error)
   return data as number
+}
+
+/**
+ * Copies an outfit into a new private draft with a client-chosen id, so a retried request makes one copy. It starts from the
+ * publication, else the draft. Archived garments are left out and counted; a copy with none left is refused (`no_active_garments`).
+ */
+export async function duplicateOutfit(
+  c: AppClient,
+  source: string,
+  newId: string,
+  op: string,
+): Promise<{ revision: number; omitted: number }> {
+  const { data, error } = await c.rpc('duplicate_outfit', { p_source: source, p_new: newId, p_op: op })
+  if (error) throw toDataError(error)
+  return data as unknown as { revision: number; omitted: number }
 }

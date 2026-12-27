@@ -92,6 +92,18 @@ export function FilterSheet({
           />
           {t('clothes.filter.favoritesOnly')}
         </label>
+        <label className="flex flex-col gap-1 text-sm">
+          {t('clothes.filter.usage')}
+          <select
+            className="min-h-11 rounded-card border border-line bg-surface px-3"
+            value={filters.usage}
+            onChange={(e) => set({ usage: e.target.value as ItemFilters['usage'] })}
+          >
+            <option value="any">{t('clothes.filter.usageAny')}</option>
+            <option value="used">{t('clothes.filter.usageUsed')}</option>
+            <option value="unused">{t('clothes.filter.usageUnused')}</option>
+          </select>
+        </label>
         <div className="flex gap-2">
           <Button
             className="flex-1"

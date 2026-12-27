@@ -43,11 +43,15 @@ async function walk(
   }
   throw new Error('paging did not terminate')
 }
+const UU =
+  "(select count(distinct v.outfit) from public.outfit_items oi join public.outfit_versions v on v.id = oi.version where oi.clothing_id = clothing_items.id and v.kind = 'published')"
 const orderBy: Record<ItemSort, string> = {
   created_desc: 'created_at desc, id desc',
   updated_desc: 'updated_at desc, id desc',
   name_asc: 'name_sort asc, id asc',
   name_desc: 'name_sort desc, id desc',
+  used_desc: `${UU} desc, id desc`,
+  used_asc: `${UU} asc, id asc`,
 }
 const full = async (owner: string, sort: ItemSort, where = 'true') =>
   (

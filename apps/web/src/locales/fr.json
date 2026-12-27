@@ -69,7 +69,9 @@
       "created_desc": "Ajoutés récemment",
       "updated_desc": "Modifiés récemment",
       "name_asc": "Nom A–Z",
-      "name_desc": "Nom Z–A"
+      "name_desc": "Nom Z–A",
+      "used_desc": "Les plus utilisés",
+      "used_asc": "Les moins utilisés"
     },
     "view": {
       "label": "Vue",
@@ -98,7 +100,11 @@
       "size": "Taille",
       "location": "Emplacement",
       "favoritesOnly": "Favoris uniquement",
-      "none": "Aucune pour l’instant"
+      "none": "Aucune pour l’instant",
+      "usage": "Utilisation dans les tenues",
+      "usageAny": "Tous",
+      "usageUsed": "Dans une tenue publiée",
+      "usageUnused": "Dans aucune tenue publiée"
     },
     "fields": {
       "name": "Nom",
@@ -312,7 +318,32 @@
         "edited": "Vous avez modifié la tenue pendant sa publication. Rien n’a été publié ; publiez à nouveau.",
         "renderer": "Cette version de l’application est périmée. Rechargez la page et réessayez."
       }
-    }
+    },
+    "filterByGarment": "Filtrer par vêtement",
+    "activeFilters": "Vêtements du filtre",
+    "removeFilter": "Retirer {{name}} du filtre",
+    "emptyFiltered": {
+      "title": "Aucune tenue ne les contient tous",
+      "body": "Retirez un vêtement du filtre pour voir plus de tenues."
+    },
+    "duplicate": "Dupliquer",
+    "duplicateOf": "Dupliquer {{name}}",
+    "copied": "Une copie a été créée en brouillon.",
+    "copiedOmitted_one": "Une copie a été créée en brouillon. {{count}} vêtement archivé a été écarté.",
+    "copiedOmitted_other": "Une copie a été créée en brouillon. {{count}} vêtements archivés ont été écartés.",
+    "openCopy": "Ouvrir la copie",
+    "copyNone": "Tous les vêtements de cette tenue sont archivés : il n’y a rien à copier.",
+    "copyFailed": "La copie n’a pas pu être créée. Réessayez.",
+    "linked": {
+      "title": "Utilisé dans des tenues",
+      "none": "Pas encore dans une tenue publiée.",
+      "viewAll": "Voir toutes les tenues avec ce vêtement",
+      "count_one": "Dans {{count}} tenue publiée",
+      "count_other": "Dans {{count}} tenues publiées",
+      "countMore": "Dans {{count}}+ tenues publiées",
+      "drafts": "Brouillons privés qui l’utilisent"
+    },
+    "matchAll": "Doivent tous les contenir"
   },
   "collections": {
     "title": "Collections",

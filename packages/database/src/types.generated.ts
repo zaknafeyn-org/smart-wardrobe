@@ -311,14 +311,14 @@ isOneToOne: false
                   ]
                 },"outfit_ops": {
                   Row: {
-                    "created_at": string,"op_key": string,"outfit": string,"owner": string,"revision": number
+                    "created_at": string,"omitted": number,"op_key": string,"outfit": string,"owner": string,"revision": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"op_key": string,"outfit": string,"owner": string,"revision": number
+                    "created_at"?: string,"omitted"?: number,"op_key": string,"outfit": string,"owner": string,"revision": number
                   }
                   Update: {
-                    "created_at"?: string,"op_key"?: string,"outfit"?: string,"owner"?: string,"revision"?: number
+                    "created_at"?: string,"omitted"?: number,"op_key"?: string,"outfit"?: string,"owner"?: string,"revision"?: number
                   }
                   Relationships: [
                     {
@@ -626,6 +626,9 @@ isOneToOne: true
 "discard_draft":
 { Args: { "p_expected": number,"p_outfit": string }; Returns: number
                            },
+"duplicate_outfit":
+{ Args: { "p_new": string,"p_op": string,"p_source": string }; Returns: Json
+                           },
 "finalize_preview":
 { Args: { "op_key": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
                            },
@@ -647,12 +650,12 @@ isOneToOne: true
 { Args: { "event": Json }; Returns: Json
                            },
 "list_items":
-{ Args: { "p_archived"?: boolean,"p_category"?: string,"p_color_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_id"?: string,"p_limit"?: number,"p_location_ids"?: (string)[],"p_palette"?: (string)[],"p_search"?: string,"p_seasons"?: (string)[],"p_sizes"?: (string)[],"p_sort"?: string,"p_subcategory"?: string,"p_tag_ids"?: (string)[] }; Returns: {
+{ Args: { "p_archived"?: boolean,"p_category"?: string,"p_color_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_id"?: string,"p_limit"?: number,"p_location_ids"?: (string)[],"p_palette"?: (string)[],"p_search"?: string,"p_seasons"?: (string)[],"p_sizes"?: (string)[],"p_sort"?: string,"p_subcategory"?: string,"p_tag_ids"?: (string)[],"p_usage"?: string }; Returns: {
               "archived_at": string,"brand": string,"category_id": string,"color_ids": (string)[],"created_at": string,"cursor_key": string,"favorite": boolean,"id": string,"location_id": string,"main_key": string,"name": string,"notes": string,"palette_keys": (string)[],"revision": number,"seasons": (string)[],"size": string,"subcategory_id": string,"tag_ids": (string)[],"thumb_key": string,"updated_at": string
             }[]
                            },
 "list_outfits":
-{ Args: { "p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_limit"?: number,"p_view"?: string }; Returns: {
+{ Args: { "p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_garments"?: (string)[],"p_limit"?: number,"p_match"?: string,"p_view"?: string }; Returns: {
               "background": string,"cursor_key": string,"favorite": boolean,"has_draft": boolean,"has_published": boolean,"id": string,"layer_count": number,"preview_stale": boolean,"preview_thumb_key": string,"ratio": string,"revision": number,"title": string,"updated_at": string
             }[]
                            },

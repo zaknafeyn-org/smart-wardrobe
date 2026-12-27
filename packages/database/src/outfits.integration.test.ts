@@ -4,9 +4,13 @@ import { afterAll, describe, expect, it } from 'vitest'
 import {
   EMPTY_META,
   deleteOutfit,
+  duplicateOutfit,
   discardDraft,
   getOutfit,
   listOutfits,
+  listItems,
+  EMPTY_FILTERS,
+  type Cursor,
   saveDraft,
   type OutfitCursor,
 } from './index'
@@ -174,5 +178,141 @@ describe('drafts through the real API', () => {
     await expect(deleteOutfit(b.client, id, 1)).rejects.toMatchObject({ code: 'not_found' })
     await deleteOutfit(a.client, id, 1)
     expect(await getOutfit(a.client, id)).toBeNull()
+  })
+})
+
+describe('outfit discovery through the real API', () => {
+  const publish = (owner: string, outfit: string) =>
+    pool.query(
+      "update public.outfit_versions set kind = 'published', published_at = now() where owner = $1 and outfit = $2 and kind = 'draft'",
+      [owner, outfit],
+    )
+
+  it('walking garments by usage equals one full query, counting published outfits only', async () => {
+    const m = await member('of-use', { items: 500 })
+    const ids = await garments(m.id, m.category, 40)
+    const made: string[] = []
+    // outfits over overlapping garments: some published, some left as drafts
+    const sets = [ids.slice(0, 12), ids.slice(5, 20), ids.slice(10, 14), ids.slice(30, 40)]
+    for (const set of sets) {
+      const id = randomUUID()
+      made.push(id)
+      await saveDraft(m.client, {
+        id,
+        op: randomUUID(),
+        expected: 0,
+        composition: look(set),
+        meta: EMPTY_META,
+      })
+    }
+    for (const id of made.slice(0, 3)) await publish(m.id, id) // the last stays a draft
+    for (const sort of ['used_desc', 'used_asc'] as const) {
+      const dir = sort === 'used_desc' ? 'desc' : 'asc'
+      const expected = (
+        await pool.query(
+          `select id from public.clothing_items where owner = $1 and archived_at is null
+           order by (select count(distinct v.outfit) from public.outfit_items oi join public.outfit_versions v on v.id = oi.version
+                     where oi.clothing_id = clothing_items.id and v.kind = 'published') ${dir}, id ${dir}`,
+          [m.id],
+        )
+      ).rows.map((r) => r.id as string)
+      for (const limit of [7, 25]) {
+        const seen: string[] = []
+        let cursor: Cursor | null = null
+        for (let g = 0; g < 50; g++) {
+          const page: Awaited<ReturnType<typeof listItems>> = await listItems(
+            m.client,
+            EMPTY_FILTERS,
+            sort,
+            cursor,
+            limit,
+          )
+          seen.push(...page.items.map((i) => i.id))
+          if (!page.next) break
+          cursor = page.next
+        }
+        expect(seen).toEqual(expected)
+      }
+    }
+    const unused = await listItems(m.client, { ...EMPTY_FILTERS, usage: 'unused' }, 'name_asc', null, 100)
+    // garments 20..29 are in no publication; 30..39 only in the draft
+    expect(unused.items.map((i) => i.id).sort()).toEqual(ids.slice(20, 40).sort())
+    const used = await listItems(m.client, { ...EMPTY_FILTERS, usage: 'used' }, 'name_asc', null, 100)
+    expect(used.items.map((i) => i.id).sort()).toEqual(ids.slice(0, 20).sort())
+  })
+
+  it('finds published outfits by garment, linked previews exclude drafts', async () => {
+    const m = await member('of-find', { items: 50 })
+    const ids = await garments(m.id, m.category, 4)
+    const a = randomUUID()
+    const b = randomUUID()
+    await saveDraft(m.client, {
+      id: a,
+      op: randomUUID(),
+      expected: 0,
+      composition: look([ids[0]!, ids[1]!]),
+      meta: { ...EMPTY_META, title: 'A' },
+    })
+    await saveDraft(m.client, {
+      id: b,
+      op: randomUUID(),
+      expected: 0,
+      composition: look([ids[0]!, ids[2]!]),
+      meta: { ...EMPTY_META, title: 'B' },
+    })
+    await publish(m.id, a) // B stays a draft
+    const withShirt = await listOutfits(m.client, 'published', null, null, 10, undefined, [ids[0]!])
+    expect(withShirt.items.map((i) => i.title)).toEqual(['A'])
+    expect(
+      (await listOutfits(m.client, 'published', null, null, 10, undefined, [ids[2]!])).items,
+    ).toHaveLength(0)
+    expect(
+      (await listOutfits(m.client, 'drafts', null, null, 10, undefined, [ids[2]!])).items.map((i) => i.title),
+    ).toEqual(['B'])
+    // any garment matches by default; 'all' needs them together in one publication
+    const any = await listOutfits(m.client, 'published', null, null, 10, undefined, [ids[1]!, ids[2]!])
+    expect(any.items.map((i) => i.title)).toEqual(['A'])
+    const all = await listOutfits(m.client, 'published', null, null, 10, undefined, [ids[0]!, ids[2]!], 'all')
+    expect(all.items).toHaveLength(0)
+  })
+
+  it('a copy is made once however often the request is sent, leaves out archived garments and is a draft', async () => {
+    const m = await member('of-dup', { items: 50 })
+    const ids = await garments(m.id, m.category, 3)
+    const src = randomUUID()
+    await saveDraft(m.client, {
+      id: src,
+      op: randomUUID(),
+      expected: 0,
+      composition: look(ids),
+      meta: { ...EMPTY_META, title: 'Source' },
+    })
+    await publish(m.id, src)
+    await pool.query('update public.clothing_items set archived_at = now() where id = $1', [ids[1]])
+    const copy = randomUUID()
+    const op = randomUUID()
+    const r1 = await duplicateOutfit(m.client, src, copy, op)
+    expect(r1).toEqual({ revision: 1, omitted: 1 })
+    expect(await duplicateOutfit(m.client, src, copy, op)).toEqual({ revision: 1, omitted: 1 })
+    // two overlapping requests with the same operation: one copy, both get the answer
+    const copy2 = randomUUID()
+    const op2 = randomUUID()
+    const both = await Promise.all([
+      duplicateOutfit(m.client, src, copy2, op2),
+      duplicateOutfit(m.client, src, copy2, op2),
+    ])
+    expect(both[0]).toEqual(both[1])
+    const got = await getOutfit(m.client, copy)
+    expect(got!.published).toBeNull()
+    expect(got!.draft!.composition.items.map((p) => p.clothingId)).toEqual([ids[0], ids[2]])
+    expect(got!.draft!.composition.items.map((p) => p.zIndex)).toEqual([0, 1])
+    const { rows } = await pool.query('select count(*)::int as n from public.outfits where owner = $1', [
+      m.id,
+    ])
+    expect(rows[0].n).toBe(3)
+    await pool.query('update public.clothing_items set archived_at = now() where owner = $1', [m.id])
+    await expect(duplicateOutfit(m.client, src, randomUUID(), randomUUID())).rejects.toMatchObject({
+      code: 'no_active_garments',
+    })
   })
 })
