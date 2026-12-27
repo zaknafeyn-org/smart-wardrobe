@@ -85,4 +85,4 @@ iPhone (iOS 27.2.1, Chrome for iOS = WebKit, 393x671 @3x, 4 cores): scripted 3-l
 Caveats, not claimed as proven: only one device; browser was Chrome iOS, not Safari; the drag is synthetic pointer events, not a real finger; peak memory not measured; Android Chrome and previous-major iOS not run (task 2.2 asked for Android; closed by the owner on iPhone data alone). Re-run on Android before phase 7 (composer) relies on it.
 
 ## Next task
-Phase 1: bootstrap the workspace (pin pnpm/Node, Turborepo, move `src/serializer.ts` + tests into `packages/outfit-editor`) as a new OpenSpec change, then archive `validate-mobile-editor`.
+Phase 1: bootstrap the workspace (pin pnpm/Node, Turborepo, move `src/serializer.ts` + tests into `packages/outfit-editor`) as a new OpenSpec change, (`validate-mobile-editor` archived 2026-12-27 with `--skip-specs`, since the benchmark requirements belong to a disposable harness).
