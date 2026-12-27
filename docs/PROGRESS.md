@@ -19,7 +19,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 8b / publish-outfits         | 99b0aaa..de9e318 | See "Phase 8b evidence"                               | Publishing from a real phone and opening on a second real device; preview quality on device               |
 | 8c / outfit-discovery        | 405192a          | See "Phase 8c evidence"                               | Garment filter and duplicate on a real phone                                                              |
 | 9a / purge-garments          | b87a018          | See "Phase 9a evidence"                               | Delete permanently on a real phone; hosted cleanup of the deleted objects                                 |
-| 9b / refresh-previews        | see git log      | See "Phase 9b evidence"                               | Redrawing previews on a real phone; server-side renderer for unattended links (sharing, §11)              |
+| 9b / refresh-previews        | 7e483b0..7c7b644 | See "Phase 9b evidence"                               | Redrawing previews on a real phone; server-side renderer for unattended links (sharing, §11)              |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
