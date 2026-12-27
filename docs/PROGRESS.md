@@ -25,7 +25,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 10c / restore-backup         | d52b377          | See "Phase 10c evidence"                              | Restoring a very large backup on a phone (the ZIP is held in memory in the worker); no physical device run |
 | 11a / share-links            | 483de8d          | See "Phase 11a evidence"                              | Edge function not deployed; unattended links show a refresh state until the owner opens the app            |
 | 11b / manage-share-links     | 724aab9          | See "Phase 11b evidence"                              | Real-device clipboard and share behaviour; edge function not deployed                                      |
-| 12a / administer-accounts    | see git log      | See "Phase 12a evidence"                              | Concurrent demotion race verified by sequence only; real-device checks pending                             |
+| 12a / administer-accounts    | 7587d2c          | See "Phase 12a evidence"                              | Concurrent demotion race verified by sequence only; real-device checks pending                             |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
