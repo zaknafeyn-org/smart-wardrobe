@@ -2,9 +2,10 @@
 
 Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Android and other gaps carried forward (see Decision).
 
-| Phase / change             | Commit      | Checks and observed results                           | Pending evidence                                                          | Next action                              |
-| -------------------------- | ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
-| 0 / validate-mobile-editor | see git log | Emulated suite green; iPhone benchmark passed (below) | Android Chrome run, previous-major iOS, real-finger gestures, peak memory | Phase 1 bootstrap as new OpenSpec change |
+| Phase / change             | Commit           | Checks and observed results                           | Pending evidence                                                          | Next action                   |
+| -------------------------- | ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| 0 / validate-mobile-editor | 1f7f339..b403b50 | Emulated suite green; iPhone benchmark passed (below) | Android Chrome run, previous-major iOS, real-finger gestures, peak memory | Archived                      |
+| 1 / bootstrap-workspace    | 697c455          | See "Phase 1 evidence"                                | CI workflow never executed on GitHub; Docker-based steps only run locally | Phase 2 (restrict membership) |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -87,6 +88,25 @@ Run benchmark output from iPhone:
 iPhone (iOS 27.2.1, Chrome for iOS = WebKit, 393x671 @3x, 4 cores): scripted 3-layer drag p50 17 ms / p95 17 ms / max 23 ms (target p95 ≤33 ms); 30-layer 2048 px (1638x2048) PNG export succeeded in 564 ms, alpha preserved (corner alpha 0, 32% transparent). No crash. **Keep Konva (ADR 0007 unchanged).**
 Caveats, not claimed as proven: only one device; browser was Chrome iOS, not Safari; the drag is synthetic pointer events, not a real finger; peak memory not measured; Android Chrome and previous-major iOS not run (task 2.2 asked for Android; closed by the owner on iPhone data alone). Re-run on Android before phase 7 (composer) relies on it.
 
+## Phase 1 evidence (bootstrap-workspace)
+
+Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScript ~5.9, Turborepo 2.11.17, Supabase CLI 3.8.0, OpenSpec 2.4.2, all pinned in `pnpm-lock.yaml`.
+
+- `pnpm spec:validate` 13/13; `format:check`, `lint`, `typecheck` (5 packages), `build` all green.
+- `pnpm test:coverage`: domain 7, outfit-editor 11, database 4, config 6, web 2 tests pass. Branch coverage domain 100%, outfit-editor 100% (90% threshold enforced per TESTING.md). Not enforced yet: database branches 62% and web statements 79% (thin adapters; below the 80% overall target).
+- Local Supabase (Docker): `supabase db reset` run twice, both succeeded; `db:types:check` shows committed types match regenerated; `supabase test db` 6/6 pgTAP; `test:integration` 3/3 against real REST (anon read, anon insert denied 42501, anon update affects 0 rows).
+- Seeded e2e smoke (Playwright Chromium, local stack): app shell shows `Backend schema: phase-1-baseline`. `local-env.mjs` refuses non-local URLs.
+- Boundaries: 6 tests prove lint rejects Supabase/React in domain, Supabase/database imports in components, feature-internal imports, and privileged key names in client code. A first version failed one test because flat-config blocks overrode each other; fixed with disjoint blocks.
+- Clean clone: cloned the commit into a temp dir, `pnpm install --frozen-lockfile`, `build`, `test`, `lint`, `spec:validate` all pass without any env vars.
+- Moved from prototype: pure placement schema/validation/serializer/draw math (`packages/domain`), view transform, gestures, history (`packages/outfit-editor`). The Konva renderer stays in the prototype until phase 7. Deferred packages: `ui` (phase 3), `image-processing` (phase 5).
+
+## Risks / not verified
+
+- `.github/workflows/ci.yml` has not run on GitHub; it mirrors the local commands and was only reviewed.
+- The prototype directory is still in the repo (outside workspace and lint) and should be deleted once phase 7 supersedes it.
+- Supabase CLI 3.8 warns that fixed local ports collide across projects; config.jsonc keeps defaults, project_id set to `smart-wardrobe`.
+- Local shells need `corepack enable` so Turborepo can find `pnpm`.
+
 ## Next task
 
-Phase 1: bootstrap the workspace (pin pnpm/Node, Turborepo, move `src/serializer.ts` + tests into `packages/outfit-editor`) as a new OpenSpec change, (`validate-mobile-editor` archived 2026-12-27 with `--skip-specs`, since the benchmark requirements belong to a disposable harness).
+Phase 2: restrict membership (profile, settings, roles, allowlist, invitations, RLS, pgTAP) as a new OpenSpec change, `restrict-membership`.
