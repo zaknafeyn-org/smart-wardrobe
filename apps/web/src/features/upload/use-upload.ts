@@ -5,6 +5,7 @@ import {
   UploadFailure,
 } from '@smart-wardrobe/database'
 import { NO_OPS, processInWorker, type EditOps, type Prepared } from '@smart-wardrobe/image-processing'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
 
@@ -37,6 +38,7 @@ const bytesUrl = (b: Uint8Array) =>
 /** One garment, one image. The original file stays in memory only while edits can still be applied, then is dropped. */
 export function useUpload() {
   const [state, setState] = useState<UploadState>(INITIAL)
+  const qc = useQueryClient()
   const file = useRef<File | null>(null)
   const prepared = useRef<Prepared | null>(null)
   const opKey = useRef<string>('')
@@ -111,6 +113,8 @@ export function useUpload() {
           name: v.name.trim() || null,
         })
         const thumb = await downloadThumbnail(getClient(), res.assetId).catch(() => null)
+        // Category item counts (and the remove dialog that trusts them) are now stale.
+        void qc.invalidateQueries({ queryKey: ['taxonomy'] })
         file.current = null // the source is no longer needed
         prepared.current = null
         revokeAll()
@@ -126,7 +130,7 @@ export function useUpload() {
         }))
       }
     },
-    [],
+    [qc],
   )
 
   const reset = useCallback(() => {

@@ -105,6 +105,9 @@ export async function uploadImage(
 
   const res = await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
   if (res.state === 'reserved' && new Date(res.expires_at).getTime() > Date.now()) {
+    // The same operation key with a different payload must not stage anything: objects are immutable.
+    if (res.main_bytes !== req.main.length || res.thumb_bytes !== req.thumb.length)
+      throw new UploadError('operation_conflict', 409)
     await stage(deps.store, res.main_key, req.main)
     await stage(deps.store, res.thumb_key, req.thumb)
     // The Storage API is the source of truth for what is actually stored.

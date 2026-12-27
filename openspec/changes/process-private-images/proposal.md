@@ -18,7 +18,7 @@ None.
 
 ### Modified Capabilities
 
-- `capacity` — adds the stable error contract and the abandoned-reservation recovery requirement. Existing Reservations and Reduced limits requirements are implemented, not altered.
+- `capacity` — adds the stable error contract and the abandoned-reservation recovery requirement. Existing Reservations requirement is implemented, not altered. The Reduced limits requirement is implemented only for blocking growth after a quota reduction; its smaller-replacement scenario has no code path until image replacement exists in phase 6.
 - `images` — adds the private-delivery and server-verification requirements. Existing Processing and Review requirements are implemented for a single file; multi-file review and a crop rectangle UI are deferred.
 
 ## Impact

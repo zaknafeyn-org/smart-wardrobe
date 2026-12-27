@@ -1,5 +1,5 @@
 begin;
-select plan(70);
+select plan(73);
 
 select tests.create_user('im-a@example.test') as a \gset
 select tests.create_user('im-b@example.test') as b \gset
@@ -23,6 +23,19 @@ select throws_ok($$select public.release_reservation(gen_random_uuid())$$, '4250
 select tests.as_anon();
 select throws_ok($$select public.reserve_upload(gen_random_uuid(), gen_random_uuid(), 1000, 100)$$, '42501', null, 'anonymous cannot call reserve_upload');
 select tests.as_postgres();
+
+-- ---- fail closed: a membership without counters or quotas is refused, never waved through
+select tests.create_user('im-d@example.test') as d \gset
+insert into public.memberships (user_id, role, status, source) values (:'d'::uuid, 'user', 'active', 'allowlist'); -- as trusted SQL would, bypassing activate()
+select is((select count(*)::int from public.usage where user_id = :'d'::uuid), 0, 'fixture: membership inserted directly has no usage row');
+set local role service_role;
+select throws_ok(format($$select public.reserve_upload(%L, gen_random_uuid(), 1000, 100)$$, :'d'), '42501', null, 'reserve refuses a member with no usage row');
+reset role;
+insert into public.usage (user_id) values (:'d'::uuid);
+set local role service_role;
+select throws_ok(format($$select public.reserve_upload(%L, gen_random_uuid(), 1000, 100)$$, :'d'), '42501', null, 'reserve refuses a member with no quota row');
+reset role;
+delete from public.usage where user_id = :'d'::uuid;
 
 -- ---- reserve
 set local role service_role;

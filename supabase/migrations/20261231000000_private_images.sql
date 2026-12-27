@@ -90,7 +90,9 @@ begin
   end if;
   select * into g from public.global_capacity where singleton for update;
   select * into u from public.usage where user_id = uid for update;
+  if not found then raise exception 'forbidden' using errcode = '42501'; end if; -- fail closed: no counters, no upload
   select * into q from public.user_quotas where user_id = uid;
+  if not found then raise exception 'forbidden' using errcode = '42501'; end if;
 
   select * into r from public.reservations where owner = uid and operation_key = op_key;
   if found then return r; end if; -- replay: never double charge
@@ -127,6 +129,7 @@ begin
   if not private.is_active_member(uid) then raise exception 'forbidden' using errcode = '42501'; end if;
   perform 1 from public.global_capacity where singleton for update;
   perform 1 from public.usage where user_id = uid for update;
+  if not found then raise exception 'forbidden' using errcode = '42501'; end if;
   select * into r from public.reservations where owner = uid and operation_key = op_key for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
   if r.state = 'committed' then return jsonb_build_object('item_id', r.item_id, 'asset_id', r.asset_id, 'replayed', true); end if;

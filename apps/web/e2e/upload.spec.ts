@@ -233,6 +233,24 @@ test('capacity: the second upload is refused with the reason and leaves no objec
   expect(await assetsOf(id)).toHaveLength(1)
 })
 
+test('a new upload is reflected in the category counts and the remove dialog without a reload', async ({
+  page,
+}) => {
+  await start(page, 'upl-counts')
+  await pick(page, 'a.png', 'image/png', sprite())
+  await expect(page.getByTestId('preview')).toBeVisible()
+  await finish(page)
+  await expect(page.getByTestId('stored-thumb')).toBeVisible()
+  // Stay inside the SPA so the query cache survives: a stale count would show here.
+  await page.getByRole('link', { name: 'Back to Clothes' }).first().click()
+  await page.getByTestId('tabbar').getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('link', { name: 'Categories', exact: true }).click()
+  await expect(page.locator('li[data-category="tops"] > div').first()).toContainText('(1)')
+  await page.getByRole('button', { name: 'Remove Tops' }).click()
+  await expect(page.getByRole('dialog')).toContainText('1 item is filed here') // it asks for a destination instead of removing blindly
+  await expect(page.getByRole('button', { name: 'Move items and remove' })).toBeDisabled()
+})
+
 test('a category is required before uploading', async ({ page }) => {
   const { id } = await start(page, 'upl-cat')
   await pick(page, 'a.png', 'image/png', sprite())

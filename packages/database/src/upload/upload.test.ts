@@ -126,6 +126,20 @@ describe('uploadImage order', () => {
     expect(await fails(uploadImage(r.deps, req()))).toBe('storage_verify_failed')
     expect(r.calls.some((c) => c.startsWith('finalize'))).toBe(false)
   })
+  it('the same operation key with a different payload stages nothing', async () => {
+    const r = rig()
+    r.db.reserve = async () => ({
+      id: 'r',
+      state: 'reserved',
+      main_key: `${UID}/r/main.webp`,
+      thumb_key: `${UID}/r/thumb.webp`,
+      main_bytes: 1234,
+      thumb_bytes: 99,
+      expires_at: FUTURE(),
+    })
+    expect(await fails(uploadImage(r.deps, req()))).toBe('operation_conflict')
+    expect(r.objects.size).toBe(0)
+  })
   it('an expired or released reservation cannot be completed', async () => {
     for (const o of [
       { expires_at: new Date(Date.now() - 1000).toISOString() },
