@@ -193,12 +193,14 @@
       "draftKept_other": "le brouillon garde {{count}} couches",
       "remaining_one": "{{count}} couche reste",
       "remaining_other": "{{count}} couches restent",
-      "links": "Aucun lien de partage n’est touché : le partage n’est pas encore disponible.",
       "changed": "Quelque chose a changé pendant que ceci était ouvert. La liste ci-dessus est à jour : vérifiez-la et confirmez à nouveau.",
       "failed": "La suppression a échoué. Rien n’a été supprimé. Réessayez.",
       "confirm": "Je comprends que c’est irréversible",
       "cancel": "Annuler",
-      "action": "Supprimer définitivement"
+      "action": "Supprimer définitivement",
+      "linksNone": "Aucun lien de partage n’est affecté.",
+      "links_one": "{{count}} lien de partage cessera de fonctionner.",
+      "links_other": "{{count}} liens de partage cesseront de fonctionner."
     }
   },
   "outfits": {
@@ -820,6 +822,56 @@
     "tags": "Étiquettes",
     "garments": "Vêtements",
     "size": "taille {{size}}",
-    "download": "Télécharger l’image"
+    "download": "Télécharger l’image",
+    "manage": {
+      "title": "Liens de partage",
+      "hint": "Un lien montre la version publiée de cette tenue à toute personne qui l’a, sans compte. Il suit les publications suivantes.",
+      "fields": "Ce que montre ce lien",
+      "imageAlways": "L’image est toujours affichée.",
+      "field": {
+        "name": "Nom",
+        "description": "Description",
+        "tags": "Étiquettes",
+        "mood": "Ambiance",
+        "occasion": "Occasion",
+        "seasons": "Saisons",
+        "garment_names": "Noms des vêtements",
+        "brands": "Marques",
+        "sizes": "Tailles"
+      },
+      "image": "Image",
+      "warning": "Les champs activés montrent aussi leurs valeurs futures, et le lien montre chaque nouvelle publication de cette tenue. Masquer le bouton de téléchargement n’est qu’une préférence : quiconque voit l’image peut l’enregistrer. Révoquer un lien arrête les vues futures mais ne rappelle pas les copies.",
+      "expiry": "Expire",
+      "expiries": {
+        "never": "Jamais",
+        "1d": "Dans 1 jour",
+        "7d": "Dans 7 jours",
+        "30d": "Dans 30 jours"
+      },
+      "download": "Bouton de téléchargement",
+      "create": "Créer le lien",
+      "createdTitle": "Votre nouveau lien",
+      "once": "Copiez-le maintenant : par sécurité le lien n’est pas conservé et ne peut plus être affiché. Si vous le perdez, révoquez-le et créez-en un nouveau.",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "done": "Terminé",
+      "createdOn": "Créé le {{date}}",
+      "expiresOn": "expire le {{date}}",
+      "status": {
+        "active": "Actif",
+        "expired": "Expiré",
+        "revoked": "Révoqué"
+      },
+      "revoke": "Révoquer",
+      "revokeAsk": "Arrêter ce lien ?",
+      "revokeYes": "Révoquer",
+      "cancel": "Annuler",
+      "none": "Aucun lien pour le moment.",
+      "error": {
+        "link_limit": "Vous avez atteint votre limite de liens actifs. Révoquez-en un d’abord.",
+        "not_published": "Publiez d’abord cette tenue.",
+        "failed": "L’opération a échoué. Réessayez."
+      }
+    }
   }
 }

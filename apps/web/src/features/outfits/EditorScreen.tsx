@@ -14,6 +14,7 @@ import { Controls, MOVE_STEP, ROTATE_STEP, SCALE_STEP, type ControlActions } fro
 import { LayersPanel } from './LayersPanel'
 import { Picker } from './Picker'
 import { PublishPanel } from './PublishPanel'
+import { ShareLinks } from '../sharing'
 import { SaveStatus } from './SaveStatus'
 import { useDraft } from './use-draft'
 import { useEditor } from './use-editor'
@@ -181,6 +182,7 @@ export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }
         canPublish={ed.comp.items.length > 0 && !!draft.meta.title?.trim()}
         onPublish={() => void pub.publish()}
       />
+      <ShareLinks userId={auth.userId} outfitId={start.id} published={pub.published} />
       <ExportPanel ex={ex} empty={ed.comp.items.length === 0} />
       {!ed.selected && ed.comp.items.length ? (
         <p className="text-xs text-muted">{t('outfits.editor.noSelection')}</p>

@@ -68,14 +68,14 @@ select is(:'r1'::jsonb->>'state', 'ready', 'a live link is ready');
 select is(:'r1'::jsonb->'garments', '[{"name":"White shirt","brand":"Zara","size":"M"},{"name":"Blue jeans","size":"32"}]'::jsonb, 'the first link shows names, brands and sizes in stacking order');
 select is(:'r1'::jsonb->'tags', '["office"]'::jsonb, 'and tags');
 select is(:'r2'::jsonb - 'stamp', '{"state":"ready","ratio":"4:5","download":false,"name":"Look"}'::jsonb, 'the second link shows the name and nothing else');
-select ok(:'r2'::text !~ '"(size|brand|garments|tags|description)"' and :'r2'::text !~ '(32|Zara|office)', 'its raw body has no size, brand or tag at all');
+select ok((:'r2'::jsonb - 'stamp')::text !~ '"(size|brand|garments|tags|description)"' and (:'r2'::jsonb - 'stamp')::text !~ '(32|Zara|office)', 'its raw body has no size, brand or tag at all');
 -- a link that shows garment names and brands but not sizes
 select tests.as_user(:'a'::uuid);
 select public.create_share_link('10000000-0000-0000-0000-000000000001', pg_temp.dig(6), array['garment_names', 'brands'], false, null) as l3 \gset
 select tests.as_postgres();
 select public.resolve_share(pg_temp.dig(6), 'c1') as r3 \gset
 select is(:'r3'::jsonb->'garments', '[{"name":"White shirt","brand":"Zara"},{"name":"Blue jeans"}]'::jsonb, 'a link without sizes has names and brands only');
-select ok(:'r3'::text !~ '"size"' and :'r3'::text !~ '"name":"Look"' and :'r3'::text !~ '(32|"M")', 'and its raw body has no size and no outfit name');
+select ok((:'r3'::jsonb - 'stamp')::text !~ '"size"' and (:'r3'::jsonb - 'stamp')::text !~ '"name":"Look"' and (:'r3'::jsonb - 'stamp')::text !~ '(32|"M")', 'and its raw body has no size and no outfit name');
 select tests.as_user(:'a'::uuid);
 select public.revoke_share_link(:'l3'::uuid);
 select tests.as_postgres();

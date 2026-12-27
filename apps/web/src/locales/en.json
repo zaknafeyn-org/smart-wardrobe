@@ -190,12 +190,14 @@
       "draftKept_other": "the draft keeps {{count}} layers",
       "remaining_one": "{{count}} layer remains",
       "remaining_other": "{{count}} layers remain",
-      "links": "No share links are affected: sharing is not available yet.",
       "changed": "Something changed while this was open. The list above is updated: check it and confirm again.",
       "failed": "It could not be deleted. Nothing was removed. Try again.",
       "confirm": "I understand this cannot be undone",
       "cancel": "Cancel",
-      "action": "Delete permanently"
+      "action": "Delete permanently",
+      "linksNone": "No share links are affected.",
+      "links_one": "{{count}} share link will stop working.",
+      "links_other": "{{count}} share links will stop working."
     }
   },
   "outfits": {
@@ -816,6 +818,56 @@
     "tags": "Tags",
     "garments": "Garments",
     "size": "size {{size}}",
-    "download": "Download picture"
+    "download": "Download picture",
+    "manage": {
+      "title": "Share links",
+      "hint": "A link shows the published version of this outfit to anyone who has it, without an account. It follows later publications.",
+      "fields": "What this link shows",
+      "imageAlways": "The picture is always shown.",
+      "field": {
+        "name": "Name",
+        "description": "Description",
+        "tags": "Tags",
+        "mood": "Mood",
+        "occasion": "Occasion",
+        "seasons": "Seasons",
+        "garment_names": "Garment names",
+        "brands": "Brands",
+        "sizes": "Sizes"
+      },
+      "image": "Picture",
+      "warning": "Fields you enable show their future values too, and the link shows each new publication of this outfit. Hiding the download button is only a preference: anyone who sees the picture can save it. Revoking a link stops future views but cannot recall copies.",
+      "expiry": "Expires",
+      "expiries": {
+        "never": "Never",
+        "1d": "In 1 day",
+        "7d": "In 7 days",
+        "30d": "In 30 days"
+      },
+      "download": "Download button",
+      "create": "Create link",
+      "createdTitle": "Your new link",
+      "once": "Copy it now: for your safety the link is not stored and cannot be shown again. If you lose it, revoke it and make a new one.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "done": "Done",
+      "createdOn": "Created {{date}}",
+      "expiresOn": "expires {{date}}",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "revoke": "Revoke",
+      "revokeAsk": "Stop this link from working?",
+      "revokeYes": "Revoke",
+      "cancel": "Cancel",
+      "none": "No links yet.",
+      "error": {
+        "link_limit": "You have reached your limit of active links. Revoke one first.",
+        "not_published": "Publish this outfit first.",
+        "failed": "This could not be done. Try again."
+      }
+    }
   }
 }

@@ -22,8 +22,8 @@ export interface OutfitImpact {
 export interface DeletionImpact {
   item: { id: string; revision: number; archived: boolean; name: string | null }
   outfits: OutfitImpact[]
-  /** Sharing links arrive with sharing; always empty until then. */
-  links: never[]
+  /** Live share links that stop working, per outfit whose publication goes. */
+  links: { outfit: string; title: string | null; count: number }[]
 }
 export interface PurgeResult {
   removedOutfits: string[]

@@ -101,7 +101,11 @@ export function PurgeDialog({
                 </section>
               )
             })}
-            <p className="text-muted">{t('clothes.purge.links')}</p>
+            <p className="text-muted" data-testid="purge-links">
+              {impact.data.links.length
+                ? t('clothes.purge.links', { count: impact.data.links.reduce((n, l) => n + l.count, 0) })
+                : t('clothes.purge.linksNone')}
+            </p>
             {failure === 'changed' ? (
               <p role="alert" data-testid="purge-changed">
                 {t('clothes.purge.changed')}
