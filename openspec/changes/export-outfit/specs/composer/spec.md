@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Frame and background
-The editor SHALL offer the 4:5, 1:1 and 5:4 ratios and a white, transparent or custom `#RRGGBB` background independent of the theme; changing the ratio SHALL keep layer centers, SHALL NOT stretch a garment and SHALL NOT let a layer outgrow the frame.
+The editor SHALL offer the 4:5, 1:1 and 5:4 ratios and a white, transparent or custom `#RRGGBB` background independent of the theme; changing the ratio SHALL keep layer centers, SHALL NOT stretch a garment and SHALL NOT make a layer larger than the frame.
 
 #### Scenario: The ratio changes from portrait to landscape
 - **WHEN** the ratio changes from 4:5 to 5:4
-- **THEN** every layer keeps its center and proportions and stays within the frame
+- **THEN** every layer keeps its center and proportions and is never larger than the frame
 
 #### Scenario: A malformed background is supplied
 - **WHEN** a background that is not `#RRGGBB` or transparent is supplied

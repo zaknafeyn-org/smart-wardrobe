@@ -86,17 +86,26 @@ test.describe('touch', () => {
   })
 })
 
-test('layers keep their normalized geometry when the viewport changes size', async ({ page }) => {
+test('layers keep center, rotation and stacking when the viewport changes size', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await withGarments(page, 'ed-parity')
   await openEditor(page)
   await pickAll(page, NAMES)
+  await layer(page, 'Red tee').click()
+  await page.getByRole('button', { name: 'Rotate right 15°' }).click()
+  await page.getByRole('button', { name: 'Bring to front' }).click()
+  const order = () =>
+    page
+      .getByTestId('layers')
+      .getByRole('button')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
   const read = () =>
-    page.evaluate(async () => {
+    page.evaluate(() => {
       const ed = (
         window as never as {
           __editor: {
             nodeCenter(id: string): { x: number; y: number } | null
+            nodeRotation(id: string): number | null
             view(): { x: number; y: number; scale: number }
           }
         }
@@ -106,19 +115,24 @@ test('layers keep their normalized geometry when the viewport changes size', asy
       for (const el of Array.from(document.querySelectorAll('[data-layer-id]'))) {
         const id = el.getAttribute('data-layer-id')!
         const c = ed.nodeCenter(id)
-        if (c) out[id] = [(c.x - v.x) / (800 * v.scale), (c.y - v.y) / (1000 * v.scale)]
+        if (c) out[id] = [(c.x - v.x) / (800 * v.scale), (c.y - v.y) / (1000 * v.scale), ed.nodeRotation(id)!]
       }
       return { out, frame: document.querySelector('[data-testid=canvas]')!.getAttribute('data-frame') }
     })
   const before = await read()
+  const orderBefore = await order()
   expect(Object.keys(before.out)).toHaveLength(3)
+  expect(orderBefore[0]).toBe('Select Red tee')
+  expect(Object.values(before.out).some((c) => c[2] === 15)).toBe(true)
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect.poll(async () => (await read()).frame).not.toBe(before.frame)
   const after = await read()
   for (const id of Object.keys(before.out)) {
-    expect(after.out[id]![0]).toBeCloseTo(before.out[id]![0]!, 2)
-    expect(after.out[id]![1]).toBeCloseTo(before.out[id]![1]!, 2)
+    expect(after.out[id]![0]).toBeCloseTo(before.out[id]![0]!, 3)
+    expect(after.out[id]![1]).toBeCloseTo(before.out[id]![1]!, 3)
+    expect(after.out[id]![2]).toBe(before.out[id]![2])
   }
+  expect(await order()).toEqual(orderBefore)
   const [, , w, h] = after.frame!.split(',').map(Number)
   expect(w! / h!).toBeCloseTo(0.8, 2) // still a 4:5 frame
 })
