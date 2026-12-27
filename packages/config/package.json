@@ -1,0 +1,19 @@
+{
+  "name": "@smart-wardrobe/config",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "files": [
+    "tsconfig.base.json",
+    "boundaries.mjs"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run",
+    "typecheck": "echo 'config: no TS sources'"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "vitest": "^5.1.2"
+  }
+}

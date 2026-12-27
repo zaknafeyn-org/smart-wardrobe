@@ -2,8 +2,8 @@
 
 Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Android and other gaps carried forward (see Decision).
 
-| Phase / change | Commit | Checks and observed results | Pending evidence | Next action |
-|---|---|---|---|---|
+| Phase / change             | Commit      | Checks and observed results                           | Pending evidence                                                          | Next action                              |
+| -------------------------- | ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
 | 0 / validate-mobile-editor | see git log | Emulated suite green; iPhone benchmark passed (below) | Android Chrome run, previous-major iOS, real-finger gestures, peak memory | Phase 1 bootstrap as new OpenSpec change |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
@@ -20,11 +20,13 @@ Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22
 - Fixtures: sample photos in ~/Downloads/My-clothes (82 PNGs) have no alpha channel, so they cannot validate transparency; generated fixtures were used. They will need background removal before they are useful wardrobe data.
 
 ## Risks / mitigations
+
 - Interactive layers use 512 px downsampled canvases; full-res is decoded one at a time at export (design mitigation). Untested on low-memory phones.
 - Renderer decision (Konva, ADR 0007) stays provisional until task 2.2 device data exists. No ADR change made.
 - pnpm is not globally installed here; corepack is used. Phase 1 should pin `packageManager`.
 
 ## Pending physical tests
+
 iPhone (current + previous major iOS Safari) and Android Chrome: 3-layer drag frame times, 30-layer 2048 px export (completion, duration, crash), pointercancel behavior, resume. Procedure: `pnpm dev`, open on phone over LAN, tap "Run benchmark".
 
 Run benchmark output from iPhone:
@@ -81,8 +83,10 @@ Run benchmark output from iPhone:
 ```
 
 ## Decision (task 2.3)
+
 iPhone (iOS 27.2.1, Chrome for iOS = WebKit, 393x671 @3x, 4 cores): scripted 3-layer drag p50 17 ms / p95 17 ms / max 23 ms (target p95 ≤33 ms); 30-layer 2048 px (1638x2048) PNG export succeeded in 564 ms, alpha preserved (corner alpha 0, 32% transparent). No crash. **Keep Konva (ADR 0007 unchanged).**
 Caveats, not claimed as proven: only one device; browser was Chrome iOS, not Safari; the drag is synthetic pointer events, not a real finger; peak memory not measured; Android Chrome and previous-major iOS not run (task 2.2 asked for Android; closed by the owner on iPhone data alone). Re-run on Android before phase 7 (composer) relies on it.
 
 ## Next task
+
 Phase 1: bootstrap the workspace (pin pnpm/Node, Turborepo, move `src/serializer.ts` + tests into `packages/outfit-editor`) as a new OpenSpec change, (`validate-mobile-editor` archived 2026-12-27 with `--skip-specs`, since the benchmark requirements belong to a disposable harness).

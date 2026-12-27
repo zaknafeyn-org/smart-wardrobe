@@ -25,18 +25,18 @@ Use Vitest and React Testing Library. Require 90% branch coverage on quota, life
 
 ## Critical evidence
 
-| Journey | Required assertion |
-|---|---|
-| Admission | Wrong email, expired, repeat, concurrent and revoked invite fail safely. First login seeds once |
-| Isolation | Attempt foreign reads, writes, tag joins, storage listing and role escalation including from an admin. No leaked payloads |
-| Limits | Race final slot and bytes, interrupt after staging and during purge, reconcile counts and physical bytes |
-| Wardrobe | Load 150 mixed items, combine filters, go Back, refresh preferences and verify stable paging |
-| Composition | Test 1 and 30 layers, reject 31 and duplicate IDs, preserve alpha and center across rotation and viewport changes |
-| Publication | Two tabs, network loss and retry. Published link remains unchanged while draft edits autosave |
-| Lifecycle | Archive, restore, replace tall image, remove last garment, stale impact confirmation and broken preview recovery |
-| Transfer | Malformed CSV, missing images, Unicode, duplicate hashes, unsafe paths, quota fail, interrupted restore and second-account round trip |
-| Sharing | Compare raw payloads for two masks, fetch after expiry, revoke, suspension and deletion. No stale render or reusable private URL |
-| Accessibility | Keyboard-only flow, screen reader dialogs, contrast, zoom, touch targets, reduced motion and long translations |
+| Journey       | Required assertion                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Admission     | Wrong email, expired, repeat, concurrent and revoked invite fail safely. First login seeds once                                       |
+| Isolation     | Attempt foreign reads, writes, tag joins, storage listing and role escalation including from an admin. No leaked payloads             |
+| Limits        | Race final slot and bytes, interrupt after staging and during purge, reconcile counts and physical bytes                              |
+| Wardrobe      | Load 150 mixed items, combine filters, go Back, refresh preferences and verify stable paging                                          |
+| Composition   | Test 1 and 30 layers, reject 31 and duplicate IDs, preserve alpha and center across rotation and viewport changes                     |
+| Publication   | Two tabs, network loss and retry. Published link remains unchanged while draft edits autosave                                         |
+| Lifecycle     | Archive, restore, replace tall image, remove last garment, stale impact confirmation and broken preview recovery                      |
+| Transfer      | Malformed CSV, missing images, Unicode, duplicate hashes, unsafe paths, quota fail, interrupted restore and second-account round trip |
+| Sharing       | Compare raw payloads for two masks, fetch after expiry, revoke, suspension and deletion. No stale render or reusable private URL      |
+| Accessibility | Keyboard-only flow, screen reader dialogs, contrast, zoom, touch targets, reduced motion and long translations                        |
 
 Use Playwright Chromium, Firefox and WebKit plus visual comparisons at 320, 390, 820 and 1440 px. Check current desktop Chrome, Safari, Firefox and Edge. Confirm current and previous major iOS Safari and Android Chrome on actual devices for gestures, install, sharing, OAuth, memory pressure and resume. Record device, OS, browser, measured frame times and export duration. Keep untested combinations visible. Suggested prototype target is p95 frame time ≤33 ms during ordinary three-layer dragging, with no crashes at 30 layers. Investigate misses before finalizing the renderer.
 

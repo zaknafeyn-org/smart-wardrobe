@@ -2,7 +2,6 @@
 
 The personal wardrobe is private by default. Family members have separate accounts. Public access exists only through a deliberately generated outfit link. The following capabilities define the MVP.
 
-
 ## Control private registration and session access
 
 - The service must require verified Google identity and either an allowlisted email or a matching single-use invitation valid for seven days.
@@ -66,28 +65,28 @@ The personal wardrobe is private by default. Family members have separate accoun
 
 ## Field contract
 
-| Record | Required | Optional or system-managed |
-|---|---|---|
-| Garment | Image, category | Name, matching child, spring/summer/autumn/winter multi-select, shared tags, free-text size, location, suggested brand, multiple colors, notes, favorite, created/updated/archived times |
-| Outfit | One to thirty distinct garments, name on publication | Description, seasons, suggested mood and occasion, shared tags, favorite, background, ratio, transforms, timestamps |
-| Profile | Google identity and immutable login email | First name, surname, display preferences, locale and theme |
+| Record  | Required                                             | Optional or system-managed                                                                                                                                                               |
+| ------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Garment | Image, category                                      | Name, matching child, spring/summer/autumn/winter multi-select, shared tags, free-text size, location, suggested brand, multiple colors, notes, favorite, created/updated/archived times |
+| Outfit  | One to thirty distinct garments, name on publication | Description, seasons, suggested mood and occasion, shared tags, favorite, background, ratio, transforms, timestamps                                                                      |
+| Profile | Google identity and immutable login email            | First name, surname, display preferences, locale and theme                                                                                                                               |
 
 Offer case-insensitive autocomplete for tags across clothes and outfits. Trim values and preserve display spelling. Offer translated common colors and owner-defined labels with optional #RRGGBB. A season left empty means unspecified. Show a localized unnamed-item fallback. Do not require brand, size or other optional fields during quick upload.
 
 ## Seed once per account
 
-| Parent | Children |
-|---|---|
-| Tops | T-shirts, Shirts, Blouses, Sweaters, Hoodies |
-| Bottoms | Jeans, Trousers, Shorts, Skirts, Leggings |
-| Dresses & Jumpsuits | Dresses, Jumpsuits, Overalls |
-| Outerwear | Jackets, Coats, Raincoats, Vests |
-| Shoes | Sneakers, Boots, Sandals, Heels, Loafers |
-| Bags | Handbags, Backpacks, Clutches |
-| Accessories | Hats, Scarves, Belts, Gloves, Sunglasses |
-| Swimwear | Swimsuits, Bikinis, Swim shorts |
-| Underwear | Bras, Briefs, Socks, Tights |
-| Jewelry | Earrings, Rings, Necklaces, Bracelets |
+| Parent              | Children                                     |
+| ------------------- | -------------------------------------------- |
+| Tops                | T-shirts, Shirts, Blouses, Sweaters, Hoodies |
+| Bottoms             | Jeans, Trousers, Shorts, Skirts, Leggings    |
+| Dresses & Jumpsuits | Dresses, Jumpsuits, Overalls                 |
+| Outerwear           | Jackets, Coats, Raincoats, Vests             |
+| Shoes               | Sneakers, Boots, Sandals, Heels, Loafers     |
+| Bags                | Handbags, Backpacks, Clutches                |
+| Accessories         | Hats, Scarves, Belts, Gloves, Sunglasses     |
+| Swimwear            | Swimsuits, Bikinis, Swim shorts              |
+| Underwear           | Bras, Briefs, Socks, Tights                  |
+| Jewelry             | Earrings, Rings, Necklaces, Bracelets        |
 
 Allow drag reorder within sibling groups and equivalent move buttons. Never reseed removed defaults at sign-in. A parent without children directly lists all its items. Require reassignment when deleting populated children, allowing parent-only placement.
 

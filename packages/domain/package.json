@@ -1,0 +1,17 @@
+{
+  "name": "@smart-wardrobe/domain",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@smart-wardrobe/config": "workspace:*"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@smart-wardrobe/outfit-editor",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@smart-wardrobe/domain": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@smart-wardrobe/config": "workspace:*"
+  }
+}

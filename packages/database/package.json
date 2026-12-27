@@ -1,0 +1,21 @@
+{
+  "name": "@smart-wardrobe/database",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude '**/*.integration.test.ts'",
+    "test:coverage": "vitest run --coverage --exclude '**/*.integration.test.ts'",
+    "test:integration": "node ../../scripts/local-env.mjs vitest run integration"
+  },
+  "devDependencies": {
+    "@smart-wardrobe/config": "workspace:*"
+  }
+}

@@ -2,14 +2,14 @@
 
 ## Access matrix
 
-| Principal | Allowed | Denied |
-|---|---|---|
-| Anonymous | Redeem public token through limited endpoint, initiate OAuth | Direct database reads, object listing and source images |
-| Authenticated without membership | Complete verified admission | All wardrobe, storage and administration operations |
-| Active owner | Own permitted records and assets | Foreign references, quota counters, role changes |
-| App administrator | Own wardrobe plus account identifiers, aggregate counts, quotas, invites, suspension and roles | Other users' private items, previews, tags and outfits |
-| Suspended or deleting | Sign-out and support path | All private operations and sharing |
-| Privileged worker | Narrow validated operations | Arbitrary caller-selected SQL, paths or identities |
+| Principal                        | Allowed                                                                                        | Denied                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Anonymous                        | Redeem public token through limited endpoint, initiate OAuth                                   | Direct database reads, object listing and source images |
+| Authenticated without membership | Complete verified admission                                                                    | All wardrobe, storage and administration operations     |
+| Active owner                     | Own permitted records and assets                                                               | Foreign references, quota counters, role changes        |
+| App administrator                | Own wardrobe plus account identifiers, aggregate counts, quotas, invites, suspension and roles | Other users' private items, previews, tags and outfits  |
+| Suspended or deleting            | Sign-out and support path                                                                      | All private operations and sharing                      |
+| Privileged worker                | Narrow validated operations                                                                    | Arbitrary caller-selected SQL, paths or identities      |
 
 Enable RLS and explicit grants for every exposed table and private storage bucket. Apply USING and WITH CHECK to reads and writes. Derive actor from verified auth. Check active membership on every operation. Use invoker functions by default. Restrict definer functions to specific callers, fix search_path and qualify relations. Do not trust editable user metadata or expose privileged secrets. Test direct REST, RPC and object access bypassing the UI. Infrastructure operators with service credentials are a separate trust boundary.
 
@@ -32,14 +32,14 @@ Default image, name and description. Let each link enable or hide name, descript
 
 ## Initial limits
 
-| Resource | Limit |
-|---|---|
-| Garments, image plus thumbnail storage | 200 and 50 MiB per owner |
-| Outfits, active links | 200 and 20 per owner |
-| Source, optimized main | 20 MiB and 500 KiB |
-| Longest sides in px | Main 1536, thumbnail 384, preview 768, export 2048 |
-| Concurrent uploads, import batch | 3 and 100 |
-| Global ceiling | Proposed 850,000,000 bytes for a dedicated 1 GB allowance. Subtract other usage first |
+| Resource                               | Limit                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| Garments, image plus thumbnail storage | 200 and 50 MiB per owner                                                              |
+| Outfits, active links                  | 200 and 20 per owner                                                                  |
+| Source, optimized main                 | 20 MiB and 500 KiB                                                                    |
+| Longest sides in px                    | Main 1536, thumbnail 384, preview 768, export 2048                                    |
+| Concurrent uploads, import batch       | 3 and 100                                                                             |
+| Global ceiling                         | Proposed 850,000,000 bytes for a dedicated 1 GB allowance. Subtract other usage first |
 
 Count previews separately against the global ceiling. Warn at 80% and 90% of configured capacity. Reject writes that would exceed it. At 150 items × 200 KiB plus 25 KiB thumbnails and 100 previews × 80 KiB, one example account uses 42,752,000 bytes. Nineteen such accounts fit under the proposed ceiling before staging overhead. This is an illustration, not guaranteed availability. Measure actual files, egress, function calls and DB use. Report dashboard-only metrics with a timestamp if no safe API exists. Limit anonymous traffic and pause new admissions when necessary. Never enable billing automatically.
 

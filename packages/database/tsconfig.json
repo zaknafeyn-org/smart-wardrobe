@@ -1,0 +1,1 @@
+{ "extends": "@smart-wardrobe/config/tsconfig.base.json", "include": ["src"] }

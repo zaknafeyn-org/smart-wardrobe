@@ -1,0 +1,5 @@
+{
+  "extends": "@smart-wardrobe/config/tsconfig.base.json",
+  "compilerOptions": { "types": ["vite/client", "@testing-library/jest-dom"] },
+  "include": ["src", "e2e", "*.ts"]
+}
