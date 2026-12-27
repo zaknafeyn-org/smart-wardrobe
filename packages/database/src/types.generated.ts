@@ -421,6 +421,26 @@ isOneToOne: true
       referencedColumns: ["user_id"]
     }
                   ]
+                },"purge_ops": {
+                  Row: {
+                    "created_at": string,"item_id": string,"op_key": string,"owner": string,"result": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"item_id": string,"op_key": string,"owner": string,"result": NonNullable<Json>
+                  }
+                  Update: {
+                    "created_at"?: string,"item_id"?: string,"op_key"?: string,"owner"?: string,"result"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purge_ops_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"quota_defaults": {
                   Row: {
                     "max_bytes": number,"max_items": number,"max_links": number,"max_outfits": number,"revision": number,"singleton": boolean
@@ -623,6 +643,9 @@ isOneToOne: true
 "delete_subcategory":
 { Args: { "dest_category"?: string,"dest_subcategory"?: string,"subcategory": string }; Returns: number
                            },
+"deletion_impact":
+{ Args: { "p_item": string }; Returns: Json
+                           },
 "discard_draft":
 { Args: { "p_expected": number,"p_outfit": string }; Returns: number
                            },
@@ -661,6 +684,9 @@ isOneToOne: true
                            },
 "publish_outfit":
 { Args: { "p_expected": number,"p_outfit": string,"p_preview_op": string }; Returns: number
+                           },
+"purge_item":
+{ Args: { "p_item": string,"p_observed": Json,"p_op": string }; Returns: Json
                            },
 "release_asset":
 { Args: { "p_asset": string }; Returns: undefined

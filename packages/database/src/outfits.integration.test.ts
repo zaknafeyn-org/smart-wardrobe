@@ -3,6 +3,8 @@ import { addLayer, emptyComposition, serialize, type Composition } from '@smart-
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   EMPTY_META,
+  deletionImpact,
+  purgeItem,
   deleteOutfit,
   duplicateOutfit,
   discardDraft,
@@ -314,5 +316,63 @@ describe('outfit discovery through the real API', () => {
     await expect(duplicateOutfit(m.client, src, randomUUID(), randomUUID())).rejects.toMatchObject({
       code: 'no_active_garments',
     })
+  })
+})
+
+describe('permanent removal through the real API', () => {
+  const publish = (owner: string, outfit: string) =>
+    pool.query(
+      "update public.outfit_versions set kind = 'published', published_at = now() where owner = $1 and outfit = $2 and kind = 'draft'",
+      [owner, outfit],
+    )
+  const save = (c: Parameters<typeof saveDraft>[0], id: string, ids: string[], title: string, expected = 0) =>
+    saveDraft(c, { id, op: randomUUID(), expected, composition: look(ids), meta: { ...EMPTY_META, title } })
+
+  it('archive a dress used twice, then purge it: exactly the emptied outfit goes and the other keeps its layers', async () => {
+    const m = await member('of-purge', { items: 50 })
+    const [dress, shirt, shoes] = await garments(m.id, m.category, 3)
+    const only = randomUUID()
+    const both = randomUUID()
+    await save(m.client, only, [dress!], 'Only the dress')
+    await save(m.client, both, [shirt!, dress!, shoes!], 'Dress, shirt and shoes')
+    await publish(m.id, only)
+    await publish(m.id, both)
+    await pool.query('update public.clothing_items set archived_at = now() where id = $1', [dress])
+
+    const impact = await deletionImpact(m.client, dress!)
+    expect(impact.item.archived).toBe(true)
+    expect(Object.fromEntries(impact.outfits.map((o) => [o.id, o.outcome]))).toEqual({
+      [only]: 'delete_outfit',
+      [both]: 'remove_layers',
+    })
+    const res = await purgeItem(m.client, dress!, impact, randomUUID())
+    expect(res.removedOutfits).toEqual([only])
+    expect(res.changedOutfits).toEqual([both])
+    expect(await getOutfit(m.client, only)).toBeNull()
+    const kept = await getOutfit(m.client, both)
+    expect(kept!.published!.composition.items.map((p) => [p.clothingId, p.zIndex])).toEqual([
+      [shirt, 0],
+      [shoes, 1],
+    ])
+    expect(kept!.revision).toBeGreaterThan(1)
+  })
+
+  it('stops when something changed after the preview, and says why', async () => {
+    const m = await member('of-purge2', { items: 50 })
+    const [dress, shirt] = await garments(m.id, m.category, 2)
+    const id = randomUUID()
+    await save(m.client, id, [dress!, shirt!], 'Look')
+    await pool.query('update public.clothing_items set archived_at = now() where id = $1', [dress])
+    const impact = await deletionImpact(m.client, dress!)
+    await save(m.client, id, [dress!], 'Look', 1) // the draft changed meanwhile
+    await expect(purgeItem(m.client, dress!, impact, randomUUID())).rejects.toMatchObject({
+      code: 'impact_changed',
+    })
+    expect(await getOutfit(m.client, id)).not.toBeNull()
+    await expect(purgeItem(m.client, shirt!, impact, randomUUID())).rejects.toMatchObject({
+      code: 'not_archived',
+    })
+    const fresh = await deletionImpact(m.client, dress!)
+    expect((await purgeItem(m.client, dress!, fresh, randomUUID())).removedOutfits).toEqual([id])
   })
 })

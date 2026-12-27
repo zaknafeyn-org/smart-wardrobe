@@ -177,6 +177,28 @@
       "replaced": "Image remplacée. L’article et tout ce qui y est lié restent identiques.",
       "replacePreview": "Aperçu de la nouvelle image",
       "currentImage": "Image actuelle"
+    },
+    "purge": {
+      "open": "Supprimer définitivement",
+      "title": "Supprimer définitivement {{name}}",
+      "loading": "Vérification de ce qui l’utilise…",
+      "loadFailed": "Impossible de vérifier ce qui utilise ce vêtement. Réessayez.",
+      "intro": "Le vêtement et son image seront supprimés pour de bon. Les tenues qui l’utilisent changent ainsi :",
+      "noOutfits": "Aucune tenue ne l’utilise.",
+      "deleted": "Tenues qui seront supprimées (il n’y reste rien d’autre)",
+      "publication": "Tenues publiées qui perdront leur publication (le brouillon reste)",
+      "draft": "Brouillons qui seront abandonnés (la tenue publiée reste)",
+      "layers": "Tenues qui perdront cette couche",
+      "draftKept_one": "le brouillon garde {{count}} couche",
+      "draftKept_other": "le brouillon garde {{count}} couches",
+      "remaining_one": "{{count}} couche reste",
+      "remaining_other": "{{count}} couches restent",
+      "links": "Aucun lien de partage n’est touché : le partage n’est pas encore disponible.",
+      "changed": "Quelque chose a changé pendant que ceci était ouvert. La liste ci-dessus est à jour : vérifiez-la et confirmez à nouveau.",
+      "failed": "La suppression a échoué. Rien n’a été supprimé. Réessayez.",
+      "confirm": "Je comprends que c’est irréversible",
+      "cancel": "Annuler",
+      "action": "Supprimer définitivement"
     }
   },
   "outfits": {

@@ -1,9 +1,11 @@
 import { Button, Dialog } from '@smart-wardrobe/ui'
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { displayName, type Category } from '../categories'
 import type { DictionaryEntry } from '../dictionaries'
 import { LinkedOutfits } from '../outfits/LinkedOutfits'
+import { PurgeDialog } from './PurgeDialog'
 import { useImageUrl, type Item } from './use-items'
 
 /** Read-only detail. Editing is a separate screen so a half-typed edit can never be lost to a Back gesture. */
@@ -37,6 +39,7 @@ export function ItemDialog({
   onArchive: (item: Item) => void
 }) {
   const { t } = useTranslation()
+  const [purging, setPurging] = useState(false)
   const url = useImageUrl(item?.mainKey)
   const cat = item ? categories.find((c) => c.id === item.categoryId) : undefined
   const child = cat?.children.find((c) => c.id === item?.subcategoryId)
@@ -112,7 +115,25 @@ export function ItemDialog({
             <Button disabled={busy} onClick={() => onArchive(item)}>
               {item.archivedAt ? t('clothes.restore') : t('clothes.archive')}
             </Button>
+            {item.archivedAt ? (
+              <Button disabled={busy} onClick={() => setPurging(true)}>
+                {t('clothes.purge.open')}
+              </Button>
+            ) : null}
           </div>
+          {item.archivedAt ? (
+            <PurgeDialog
+              userId={userId}
+              itemId={item.id}
+              name={name}
+              open={purging}
+              onClose={() => setPurging(false)}
+              onDone={() => {
+                setPurging(false)
+                onClose()
+              }}
+            />
+          ) : null}
         </div>
       )}
     </Dialog>
