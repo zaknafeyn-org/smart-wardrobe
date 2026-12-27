@@ -15,6 +15,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 6c / review-multiple-uploads | 78f7ff3..7a6ffc1 | See "Phase 6c evidence"                               | Physical iPhone batch run; hosted rate limit; crop UI (deferred)                                          |
 | 7a / compose-outfit          | ac4d4db..6eade91 | See "Phase 7a evidence"                               | Real-finger gestures on a phone (Phase 0 carry-over); editor performance with 30 real garments on a phone |
 | 7b / export-outfit           | 2c722e1..1e683dd | See "Phase 7b evidence"                               | Native share sheet on a phone; large exports on a phone                                                   |
+| 8a / save-outfit-drafts      | pending          | See "Phase 8a evidence"                               | Drafts on a phone and a second real device; flaky-network behaviour on a phone                            |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -315,6 +316,25 @@ What now works, on the local stack: the editor offers the frame ratios 4:5, 1:1 
 - Export of 30 real garments at 2048 px on a phone was only benchmarked for the Phase 0 prototype (564 ms on the iPhone), not for this screen.
 - The export is verified through decoded pixels of the browser's own encoder; JPEG quality is fixed at 0.92 and file sizes were not budgeted.
 - A very light custom background gives no visible frame in the editor beyond the thin outline.
+
+## Phase 8a evidence (save-outfit-drafts)
+
+What now works, on the local stack: outfits, versions, placement rows and tags are stored relationally (ADR 0007, 0008) with composite owner keys and select-only row level security. `save_draft` takes the revision the client last saw and a per-save operation key: a replay returns the first answer, a stale revision is `stale`, an unknown outfit with a non-zero revision is `not_found` (a draft deleted elsewhere is never recreated). Rules are enforced in the transaction: 1 to 30 layers, one per garment, contiguous stacking, centers in frame, positive sizes, ratio and background formats, own garments and tags only, newly placed garments active (an archived garment is kept only if the outfit already had it). Editing a published outfit writes only a draft. The editor autosaves after a 0.8 s pause, one request at a time, keeps unsent edits dirty, retries the same operation, and on conflict or deletion offers "reload the saved version" or "save mine as a copy". The Outfits screen has Published and Drafts views with keyset paging; `/outfits/$id/edit` reopens work.
+
+| Check       | Result                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| pgTAP       | 62 assertions in `outfits.test.sql` (replay, stale, deleted draft, every rule, archived retention, published byte-identical after a draft save, paging with timestamp ties, ownership, grants, limit, discard, delete); whole suite PASS.                                                                                                                                                        |
+| Integration | 6 tests through the real API: composition serialized byte-for-byte equal after save and load (awkward doubles), replay vs stale, two simultaneous writers (exactly one wins), late save into a deleted draft refused, paging walk equals one full query with ties, other members see nothing. Suite 65 of 65.                                                                                    |
+| Unit        | `DraftSync` 11 tests (burst is one save, never two in flight, slow answers never mark newer edits stored, same operation on retry, new operation after an edit, conflict, deleted, permanent refusal then retry on a new edit, empty never sent, flush does not spin, dispose); `History.reset`. Web 69, outfit-editor 27.                                                                       |
+| E2E         | 4 drafts tests on Chromium and WebKit: autosave then reopen from Drafts with the same layers and name and no extra revision; empty composition never stored; second tab saves an obsolete revision (told, nothing overwritten, nothing retried in the background; reload; save as copy leaves the original untouched); draft deleted in another tab is not recreated and can be saved as a copy. |
+| Mutations   | Dropping operation replay, dropping the archived check and removing the not-found refusal each fail pgTAP; a fresh operation key on every retry, retrying after a conflict and marking newer edits as stored each fail unit tests. One guard (a second in-flight check inside `run`) is redundant with the checks in `schedule` and `flush` and was left as defence.                             |
+
+## Risks / not verified (phase 8a)
+
+- Only the local stack: no second physical device, no real flaky network. "Retrying" is exercised with a stub.
+- A save in flight when the tab closes may be lost: the browser warns on leave and the page-hide flush is best-effort, not proven on iOS Safari.
+- Draft previews are not generated yet; draft cards show title and layer count. Publication, preview upload and the "published view unchanged until republished" acceptance on two devices belong to 8b.
+- The outfit limit counts rows including drafts; `usage.outfit_count` (published) is not maintained until 8b.
 
 ## Next task
 

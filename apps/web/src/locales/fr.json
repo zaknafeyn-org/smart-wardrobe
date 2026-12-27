@@ -242,9 +242,50 @@
       "exportFailed": "L’image n’a pas pu être créée. Essayez avec moins de vêtements.",
       "exportNeedsLayers": "Ajoutez d’abord au moins un vêtement.",
       "exportWaiting": "En attente du chargement des images.",
-      "arrange": "Déplacer et empiler"
+      "arrange": "Déplacer et empiler",
+      "archivedGarment": "archivé"
     },
-    "new": "Nouvelle tenue"
+    "new": "Nouvelle tenue",
+    "name": "Nom",
+    "loading": "Chargement de la tenue…",
+    "loadFailed": "Impossible de charger les tenues. Réessayez.",
+    "notFound": "Cette tenue n’existe plus.",
+    "view": "Afficher",
+    "views": {
+      "published": "Publiées",
+      "drafts": "Brouillons"
+    },
+    "emptyDrafts": {
+      "title": "Aucun brouillon",
+      "body": "Les tenues commencées mais non publiées apparaîtront ici."
+    },
+    "untitled": "Tenue sans nom",
+    "layersShort_one": "{{count}} calque",
+    "layersShort_other": "{{count}} calques",
+    "hasDraft": "modifications non publiées",
+    "draft": "Brouillon",
+    "loadMore": "Charger plus",
+    "save": {
+      "saving": "Enregistrement…",
+      "dirty": "Modifications pas encore enregistrées…",
+      "retrying": "Échec de l’enregistrement. Nouvel essai…",
+      "empty": "Ajoutez un vêtement pour commencer l’enregistrement.",
+      "saved": "Enregistré.",
+      "savedDraft": "Brouillon enregistré. La tenue publiée n’a pas changé.",
+      "none": "Pas encore enregistré.",
+      "discardDraft": "Abandonner le brouillon",
+      "discardOutfit": "Supprimer la tenue",
+      "conflict": "Cette tenue a été modifiée ailleurs (autre onglet ou appareil). Vos modifications ici ne sont pas enregistrées.",
+      "deleted": "Cette tenue a été supprimée ailleurs. Vos modifications ici ne sont pas enregistrées.",
+      "reload": "Recharger la version enregistrée",
+      "copy": "Enregistrer la mienne comme copie",
+      "rejected": {
+        "archived_garment": "Un vêtement de cette tenue a été archivé. Retirez-le pour continuer à enregistrer.",
+        "invalid_reference": "Un vêtement ou une étiquette de cette tenue n’existe plus.",
+        "outfit_limit": "Vous avez atteint la limite de tenues enregistrées.",
+        "other": "Le serveur a refusé cette tenue. Vos modifications ne sont pas enregistrées."
+      }
+    }
   },
   "collections": {
     "title": "Collections",

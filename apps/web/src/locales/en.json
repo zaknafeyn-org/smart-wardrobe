@@ -239,9 +239,50 @@
       "exportFailed": "The image could not be created. Try fewer garments.",
       "exportNeedsLayers": "Add at least one garment first.",
       "exportWaiting": "Waiting for garment images to load.",
-      "arrange": "Move and stack"
+      "arrange": "Move and stack",
+      "archivedGarment": "archived"
     },
-    "new": "New outfit"
+    "new": "New outfit",
+    "name": "Name",
+    "loading": "Loading outfit…",
+    "loadFailed": "The outfits could not be loaded. Try again.",
+    "notFound": "This outfit no longer exists.",
+    "view": "Show",
+    "views": {
+      "published": "Published",
+      "drafts": "Drafts"
+    },
+    "emptyDrafts": {
+      "title": "No drafts",
+      "body": "Outfits you start but have not published appear here."
+    },
+    "untitled": "Untitled outfit",
+    "layersShort_one": "{{count}} layer",
+    "layersShort_other": "{{count}} layers",
+    "hasDraft": "unpublished changes",
+    "draft": "Draft",
+    "loadMore": "Load more",
+    "save": {
+      "saving": "Saving…",
+      "dirty": "Changes not saved yet…",
+      "retrying": "Could not save. Retrying…",
+      "empty": "Add a garment to start saving.",
+      "saved": "Saved.",
+      "savedDraft": "Draft saved. The published outfit is unchanged.",
+      "none": "Not saved yet.",
+      "discardDraft": "Discard draft",
+      "discardOutfit": "Delete outfit",
+      "conflict": "This outfit was changed somewhere else (another tab or device). Your changes here are not saved.",
+      "deleted": "This outfit was deleted somewhere else. Your changes here are not saved.",
+      "reload": "Reload the saved version",
+      "copy": "Save mine as a copy",
+      "rejected": {
+        "archived_garment": "A garment in this outfit was archived. Remove it to keep saving.",
+        "invalid_reference": "A garment or tag in this outfit no longer exists.",
+        "outfit_limit": "You have reached the limit of saved outfits.",
+        "other": "The server refused this outfit. Your changes are not saved."
+      }
+    }
   },
   "collections": {
     "title": "Collections",

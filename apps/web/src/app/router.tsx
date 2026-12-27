@@ -54,8 +54,11 @@ const itemEdit = createRoute({
   },
 })
 // The editor (Konva) is the heaviest screen, so it loads only when opened.
-const EditorScreen = lazy(() =>
-  import('../features/outfits/EditorScreen').then((m) => ({ default: m.EditorScreen })),
+const NewOutfit = lazy(() =>
+  import('../features/outfits/EditorRoutes').then((m) => ({ default: m.NewOutfit })),
+)
+const EditOutfit = lazy(() =>
+  import('../features/outfits/EditorRoutes').then((m) => ({ default: m.EditOutfit })),
 )
 const outfitNew = createRoute({
   getParentRoute: () => root,
@@ -65,14 +68,35 @@ const outfitNew = createRoute({
       <AuthGate>
         {(auth) => (
           <Suspense fallback={null}>
-            <EditorScreen auth={auth} />
+            <NewOutfit auth={auth} />
           </Suspense>
         )}
       </AuthGate>
     )
   },
 })
-const outfits = createRoute({ getParentRoute: () => root, path: '/outfits', component: OutfitsScreen })
+const outfitEdit = createRoute({
+  getParentRoute: () => root,
+  path: '/outfits/$id/edit',
+  component: function OutfitEditRoute() {
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <EditOutfit auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
+  },
+})
+const outfits = createRoute({
+  getParentRoute: () => root,
+  path: '/outfits',
+  component: function OutfitsRoute() {
+    return <AuthGate>{(auth) => <OutfitsScreen auth={auth} />}</AuthGate>
+  },
+})
 const collections = createRoute({
   getParentRoute: () => root,
   path: '/collections',
@@ -122,6 +146,7 @@ export const router = createRouter({
     itemEdit,
     outfits,
     outfitNew,
+    outfitEdit,
     collections,
     profile,
     upload,

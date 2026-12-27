@@ -283,6 +283,118 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"outfit_items": {
+                  Row: {
+                    "center_x": number,"center_y": number,"clothing_id": string,"flip_x": boolean,"height": number,"owner": string,"rotation": number,"version": string,"width": number,"z": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "center_x": number,"center_y": number,"clothing_id": string,"flip_x": boolean,"height": number,"owner": string,"rotation": number,"version": string,"width": number,"z": number
+                  }
+                  Update: {
+                    "center_x"?: number,"center_y"?: number,"clothing_id"?: string,"flip_x"?: boolean,"height"?: number,"owner"?: string,"rotation"?: number,"version"?: string,"width"?: number,"z"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outfit_items_owner_clothing_id_fkey"
+      columns: ["owner","clothing_id"]
+isOneToOne: false
+      referencedRelation: "clothing_items"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "outfit_items_owner_version_fkey"
+      columns: ["owner","version"]
+isOneToOne: false
+      referencedRelation: "outfit_versions"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"outfit_ops": {
+                  Row: {
+                    "created_at": string,"op_key": string,"outfit": string,"owner": string,"revision": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"op_key": string,"outfit": string,"owner": string,"revision": number
+                  }
+                  Update: {
+                    "created_at"?: string,"op_key"?: string,"outfit"?: string,"owner"?: string,"revision"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outfit_ops_owner_outfit_fkey"
+      columns: ["owner","outfit"]
+isOneToOne: false
+      referencedRelation: "outfits"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"outfit_tags": {
+                  Row: {
+                    "owner": string,"tag_id": string,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "owner": string,"tag_id": string,"version": string
+                  }
+                  Update: {
+                    "owner"?: string,"tag_id"?: string,"version"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outfit_tags_owner_tag_id_fkey"
+      columns: ["owner","tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["owner","id"]
+    },{
+      foreignKeyName: "outfit_tags_owner_version_fkey"
+      columns: ["owner","version"]
+isOneToOne: false
+      referencedRelation: "outfit_versions"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"outfit_versions": {
+                  Row: {
+                    "background": string | null,"created_at": string,"description": string | null,"favorite": boolean,"id": string,"kind": string,"mood": string | null,"occasion": string | null,"outfit": string,"owner": string,"preview_key": string | null,"ratio": string,"schema_version": number,"seasons": (string)[],"title": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "background"?: string | null,"created_at"?: string,"description"?: string | null,"favorite"?: boolean,"id"?: string,"kind": string,"mood"?: string | null,"occasion"?: string | null,"outfit": string,"owner": string,"preview_key"?: string | null,"ratio": string,"schema_version"?: number,"seasons"?: (string)[],"title"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "background"?: string | null,"created_at"?: string,"description"?: string | null,"favorite"?: boolean,"id"?: string,"kind"?: string,"mood"?: string | null,"occasion"?: string | null,"outfit"?: string,"owner"?: string,"preview_key"?: string | null,"ratio"?: string,"schema_version"?: number,"seasons"?: (string)[],"title"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outfit_versions_owner_outfit_fkey"
+      columns: ["owner","outfit"]
+isOneToOne: false
+      referencedRelation: "outfits"
+      referencedColumns: ["owner","id"]
+    }
+                  ]
+                },"outfits": {
+                  Row: {
+                    "created_at": string,"id": string,"owner": string,"revision": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"owner": string,"revision"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"owner"?: string,"revision"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outfits_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email_normalized": string,"first_name": string | null,"last_name": string | null,"updated_at": string,"user_id": string
@@ -494,8 +606,14 @@ isOneToOne: true
 "delete_category":
 { Args: { "category": string,"dest_category"?: string,"dest_subcategory"?: string }; Returns: number
                            },
+"delete_outfit":
+{ Args: { "p_expected": number,"p_outfit": string }; Returns: undefined
+                           },
 "delete_subcategory":
 { Args: { "dest_category"?: string,"dest_subcategory"?: string,"subcategory": string }; Returns: number
+                           },
+"discard_draft":
+{ Args: { "p_expected": number,"p_outfit": string }; Returns: number
                            },
 "finalize_replacement":
 { Args: { "op_key": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_source_hash": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
@@ -503,12 +621,25 @@ isOneToOne: true
 "finalize_upload":
 { Args: { "op_key": string,"p_category": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_name": string,"p_source_hash": string,"p_subcategory": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
                            },
+"garments_for":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "archived": boolean,"id": string,"main_key": string,"name": string,"thumb_key": string
+            }[]
+                           },
+"get_outfit":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
                            },
 "list_items":
 { Args: { "p_archived"?: boolean,"p_category"?: string,"p_color_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_id"?: string,"p_limit"?: number,"p_location_ids"?: (string)[],"p_palette"?: (string)[],"p_search"?: string,"p_seasons"?: (string)[],"p_sizes"?: (string)[],"p_sort"?: string,"p_subcategory"?: string,"p_tag_ids"?: (string)[] }; Returns: {
               "archived_at": string,"brand": string,"category_id": string,"color_ids": (string)[],"created_at": string,"cursor_key": string,"favorite": boolean,"id": string,"location_id": string,"main_key": string,"name": string,"notes": string,"palette_keys": (string)[],"revision": number,"seasons": (string)[],"size": string,"subcategory_id": string,"tag_ids": (string)[],"thumb_key": string,"updated_at": string
+            }[]
+                           },
+"list_outfits":
+{ Args: { "p_cursor_id"?: string,"p_cursor_key"?: string,"p_favorite"?: boolean,"p_limit"?: number,"p_view"?: string }; Returns: {
+              "background": string,"cursor_key": string,"favorite": boolean,"has_draft": boolean,"has_published": boolean,"id": string,"layer_count": number,"preview_key": string,"ratio": string,"revision": number,"title": string,"updated_at": string
             }[]
                            },
 "release_asset":
@@ -581,6 +712,9 @@ isOneToOne: true
       } },
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
+                           },
+"save_draft":
+{ Args: { "p_doc": Json,"p_expected": number,"p_op": string,"p_outfit": string }; Returns: number
                            },
 "suggest_for_category":
 { Args: { "p_category": string,"p_limit"?: number }; Returns: {

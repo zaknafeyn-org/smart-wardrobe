@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@smart-wardrobe/config": "workspace:*",
+    "@smart-wardrobe/domain": "workspace:*",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1"
   }

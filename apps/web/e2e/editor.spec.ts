@@ -244,6 +244,17 @@ test('dragging near the center shows a snapping guide that is gone when the gest
       (window as never as { __editor: { guidesVisible(): boolean } }).__editor.guidesVisible(),
     )
   // the first layer sits off center (cascade); drag it close to the center line
+  // the node exists once the garment image has decoded, which can lag the pick under load
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const ed = (window as never as { __editor: { nodeCenter(id: string): unknown } }).__editor
+        return (
+          ed.nodeCenter(document.querySelector('[data-layer-id]')!.getAttribute('data-layer-id')!) !== null
+        )
+      }),
+    )
+    .toBe(true)
   const at = await page.evaluate(() => {
     const ed = (
       window as never as {

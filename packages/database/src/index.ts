@@ -66,3 +66,20 @@ export {
   type Season,
 } from './items'
 export { suggestForCategory, type Suggestions } from './suggestions'
+export {
+  EMPTY_META,
+  deleteOutfit,
+  discardDraft,
+  garmentsFor,
+  getOutfit,
+  listOutfits,
+  saveDraft,
+  type GarmentRef,
+  type OutfitCard,
+  type OutfitCursor,
+  type OutfitDoc,
+  type OutfitMeta,
+  type OutfitPage,
+  type OutfitRecord,
+  type OutfitView,
+} from './outfits'

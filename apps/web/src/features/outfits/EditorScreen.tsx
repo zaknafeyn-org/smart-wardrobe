@@ -1,7 +1,7 @@
 import { MAX_LAYERS, frameFor } from '@smart-wardrobe/domain'
 import { FLAT, zoomAt, type ViewState } from '@smart-wardrobe/outfit-editor'
 import { Button } from '@smart-wardrobe/ui'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
@@ -13,15 +13,20 @@ import { FrameControls } from './FrameControls'
 import { Controls, MOVE_STEP, ROTATE_STEP, SCALE_STEP, type ControlActions } from './Controls'
 import { LayersPanel } from './LayersPanel'
 import { Picker } from './Picker'
+import { SaveStatus } from './SaveStatus'
+import { useDraft } from './use-draft'
 import { useEditor } from './use-editor'
+import type { Start } from './outfit-load'
 import { useExport } from './use-export'
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)
 
-export function EditorScreen({ auth }: { auth: ActiveAuth }) {
+export function EditorScreen({ auth, start }: { auth: ActiveAuth; start: Start }) {
   const { t } = useTranslation()
-  const ed = useEditor()
+  const navigate = useNavigate()
+  const ed = useEditor({ comp: start.comp, garments: start.garments })
+  const draft = useDraft(auth.userId, start, ed.comp)
   const [picking, setPicking] = useState(false)
   const [notice, setNotice] = useState('')
   const [view, setView] = useState<ViewState>(FLAT)
@@ -101,7 +106,31 @@ export function EditorScreen({ auth }: { auth: ActiveAuth }) {
           {t('outfits.title')}
         </Link>
       </div>
-      <p className="text-xs text-muted">{t('outfits.editor.unsaved')}</p>
+      <SaveStatus
+        state={draft.state}
+        hasPublished={start.hasPublished}
+        onReload={async () => {
+          const s = await draft.reload()
+          if (s) ed.load(s.comp, s.garments)
+          else await navigate({ to: '/outfits' })
+        }}
+        onCopy={async () => {
+          const id = await draft.saveAsCopy()
+          if (id) await navigate({ to: '/outfits/$id/edit', params: { id }, replace: true })
+        }}
+        onDiscard={async () => {
+          if (await draft.discard()) await navigate({ to: '/outfits' })
+        }}
+      />
+      <label className="flex flex-col gap-1 text-sm">
+        {t('outfits.editor.name')}
+        <input
+          value={draft.meta.title ?? ''}
+          maxLength={80}
+          onChange={(e) => draft.setTitle(e.target.value)}
+          className="min-h-11 rounded-card border border-line bg-bg px-3"
+        />
+      </label>
       <div className="flex flex-col gap-3 md:flex-row">
         <div ref={stage} className="h-[55dvh] min-h-72 flex-1" tabIndex={-1}>
           <Canvas

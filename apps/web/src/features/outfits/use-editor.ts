@@ -28,6 +28,8 @@ export interface Garment {
   name: string | null
   thumbKey: string | null
   mainKey: string | null
+  /** Archived garments stay in an outfit that already uses them. */
+  archived?: boolean
 }
 export type PickResult = 'added' | 'selected' | 'full'
 
@@ -35,11 +37,11 @@ export type PickResult = 'added' | 'selected' | 'full'
  * The composition being edited, its history and the selection. One history entry per gesture and per discrete action.
  * A gesture previews with `preview` (no history), then `end` records it as one step or `cancel` restores the start.
  */
-export function useEditor() {
-  const [hist] = useState(() => new History(emptyComposition()))
+export function useEditor(initial?: { comp: Composition; garments: Record<string, Garment> }) {
+  const [hist] = useState(() => new History(initial?.comp ?? emptyComposition()))
   const [comp, setComp] = useState<Composition>(hist.present)
   const [selected, setSelected] = useState<string | null>(null)
-  const [garments, setGarments] = useState<Record<string, Garment>>({})
+  const [garments, setGarments] = useState<Record<string, Garment>>(initial?.garments ?? {})
   const [, bump] = useState(0)
   const live = useRef(comp)
 
@@ -92,8 +94,21 @@ export function useEditor() {
     bump((n) => n + 1)
   }, [hist, show])
 
+  /** Replace everything with another version, e.g. after the member chose to reload. Nothing before it can be undone into it. */
+  const load = useCallback(
+    (c: Composition, g: Record<string, Garment>) => {
+      hist.reset(c)
+      show(c)
+      setGarments(g)
+      setSelected(null)
+      bump((n) => n + 1)
+    },
+    [hist, show],
+  )
+
   return {
     comp,
+    load,
     selected,
     garments,
     canUndo: hist.depth > 0,

@@ -9,6 +9,10 @@ export type DataErrorCode =
   | 'invalid_selection'
   | 'invalid_reference'
   | 'not_found'
+  | 'outfit_limit'
+  | 'invalid_composition'
+  | 'archived_garment'
+  | 'operation_conflict'
   | 'forbidden'
   | 'request_failed'
 
@@ -42,6 +46,10 @@ export function toDataError(e: PgLike | null | undefined): DataError {
         'stale',
         'invalid_selection',
         'not_found',
+        'outfit_limit',
+        'invalid_composition',
+        'archived_garment',
+        'operation_conflict',
       ] as const)
         if (m.includes(c)) return new DataError(c)
       return new DataError('request_failed')

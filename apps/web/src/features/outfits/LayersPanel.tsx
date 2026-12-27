@@ -37,7 +37,12 @@ export function LayersPanel({
               className={`flex min-h-11 w-full items-center gap-2 rounded-card border px-2 text-left text-sm ${selected === p.clothingId ? 'border-fg bg-line' : 'border-line'}`}
             >
               <LayerThumb thumbKey={g?.thumbKey} />
-              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {name}
+                {g?.archived ? (
+                  <span className="ml-1 text-xs text-muted">({t('outfits.editor.archivedGarment')})</span>
+                ) : null}
+              </span>
               {failed[p.clothingId] ? (
                 <span className="text-danger">{t('outfits.editor.imageFailed')}</span>
               ) : null}

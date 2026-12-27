@@ -119,6 +119,12 @@ export class History {
     }
     return this.present
   }
+  /** Start over from `c`, e.g. after loading another version: nothing from before can be undone into it. */
+  reset(c: Composition) {
+    this.past = []
+    this.future = []
+    this.present = c
+  }
   get depth() {
     return this.past.length
   }

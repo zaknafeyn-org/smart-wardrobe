@@ -107,6 +107,21 @@ describe('history', () => {
   })
 })
 
+describe('history reset', () => {
+  it('starts over from another version: nothing can be undone or redone into the old one', () => {
+    const h = new History(three())
+    const first = h.present
+    h.commit({ ...first, items: first.items.map((i) => ({ ...i, rotation: 5 })) })
+    h.undo()
+    const loaded = { ...first, background: '#000000' }
+    h.reset(loaded)
+    expect(h.present).toBe(loaded)
+    expect(h.depth).toBe(0)
+    expect(h.redoDepth).toBe(0)
+    expect(h.undo()).toBe(loaded)
+  })
+})
+
 describe('history edge cases', () => {
   const variant = (c: Composition, n: number): Composition => ({
     ...c,
