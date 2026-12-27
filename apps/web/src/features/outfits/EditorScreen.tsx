@@ -2,16 +2,19 @@ import { MAX_LAYERS, frameFor } from '@smart-wardrobe/domain'
 import { FLAT, zoomAt, type ViewState } from '@smart-wardrobe/outfit-editor'
 import { Button } from '@smart-wardrobe/ui'
 import { Link } from '@tanstack/react-router'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
 import type { Item } from '../wardrobe/use-items'
 import { useAssets } from './assets'
 import { Canvas } from './Canvas'
+import { ExportPanel } from './ExportPanel'
+import { FrameControls } from './FrameControls'
 import { Controls, MOVE_STEP, ROTATE_STEP, SCALE_STEP, type ControlActions } from './Controls'
 import { LayersPanel } from './LayersPanel'
 import { Picker } from './Picker'
 import { useEditor } from './use-editor'
+import { useExport } from './use-export'
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)
@@ -25,6 +28,7 @@ export function EditorScreen({ auth }: { auth: ActiveAuth }) {
   const stage = useRef<HTMLDivElement>(null)
   const ids = useMemo(() => ed.comp.items.map((p) => p.clothingId), [ed.comp.items])
   const { assets, failed } = useAssets(ed.garments, ids)
+  const ex = useExport(ed.comp, ed.garments)
   const placed = useMemo(() => new Set(ids), [ids])
 
   const pick = (item: Item) => {
@@ -76,12 +80,19 @@ export function EditorScreen({ auth }: { auth: ActiveAuth }) {
     else if (e.key === 'Escape') ed.select(null)
   }
 
+  // Safari does not focus a button on click, so shortcuts cannot rely on focus being inside the editor: listen on the document.
+  const keyRef = useRef(onKey)
+  useEffect(() => {
+    keyRef.current = onKey
+  })
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyRef.current(e)
+    document.addEventListener('keydown', h)
+    return () => document.removeEventListener('keydown', h)
+  }, [])
+
   return (
-    <section
-      aria-labelledby="ed-h"
-      className="mx-auto flex max-w-5xl flex-col gap-3 p-4 pb-24"
-      onKeyDown={onKey}
-    >
+    <section aria-labelledby="ed-h" className="mx-auto flex max-w-5xl flex-col gap-3 p-4 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 id="ed-h" className="font-display text-2xl">
           {t('outfits.editor.title')}
@@ -124,7 +135,9 @@ export function EditorScreen({ auth }: { auth: ActiveAuth }) {
           />
         </div>
       </div>
+      <FrameControls comp={ed.comp} onRatio={ed.ratio} onBackground={ed.background} />
       <Controls a={actions} hasSelection={!!ed.selected} canUndo={ed.canUndo} canRedo={ed.canRedo} />
+      <ExportPanel ex={ex} empty={ed.comp.items.length === 0} />
       {!ed.selected && ed.comp.items.length ? (
         <p className="text-xs text-muted">{t('outfits.editor.noSelection')}</p>
       ) : null}
