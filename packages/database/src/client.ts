@@ -8,5 +8,7 @@ export function createAppClient(url: string, publishableKey: string): AppClient 
   if (!url || !publishableKey) throw new Error('missing Supabase URL or publishable key')
   return createClient<Database>(url, publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true },
+    // Private responses must never be kept by the browser's HTTP cache, whatever headers the service sends.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   })
 }

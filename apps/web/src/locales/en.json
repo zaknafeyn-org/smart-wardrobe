@@ -1006,5 +1006,10 @@
       "pendingBody": "Your access is closed. The last cleanup will finish by itself shortly; nothing more is needed.",
       "home": "Back to the start"
     }
+  },
+  "pwa": {
+    "offline": "You are offline. Your wardrobe needs a connection; unsaved changes stay on screen and save when you are back online.",
+    "updateReady": "A new version is ready.",
+    "reload": "Reload"
   }
 }

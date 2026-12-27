@@ -9,7 +9,7 @@ Goals: seed once, constrain ownership in the schema, make delete and reorder ato
 ## Decisions
 
 - **Seeded rows store a `seed_key`, not text.** `label` is NULL until renamed; clearing it restores the translated default. Translations live only in locale JSON (ADR 0011), so SQL cannot see default names.
-- **Sibling uniqueness** is enforced in SQL for stored labels (`lower`, trimmed, whitespace-collapsed, per owner and per parent). A custom name equal to a *translated default* sibling is blocked by the UI form using the active locale's names; this is a documented UI-level limit.
+- **Sibling uniqueness** is enforced in SQL for stored labels (`lower`, trimmed, whitespace-collapsed, per owner and per parent). A custom name equal to a _translated default_ sibling is blocked by the UI form using the active locale's names; this is a documented UI-level limit.
 - **Seed trigger:** an AFTER INSERT trigger on `memberships` seeds through `private.seed_taxonomy`, guarded by `memberships.taxonomy_seeded_at` so repeats and re-activation never restore deleted defaults. A migration backfills existing members.
 - **Ownership:** every table has `owner`; `categories` and `subcategories` expose `unique (owner, id)`; items reference `(owner, category_id)` and `(owner, category_id, subcategory_id)` (the second matches nothing when the child is NULL, and the required parent FK covers that case). Foreign references fail with 23503.
 - **Writes:** clients may insert and rename (label only) under RLS; `seed_key`, owner, parent and rank are not client-writable. Rank is assigned by trigger on insert and rewritten only by `reorder_*`.

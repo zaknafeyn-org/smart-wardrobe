@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-e2e
 .DS_Store
 .claude/worktrees
 test-results
@@ -8,6 +9,7 @@ playwright-report
 public/fixtures
 node_modules
 dist
+dist-e2e
 coverage
 .turbo
 .env

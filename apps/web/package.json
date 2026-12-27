@@ -29,6 +29,7 @@
     "react-konva": "^19.3.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@smart-wardrobe/config": "workspace:*",
     "@supabase/supabase-js": "^2.121.0",
@@ -40,13 +41,16 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "fflate": "^0.8.2",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "fflate": "^0.8.2",
     "jsdom": "^31.3.0",
     "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   }
 }

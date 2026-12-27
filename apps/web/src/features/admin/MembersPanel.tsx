@@ -31,7 +31,7 @@ export function CapacityPanel({ cap, a }: { cap: AdminCapacity; a: AdminActions 
         className="h-2 overflow-hidden rounded-full bg-line"
       >
         <div
-          className={level === 'ok' ? 'h-full bg-accent' : 'h-full bg-danger'}
+          className={level === 'ok' ? 'h-full bg-fg' : 'h-full bg-danger'}
           style={{ width: `${Math.min(percent, 100)}%` }}
         />
       </div>

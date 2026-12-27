@@ -1010,5 +1010,10 @@
       "pendingBody": "Votre accès est fermé. Le dernier nettoyage se terminera de lui-même sous peu ; rien d’autre à faire.",
       "home": "Retour à l’accueil"
     }
+  },
+  "pwa": {
+    "offline": "Vous êtes hors ligne. Votre garde-robe a besoin d’une connexion ; les modifications non enregistrées restent à l’écran et seront enregistrées au retour du réseau.",
+    "updateReady": "Une nouvelle version est prête.",
+    "reload": "Recharger"
   }
 }

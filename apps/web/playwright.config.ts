@@ -15,6 +15,15 @@ export default defineConfig({
       env: { VITE_TEST_LOGIN: '1' },
     },
     {
+      // A built bundle with its service worker, for pwa.spec only (the dev server never registers a worker).
+      command:
+        'pnpm exec vite build --mode e2e --outDir dist-e2e && pnpm exec vite preview --mode e2e --outDir dist-e2e --port 5175 --strictPort',
+      url: 'http://localhost:5175',
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { VITE_TEST_LOGIN: '1' },
+    },
+    {
       // Edge Functions for the upload flow. An unauthenticated GET answers 403, which counts as "up".
       command: 'pnpm exec supabase functions serve',
       cwd: '../..',
@@ -25,13 +34,18 @@ export default defineConfig({
   ],
   use: { baseURL: 'http://localhost:5174', locale: 'en-US' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /pwa\.spec\.ts/ },
+    {
+      name: 'pwa',
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5175' },
+      testMatch: /pwa\.spec\.ts/,
+    },
     // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch:
-        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account)\.spec\.ts/,
+        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account|connectivity)\.spec\.ts/,
     },
   ],
 })
