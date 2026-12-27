@@ -40,9 +40,13 @@ test('after sign-out, Back shows nothing private and makes no private request', 
 test('a save interrupted by losing the connection is kept on screen and completes once, without duplicates, on reconnect', async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   test.setTimeout(120_000)
   const { owner } = await withGarments(page, 'conn-save')
+  if (testInfo.project.name === 'pwa') {
+    // the installed-app case: the service worker is controlling the page while the save is interrupted
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  }
   const rows = () =>
     withDb(
       async (db) =>

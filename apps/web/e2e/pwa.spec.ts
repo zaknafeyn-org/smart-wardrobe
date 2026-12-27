@@ -1,4 +1,6 @@
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
 import { newMember, openWithItems, signIn } from './helpers'
 
 // Runs against the BUILT bundle served by `vite preview` (see the `pwa` project): the dev server never registers a worker.
@@ -74,4 +76,30 @@ test('offline, a reload opens the app shell with the offline notice, and nothing
   await expect(page.getByTestId('offline-notice')).toBeVisible()
   await context.setOffline(false)
   await expect(page.getByTestId('offline-notice')).toHaveCount(0)
+})
+
+test('a new version waits behind a notice and never reloads the editor under unsaved work', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await withGarments(page, 'pwa-update')
+  await openEditor(page)
+  await pickAll(page, [NAMES[0]!])
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'clean', { timeout: 15_000 })
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await page.getByRole('textbox', { name: 'Name' }).fill('Unsaved words')
+  await page.evaluate(() => ((window as unknown as { __marker: number }).__marker = 1))
+
+  const sw = new URL('../dist-e2e/sw.js', import.meta.url)
+  const original = readFileSync(sw)
+  try {
+    appendFileSync(sw, `\n// a newer build ${Date.now()}\n`) // a different worker file is a new version
+    await page.evaluate(async () => void (await (await navigator.serviceWorker.getRegistration())!.update()))
+    await expect(page.getByTestId('update-notice')).toBeVisible({ timeout: 30_000 })
+    // the page was not reloaded and nothing typed was lost
+    expect(await page.evaluate(() => (window as unknown as { __marker?: number }).__marker)).toBe(1)
+    await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Unsaved words')
+  } finally {
+    writeFileSync(sw, original)
+  }
 })

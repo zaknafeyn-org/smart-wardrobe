@@ -38,7 +38,7 @@ export default defineConfig({
     {
       name: 'pwa',
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5175' },
-      testMatch: /pwa\.spec\.ts/,
+      testMatch: /(pwa|connectivity)\.spec\.ts/, // the acceptance flows also run with the worker in the fetch path
     },
     // docs/TESTING.md matrix: the shell, accessibility and connectivity specs plus the user flows, on Gecko too.
     {

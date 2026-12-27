@@ -123,10 +123,7 @@ test('keyboard only: the tab bar, the item dialog and its focus return', async (
   await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page')
 })
 
-test('keyboard only: the editor moves the selected layer with the arrow keys', async ({
-  page,
-  browserName,
-}) => {
+test('keyboard only: a layer can be selected and rotated with keys', async ({ page, browserName }) => {
   test.skip(
     browserName === 'webkit',
     'Safari does not Tab to links and buttons unless the user enables it; checked on a real device instead',
