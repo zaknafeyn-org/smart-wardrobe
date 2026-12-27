@@ -12,7 +12,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 5 / process-private-images   | cc54e85..5e3dda0 | See "Phase 5 evidence"                                | Physical iPhone upload, hosted cleanup schedule and function limits                            | Phase 6 (browse and edit clothes) |
 | 6a / browse-and-edit-clothes | 14da34d..8569385 | See "Phase 6a evidence"                               | Physical iPhone browse and edit; hosted plans; usage filters and sorts (phase 8)               |
 | 6b / replace-item-image      | 0894df8..1117111 | See "Phase 6b evidence"                               | Physical iPhone replace; hosted cleanup schedule; multi-file review and suggestions (deferred) |
-| 6c / review-multiple-uploads | see git log      | See "Phase 6c evidence"                               | Physical iPhone batch run; hosted rate limit; crop UI (deferred)                               |
+| 6c / review-multiple-uploads | 78f7ff3..7a6ffc1 | See "Phase 6c evidence"                               | Physical iPhone batch run; hosted rate limit; crop UI (deferred)                               |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
