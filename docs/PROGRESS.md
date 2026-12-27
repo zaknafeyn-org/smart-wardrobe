@@ -2,10 +2,14 @@
 
 Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Android and other gaps carried forward (see Decision).
 
-| Phase / change             | Commit           | Checks and observed results                           | Pending evidence                                                          | Next action                   |
-| -------------------------- | ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------- |
-| 0 / validate-mobile-editor | 1f7f339..b403b50 | Emulated suite green; iPhone benchmark passed (below) | Android Chrome run, previous-major iOS, real-finger gestures, peak memory | Archived                      |
-| 1 / bootstrap-workspace    | 697c455          | See "Phase 1 evidence"                                | CI workflow never executed on GitHub; Docker-based steps only run locally | Phase 2 (restrict membership) |
+| Phase / change             | Commit           | Checks and observed results                           | Pending evidence                                                          | Next action                       |
+| -------------------------- | ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------- |
+| 0 / validate-mobile-editor | 1f7f339..b403b50 | Emulated suite green; iPhone benchmark passed (below) | Android Chrome run, previous-major iOS, real-finger gestures, peak memory | Archived                          |
+| 1 / bootstrap-workspace    | 697c455          | See "Phase 1 evidence"                                | CI workflow never executed on GitHub; Docker-based steps only run locally | Phase 2 (restrict membership)     |
+| 2 / restrict-membership    | 4704f9f..94b6bae | See "Phase 2 evidence"                                | Real Google OAuth and hosted hook untested                                | Archived                          |
+| 3 / build-app-shell        | b8e3df4..9e988a5 | See "Phase 3 evidence"                                | Non-Chromium browsers, real device                                        | Archived                          |
+| 4 / organize-wardrobe      | 7e81a1e..ee31407 | See "Phase 4 evidence"                                | Drag reorder; physical-device pass                                        | Archived                          |
+| 5 / process-private-images | see git log      | See "Phase 5 evidence"                                | Physical iPhone upload, hosted cleanup schedule and function limits       | Phase 6 (browse and edit clothes) |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -160,6 +164,32 @@ Toolchain: Node 22.18, pnpm 10.12.1 (corepack, `packageManager` pinned), TypeScr
 - Concurrent edits from two sessions are guarded by the stale-order check for reorder only; renames are last-write-wins.
 - Chromium only; no physical device or screen-reader pass; web unit coverage is 14% of statements (hooks and screens are covered by e2e, not unit tests; falling as UI grows, so it needs a plan before phase 6).
 
+## Phase 5 evidence (process-private-images)
+
+- **Spikes first.** `supabase functions serve` runs Edge Functions locally with real user JWTs. In Playwright WebKit, `canvas.toBlob('image/webp')` returns a PNG (`image/png`, `\x89PNG`), so the client encodes with WASM libwebp (`@jsquash/webp`, Apache-2.0) in a Worker. The server independently parses the WebP header and rejects anything else.
+- **Migration `20261231000000_private_images.sql`:** `global_capacity` singleton (4000 items, 800 MiB of the 1 GiB free tier), `image_assets`, `reservations`, `clothing_items.image_id` with an owner-bound FK, private `wardrobe` bucket (WebP only, 500 KiB limit, no client write policy, owner-prefix and active-member read policy). `reserve_upload`, `finalize_upload`, `claim_expired_reservations`, `release_reservation` are executable by `service_role` only (an owner calling them gets 42501, tested).
+- **Handler order:** JWT identity, body cap, WebP header parse (RIFF length, VP8/VP8L/VP8X, dimensions, alpha, no animation), reserve (global lock then owner lock; item, byte, global and rate checks including active reservations; deterministic owner-prefixed keys persisted first), write without upsert (a retry accepts an existing object only if its size matches), verify sizes through the Storage API, finalize (asset, item, counters and reservation state in one transaction; replay returns the existing result).
+- **Cleanup:** `cleanup-reservations` claims expired reservations with `SKIP LOCKED` and a lease, deletes through the Storage API, confirms absence, and only then releases capacity. Expiry alone frees nothing.
+- **pgTAP:** 5 files, 70 new assertions (grants, reserve limits including reservations, replay, refusals leave no row, global ceiling, finalize atomicity and replay, expiry, claim leasing, release idempotence, reduced limits keep content, RLS on assets, bucket policies incl. suspended owner). Mutation check: dropping `reserved_*` from the limit checks fails 5 assertions.
+- **Crash matrix (real database, fault-injecting store):** crash after reserve, partial write (main stored, thumbnail fails), both written then finalize lost, atomic rejected finalize (foreign category), replay after commit, lost reserve response, abandoned upload then cleanup then retry succeeds, cleanup crash (stays `cleaning`, charged until lease expires), cleanup that lies about deletion. Each converges with no double charge.
+- **Acceptance, two uploads race for one slot:** with the winner holding the reservation lock inside an open transaction the second upload is verified blocked, then fails `item_limit` with zero storage writes; the winner completes; one item. A simultaneous pair commits exactly one (and a byte-limit variant). Mutation check on the integration suite: 4 tests fail.
+- **HTTP tests against the real Deno functions:** success with private read-back, another member denied, replay, 401 for missing, malformed and anon-key tokens, bad payloads (PNG, truncated, oversize dimensions, missing part, foreign category) reserve nothing, 413 over cap, 409 with reason, direct bucket write and direct RPC refused, cleanup requires the service key and removes staged objects.
+- **Function budget (local runtime):** a maximum payload (500 KiB + 100 KiB) completes in 48 ms. Hosted limits (about 2 s CPU, 256 MB) are not yet measured on a hosted project.
+- **Client:** `packages/image-processing` (pixel ops, WASM WebP, worker): 28 tests, 98% branches; contract test proves client output is accepted by the server parser with alpha preserved. Opaque warning is based on the chosen file, not the trimmed result.
+- **E2E (16 new: 8 tests in Chromium and WebKit):** the page's `fetch` calls are recorded, showing exactly two `image/webp` parts (RIFF/WEBP heads) and no other file leaves the page; trim and rotation change stored geometry; opaque JPEG warning plus EXIF orientation applied (portrait result); oversize (21 MiB) and undecodable files show recoverable errors with no request and no reservation; a dropped connection retries into exactly one item; capacity refusal leaves no object; duplicate-source hint; category required; 320 px French layout with 44 px targets. Existing 25 e2e tests still pass.
+- Fixtures are generated at test time. The photographs in ~/Downloads/My-clothes were not used or committed (they are also opaque, see Phase 0).
+- Fixes found by tests: WebKit's desktop Safari ignores `min-height` on native selects (global select style added); parser errors returned 400 instead of 422 (caught by the HTTP test).
+
+## Risks / not verified
+
+- **Hosted scheduling is a deploy step, not configured:** `cleanup-reservations` must be invoked on a schedule (for example every 10 minutes through a Supabase scheduled invocation or `pg_cron` with `pg_net`, sending the service key). Until then abandoned reservations keep capacity charged. Deploy the functions with `supabase functions deploy` and keep `verify_jwt = false` as in `supabase/config.jsonc`.
+- WebKit was verified through Playwright (desktop Safari build), **not a physical iPhone**. Safari on a real device, memory pressure on very large photos, and HEIC (not accepted) are untested.
+- Not delivered: multi-file review with per-row overrides, crop rectangle UI (the crop operation exists and is tested), replacement of an image (phase 6), old-key cleanup jobs (phase 9), admin reconciliation of storage inventory (phase 12). The reduced-limits rule for non-positive deltas has no caller until replacement exists.
+- Hosted free-plan function limits and real Storage behavior (for example list consistency) were not measured.
+- Usage counters ignore items inserted by Phase 4 SQL fixtures; reconciliation arrives with the admin phase.
+- Web unit coverage is 11% of statements (screens and hooks are covered by e2e). It needs a plan before phase 6.
+- CI still has never executed on GitHub. It now installs WebKit and relies on the test setup to start `supabase functions serve`.
+
 ## Next task
 
-Phase 5: process private images (image worker, upload reservations, server validation, accounting, cleanup) as `process-private-images`; depends on phases 2 and 4, both done.
+Phase 6: browse and edit clothes (`browse-and-edit-clothes`): read-only detail, explicit edit, image replacement, multi-select, filters and stable cursor paging from 150 items. Depends on phases 4 and 5, both done. Image replacement will exercise the reduced-limits path and old-key cleanup that phase 5 prepared.

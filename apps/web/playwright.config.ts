@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 // Requires the LOCAL Supabase stack; run through scripts/local-env.mjs (pnpm test:e2e).
 export default defineConfig({
@@ -7,11 +7,26 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   // Screenshot baselines are macOS-rendered; CI (Linux) skips them until Linux baselines exist.
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
-  webServer: {
-    command: 'pnpm exec vite --port 5174 --strictPort',
-    url: 'http://localhost:5174',
-    reuseExistingServer: false,
-    env: { VITE_TEST_LOGIN: '1', VITE_SHELL_FIXTURES: '1' },
-  },
+  webServer: [
+    {
+      command: 'pnpm exec vite --port 5174 --strictPort',
+      url: 'http://localhost:5174',
+      reuseExistingServer: false,
+      env: { VITE_TEST_LOGIN: '1', VITE_SHELL_FIXTURES: '1' },
+    },
+    {
+      // Edge Functions for the upload flow. An unauthenticated GET answers 403, which counts as "up".
+      command: 'pnpm exec supabase functions serve',
+      cwd: '../..',
+      url: 'http://127.0.0.1:54321/functions/v1/cleanup-reservations',
+      reuseExistingServer: true,
+      timeout: 90_000,
+    },
+  ],
   use: { baseURL: 'http://localhost:5174', locale: 'en-US' },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /upload\.spec\.ts/ },
+  ],
 })

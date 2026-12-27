@@ -14,6 +14,7 @@
   "dependencies": {
     "@smart-wardrobe/database": "workspace:*",
     "@smart-wardrobe/domain": "workspace:*",
+    "@smart-wardrobe/image-processing": "workspace:*",
     "@smart-wardrobe/outfit-editor": "workspace:*",
     "@smart-wardrobe/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.10",

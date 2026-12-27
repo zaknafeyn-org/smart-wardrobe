@@ -33,3 +33,11 @@ export {
   type DictionaryEntry,
   type DictionaryKind,
 } from './dictionaries'
+export {
+  countAssetsWithSourceHash,
+  downloadThumbnail,
+  uploadItemImage,
+  UploadFailure,
+  type UploadFailureCode,
+  type UploadPayload,
+} from './images'

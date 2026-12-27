@@ -1,0 +1,158 @@
+// Upload orchestration with injected storage and database clients, so tests can crash it at every step.
+// Order (SECURITY.md): validate bytes -> reserve -> write immutable keys -> verify stored sizes -> finalize.
+import { parseWebp, UploadError } from './webp.ts'
+
+export { UploadError }
+
+export const LIMITS = {
+  mainBytes: 512_000,
+  thumbBytes: 102_400,
+  mainSide: 1536,
+  thumbSide: 384,
+  bodyBytes: 640_000,
+}
+
+export type Reservation = {
+  id: string
+  state: 'reserved' | 'committed' | 'cleaning' | 'released'
+  main_key: string
+  thumb_key: string
+  main_bytes: number
+  thumb_bytes: number
+  expires_at: string
+}
+export type FinalizeArgs = {
+  uid: string
+  opKey: string
+  mainBytes: number
+  thumbBytes: number
+  width: number
+  height: number
+  thumbWidth: number
+  thumbHeight: number
+  hasAlpha: boolean
+  sourceHash: string
+  encodedHash: string
+  category: string
+  subcategory: string | null
+  name: string | null
+}
+export interface UploadDb {
+  reserve(uid: string, opKey: string, mainBytes: number, thumbBytes: number): Promise<Reservation>
+  finalize(args: FinalizeArgs): Promise<{ item_id: string; asset_id: string; replayed: boolean }>
+}
+export interface ObjectStore {
+  /** Size in bytes, or null when the object does not exist. */
+  size(key: string): Promise<number | null>
+  /** Writes without upsert. */
+  put(key: string, bytes: Uint8Array): Promise<void>
+  remove(keys: string[]): Promise<void>
+}
+export type UploadRequest = {
+  uid: string
+  opKey: string
+  main: Uint8Array
+  thumb: Uint8Array
+  sourceHash: string
+  category: string
+  subcategory: string | null
+  name: string | null
+}
+
+const HEX64 = /^[0-9a-f]{64}$/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Stable database error code -> HTTP status. */
+export const statusFor = (code: string) =>
+  ({
+    forbidden: 403,
+    item_limit: 409,
+    byte_limit: 409,
+    global_limit: 503,
+    rate_limited: 429,
+    reservation_expired: 410,
+    invalid_image: 422,
+    invalid_request: 400,
+  })[code] ?? 500
+
+async function stage(store: ObjectStore, key: string, bytes: Uint8Array) {
+  const existing = await store.size(key)
+  if (existing === bytes.length) return // a retry after a partial write finds the object already in place
+  if (existing !== null) throw new UploadError('storage_conflict', 409) // immutable keys: never overwrite
+  await store.put(key, bytes)
+}
+
+export async function uploadImage(
+  deps: { db: UploadDb; store: ObjectStore; sha256Hex: (b: Uint8Array) => Promise<string> },
+  req: UploadRequest,
+) {
+  if (
+    !UUID.test(req.opKey) ||
+    !HEX64.test(req.sourceHash) ||
+    !UUID.test(req.category) ||
+    (req.subcategory !== null && !UUID.test(req.subcategory))
+  )
+    throw new UploadError('invalid_request')
+  if (req.main.length > LIMITS.mainBytes || req.thumb.length > LIMITS.thumbBytes)
+    throw new UploadError('invalid_image', 422)
+  const main = parseWebp(req.main)
+  const thumb = parseWebp(req.thumb)
+  if (
+    Math.max(main.width, main.height) > LIMITS.mainSide ||
+    Math.max(thumb.width, thumb.height) > LIMITS.thumbSide
+  )
+    throw new UploadError('invalid_image', 422)
+
+  const res = await deps.db.reserve(req.uid, req.opKey, req.main.length, req.thumb.length)
+  if (res.state === 'reserved' && new Date(res.expires_at).getTime() > Date.now()) {
+    await stage(deps.store, res.main_key, req.main)
+    await stage(deps.store, res.thumb_key, req.thumb)
+    // The Storage API is the source of truth for what is actually stored.
+    if (
+      (await deps.store.size(res.main_key)) !== req.main.length ||
+      (await deps.store.size(res.thumb_key)) !== req.thumb.length
+    )
+      throw new UploadError('storage_verify_failed', 502)
+  } else if (res.state !== 'committed') {
+    throw new UploadError('reservation_expired', 410) // the client must start over with a new operation key
+  }
+  return deps.db.finalize({
+    uid: req.uid,
+    opKey: req.opKey,
+    mainBytes: req.main.length,
+    thumbBytes: req.thumb.length,
+    width: main.width,
+    height: main.height,
+    thumbWidth: thumb.width,
+    thumbHeight: thumb.height,
+    hasAlpha: main.hasAlpha,
+    sourceHash: req.sourceHash,
+    encodedHash: await deps.sha256Hex(req.main),
+    category: req.category,
+    subcategory: req.subcategory,
+    name: req.name,
+  })
+}
+
+export interface CleanupDb {
+  claim(limit: number): Promise<Reservation[]>
+  release(id: string): Promise<void>
+}
+
+/** Deletes staged objects of abandoned reservations, confirms they are gone, and only then frees capacity. */
+export async function cleanupExpired(deps: { db: CleanupDb; store: ObjectStore }, limit = 20) {
+  const out = { claimed: 0, released: 0, failed: 0 }
+  for (const r of await deps.db.claim(limit)) {
+    out.claimed++
+    try {
+      await deps.store.remove([r.main_key, r.thumb_key])
+      if ((await deps.store.size(r.main_key)) !== null || (await deps.store.size(r.thumb_key)) !== null)
+        throw new Error('still present')
+      await deps.db.release(r.id)
+      out.released++
+    } catch {
+      out.failed++ // stays 'cleaning'; the lease expires and the next run retries. Capacity remains charged.
+    }
+  }
+  return out
+}

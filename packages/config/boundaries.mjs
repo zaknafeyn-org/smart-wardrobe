@@ -11,7 +11,12 @@ const frameworkPatterns = [
 ]
 
 const componentPattern = {
-  group: ['@supabase/*', '@smart-wardrobe/database', '**/shared/supabase'],
+  group: [
+    '@supabase/*',
+    '@smart-wardrobe/database',
+    '@smart-wardrobe/image-processing',
+    '**/shared/supabase',
+  ],
   message: 'Components must call feature hooks, not Supabase (AGENTS.md).',
 }
 const featureInternals = { group: ['**/features/*/*'], message: 'Import features through their index.ts.' }
@@ -52,6 +57,23 @@ export const boundaryRules = [
     },
   },
   {
+    // Image processing is browser-pure: no framework, no backend, no other workspace package.
+    files: ['packages/image-processing/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...frameworkPatterns, '@smart-wardrobe/*'],
+              message: 'image-processing must stay free of frameworks and the backend (ADR 0002).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // React components never call Supabase or repositories directly; feature hooks (.ts) do.
     // Disjoint blocks: flat config lets a later matching block replace an earlier rule entirely.
     files: ['apps/web/src/features/**/*.tsx'],
@@ -72,6 +94,8 @@ export const boundaryRules = [
   {
     // Nothing in the browser app may reference privileged credentials.
     files: ['apps/web/src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
+    // Local-stack integration tests act as the service role on purpose; they are never bundled.
+    ignores: ['**/*.integration.test.ts', 'packages/database/src/upload/**'],
     rules: {
       'no-restricted-syntax': [
         'error',

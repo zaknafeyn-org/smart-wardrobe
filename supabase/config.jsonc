@@ -462,6 +462,13 @@
     }
   },
 
+  // The handlers verify the caller themselves (user JWT, or the service key for cleanup), because the gateway
+  // check does not understand the newer publishable and secret API keys.
+  "functions": {
+    "upload-image": { "verify_jwt": false },
+    "cleanup-reservations": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

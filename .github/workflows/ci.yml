@@ -29,5 +29,5 @@ jobs:
       - run: pnpm db:test
       - run: pnpm test:integration
       - run: pnpm build
-      - run: pnpm --filter @smart-wardrobe/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @smart-wardrobe/web exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e

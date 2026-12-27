@@ -4,6 +4,7 @@ import { OutfitsScreen } from '../features/outfits'
 import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
+import { UploadScreen } from '../features/upload'
 import { ClothesScreen } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
 import { TabBar } from './TabBar'
@@ -58,6 +59,13 @@ const profile = createRoute({
   },
 })
 
+const upload = createRoute({
+  getParentRoute: () => root,
+  path: '/clothes/new',
+  component: function UploadRoute() {
+    return <AuthGate>{(auth) => <UploadScreen auth={auth} />}</AuthGate>
+  },
+})
 const categories = createRoute({
   getParentRoute: () => root,
   path: '/profile/categories',
@@ -74,7 +82,16 @@ const dictionaries = createRoute({
 })
 
 export const router = createRouter({
-  routeTree: root.addChildren([index, clothes, outfits, collections, profile, categories, dictionaries]),
+  routeTree: root.addChildren([
+    index,
+    clothes,
+    outfits,
+    collections,
+    profile,
+    upload,
+    categories,
+    dictionaries,
+  ]),
 })
 declare module '@tanstack/react-router' {
   interface Register {

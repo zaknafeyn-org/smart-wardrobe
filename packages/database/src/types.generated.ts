@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"clothing_items": {
                   Row: {
-                    "archived_at": string | null,"category_id": string,"created_at": string,"id": string,"name": string | null,"owner": string,"revision": number,"subcategory_id": string | null,"updated_at": string
+                    "archived_at": string | null,"category_id": string,"created_at": string,"id": string,"image_id": string | null,"name": string | null,"owner": string,"revision": number,"subcategory_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"id"?: string,"name"?: string | null,"owner": string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"category_id": string,"created_at"?: string,"id"?: string,"image_id"?: string | null,"name"?: string | null,"owner": string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"id"?: string,"name"?: string | null,"owner"?: string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"category_id"?: string,"created_at"?: string,"id"?: string,"image_id"?: string | null,"name"?: string | null,"owner"?: string,"revision"?: number,"subcategory_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -115,6 +115,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "memberships"
       referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "clothing_items_owner_image_id_fkey"
+      columns: ["owner","image_id"]
+isOneToOne: false
+      referencedRelation: "image_assets"
+      referencedColumns: ["owner","id"]
     }
                   ]
                 },"colors": {
@@ -131,6 +137,40 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "colors_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"global_capacity": {
+                  Row: {
+                    "max_bytes": number,"max_items": number,"reserved_bytes": number,"reserved_items": number,"singleton": boolean,"stored_bytes": number,"stored_items": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "max_bytes"?: number,"max_items"?: number,"reserved_bytes"?: number,"reserved_items"?: number,"singleton"?: boolean,"stored_bytes"?: number,"stored_items"?: number
+                  }
+                  Update: {
+                    "max_bytes"?: number,"max_items"?: number,"reserved_bytes"?: number,"reserved_items"?: number,"singleton"?: boolean,"stored_bytes"?: number,"stored_items"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"image_assets": {
+                  Row: {
+                    "created_at": string,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision": number,"source_hash": string,"state": string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"encoded_hash": string,"has_alpha": boolean,"height": number,"id": string,"main_bytes": number,"main_key": string,"owner": string,"revision"?: number,"source_hash": string,"state"?: string,"thumb_bytes": number,"thumb_height": number,"thumb_key": string,"thumb_width": number,"width": number
+                  }
+                  Update: {
+                    "created_at"?: string,"encoded_hash"?: string,"has_alpha"?: boolean,"height"?: number,"id"?: string,"main_bytes"?: number,"main_key"?: string,"owner"?: string,"revision"?: number,"source_hash"?: string,"state"?: string,"thumb_bytes"?: number,"thumb_height"?: number,"thumb_key"?: string,"thumb_width"?: number,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "image_assets_owner_fkey"
       columns: ["owner"]
 isOneToOne: false
       referencedRelation: "memberships"
@@ -218,6 +258,26 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"reservations": {
+                  Row: {
+                    "asset_id": string | null,"attempts": number,"created_at": string,"expires_at": string,"id": string,"item_id": string | null,"lease_until": string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"reserved_items": number,"state": string,"thumb_bytes": number,"thumb_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes": number,"main_key": string,"operation_key": string,"owner": string,"personal_bytes": number,"physical_bytes": number,"reserved_items": number,"state"?: string,"thumb_bytes": number,"thumb_key": string
+                  }
+                  Update: {
+                    "asset_id"?: string | null,"attempts"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"item_id"?: string | null,"lease_until"?: string | null,"main_bytes"?: number,"main_key"?: string,"operation_key"?: string,"owner"?: string,"personal_bytes"?: number,"physical_bytes"?: number,"reserved_items"?: number,"state"?: string,"thumb_bytes"?: number,"thumb_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reservations_owner_fkey"
+      columns: ["owner"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["user_id"]
+    }
                   ]
                 },"subcategories": {
                   Row: {
@@ -334,6 +394,32 @@ isOneToOne: true
             "activate":
 { Args: { "invitation_token"?: string }; Returns: Json
                            },
+"claim_expired_reservations":
+{ Args: { "lease"?: string,"p_limit"?: number }; Returns: {
+              "asset_id": string | null,
+"attempts": number,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"item_id": string | null,
+"lease_until": string | null,
+"main_bytes": number,
+"main_key": string,
+"operation_key": string,
+"owner": string,
+"personal_bytes": number,
+"physical_bytes": number,
+"reserved_items": number,
+"state": string,
+"thumb_bytes": number,
+"thumb_key": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "reservations"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "create_invitation":
 { Args: { "invitee_email": string }; Returns: string
                            },
@@ -343,8 +429,14 @@ isOneToOne: true
 "delete_subcategory":
 { Args: { "dest_category"?: string,"dest_subcategory"?: string,"subcategory": string }; Returns: number
                            },
+"finalize_upload":
+{ Args: { "op_key": string,"p_category": string,"p_encoded_hash": string,"p_has_alpha": boolean,"p_height": number,"p_main_bytes": number,"p_name": string,"p_source_hash": string,"p_subcategory": string,"p_thumb_bytes": number,"p_thumb_height": number,"p_thumb_width": number,"p_width": number,"uid": string }; Returns: Json
+                           },
 "hook_before_user_created":
 { Args: { "event": Json }; Returns: Json
+                           },
+"release_reservation":
+{ Args: { "res": string }; Returns: undefined
                            },
 "reorder_categories":
 { Args: { "ordered_ids": (string)[] }; Returns: undefined
@@ -352,6 +444,32 @@ isOneToOne: true
 "reorder_subcategories":
 { Args: { "ordered_ids": (string)[],"parent": string }; Returns: undefined
                            },
+"reserve_upload":
+{ Args: { "op_key": string,"p_main_bytes": number,"p_thumb_bytes": number,"ttl"?: string,"uid": string }; Returns: {
+              "asset_id": string | null,
+"attempts": number,
+"created_at": string,
+"expires_at": string,
+"id": string,
+"item_id": string | null,
+"lease_until": string | null,
+"main_bytes": number,
+"main_key": string,
+"operation_key": string,
+"owner": string,
+"personal_bytes": number,
+"physical_bytes": number,
+"reserved_items": number,
+"state": string,
+"thumb_bytes": number,
+"thumb_key": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "reservations"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
                            },

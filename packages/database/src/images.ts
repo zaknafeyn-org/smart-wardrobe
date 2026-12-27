@@ -1,0 +1,97 @@
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
+import type { AppClient } from './client'
+
+/** Stable reasons the UI can translate. Server text is never shown. */
+export type UploadFailureCode =
+  | 'item_limit'
+  | 'byte_limit'
+  | 'global_limit'
+  | 'rate_limited'
+  | 'invalid_image'
+  | 'invalid_category'
+  | 'reservation_expired'
+  | 'unauthenticated'
+  | 'forbidden'
+  | 'payload_too_large'
+  | 'network'
+  | 'upload_failed'
+
+const KNOWN: readonly UploadFailureCode[] = [
+  'item_limit',
+  'byte_limit',
+  'global_limit',
+  'rate_limited',
+  'invalid_image',
+  'invalid_category',
+  'reservation_expired',
+  'unauthenticated',
+  'forbidden',
+  'payload_too_large',
+]
+
+export class UploadFailure extends Error {
+  constructor(readonly code: UploadFailureCode) {
+    super(code)
+  }
+}
+
+export type UploadPayload = {
+  operationKey: string
+  main: Uint8Array
+  thumb: Uint8Array
+  sourceHash: string
+  categoryId: string
+  subcategoryId: string | null
+  name: string | null
+}
+
+const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>], { type: 'image/webp' })
+
+/** Sends the already-optimized WebP pair to the upload handler. Reuse `operationKey` only for the identical payload. */
+export async function uploadItemImage(
+  client: AppClient,
+  p: UploadPayload,
+): Promise<{ itemId: string; assetId: string }> {
+  const form = new FormData()
+  form.set('main', blob(p.main), 'main.webp')
+  form.set('thumb', blob(p.thumb), 'thumb.webp')
+  form.set('operation_key', p.operationKey)
+  form.set('source_hash', p.sourceHash)
+  form.set('category_id', p.categoryId)
+  if (p.subcategoryId) form.set('subcategory_id', p.subcategoryId)
+  if (p.name) form.set('name', p.name)
+  const { data, error } = await client.functions.invoke('upload-image', { body: form })
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const body = (await (error.context as Response).json().catch(() => null)) as { error?: string } | null
+      throw new UploadFailure(KNOWN.find((c) => c === body?.error) ?? 'upload_failed')
+    }
+    throw new UploadFailure(error instanceof FunctionsFetchError ? 'network' : 'upload_failed')
+  }
+  const out = data as { itemId?: string; assetId?: string } | null
+  if (!out?.itemId || !out.assetId) throw new UploadFailure('upload_failed')
+  return { itemId: out.itemId, assetId: out.assetId }
+}
+
+/** How many of the owner's own images came from the same source file (exact duplicate hint). */
+export async function countAssetsWithSourceHash(client: AppClient, sourceHash: string): Promise<number> {
+  const { count, error } = await client
+    .from('image_assets')
+    .select('id', { count: 'exact', head: true })
+    .eq('source_hash', sourceHash)
+  if (error) throw new UploadFailure('upload_failed')
+  return count ?? 0
+}
+
+/** Reads the owner's stored thumbnail through the private bucket policy. */
+export async function downloadThumbnail(client: AppClient, assetId: string): Promise<Blob> {
+  const { data: asset, error } = await client
+    .from('image_assets')
+    .select('thumb_key')
+    .eq('id', assetId)
+    .single()
+  if (error || !asset) throw new UploadFailure('upload_failed')
+  const { data, error: dl } = await client.storage.from('wardrobe').download(asset.thumb_key)
+  if (dl || !data) throw new UploadFailure('upload_failed')
+  return data
+}

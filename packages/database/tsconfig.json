@@ -1,1 +1,5 @@
-{ "extends": "@smart-wardrobe/config/tsconfig.base.json", "include": ["src"] }
+{
+  "extends": "@smart-wardrobe/config/tsconfig.base.json",
+  "compilerOptions": { "allowImportingTsExtensions": true },
+  "include": ["src", "vitest.integration-setup.ts", "vitest.integration.config.ts"]
+}

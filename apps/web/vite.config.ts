@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [tailwind(), react()],
     server: { port: 5173 },
+    // The WebP codec locates its .wasm next to itself via import.meta.url, so it must not be pre-bundled.
+    optimizeDeps: { exclude: ['@jsquash/webp'] },
+    worker: { format: 'es' as const },
     test: {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],

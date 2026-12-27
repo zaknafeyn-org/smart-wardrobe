@@ -1,5 +1,5 @@
 import { Dialog } from '@smart-wardrobe/ui'
-import { getRouteApi, useRouterState } from '@tanstack/react-router'
+import { getRouteApi, Link, useRouterState } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../../shared/EmptyState'
@@ -31,9 +31,17 @@ export function ClothesScreen({ auth }: { auth: ActiveAuth }) {
 
   return (
     <section aria-labelledby="clothes-h" className="p-4 pb-24">
-      <h1 id="clothes-h" className="font-display text-2xl">
-        {t('clothes.title')}
-      </h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 id="clothes-h" className="font-display text-2xl">
+          {t('clothes.title')}
+        </h1>
+        <Link
+          to="/clothes/new"
+          className="inline-flex min-h-11 items-center rounded-card border border-line px-4 text-sm"
+        >
+          {t('clothes.add')}
+        </Link>
+      </div>
       {items.length === 0 ? (
         <EmptyState title={t('clothes.empty.title')} body={t('clothes.empty.body')} />
       ) : (

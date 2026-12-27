@@ -61,6 +61,51 @@ describe('import boundaries reject forbidden code', () => {
     )
   })
 })
+describe('image processing boundaries', () => {
+  it('image-processing cannot import react, supabase or other workspace packages', async () => {
+    expect(
+      await lint('packages/image-processing/src/x.ts', "import { useState } from 'react'\n"),
+    ).not.toHaveLength(0)
+    expect(
+      await lint(
+        'packages/image-processing/src/x.ts',
+        "import { createClient } from '@supabase/supabase-js'\n",
+      ),
+    ).not.toHaveLength(0)
+    expect(
+      await lint(
+        'packages/image-processing/src/x.ts',
+        "import { x } from '@smart-wardrobe/database'\nexport const a = x\n",
+      ),
+    ).not.toHaveLength(0)
+    expect(
+      await lint(
+        'packages/image-processing/src/ok.ts',
+        "import encode from '@jsquash/webp/encode'\nexport const a = encode\n",
+      ),
+    ).toHaveLength(0)
+  })
+  it('components cannot import it; hooks can', async () => {
+    expect(
+      await lint(
+        'apps/web/src/features/upload/Bad.tsx',
+        "import { processInWorker } from '@smart-wardrobe/image-processing'\nexport const a = processInWorker\n",
+      ),
+    ).not.toHaveLength(0)
+    expect(
+      await lint(
+        'apps/web/src/features/upload/use-ok.ts',
+        "import { processInWorker } from '@smart-wardrobe/image-processing'\nexport const a = processInWorker\n",
+      ),
+    ).toHaveLength(0)
+  })
+  it('privileged key names stay banned in app code but allowed in local integration tests', async () => {
+    expect(await lint('packages/database/src/x.ts', "export const k = 'service_role'\n")).not.toHaveLength(0)
+    expect(
+      await lint('packages/database/src/x.integration.test.ts', "export const k = 'service_role'\n"),
+    ).toHaveLength(0)
+  })
+})
 describe('allowed code passes', () => {
   it('feature hooks may use the database package; features index may be imported', async () => {
     expect(
