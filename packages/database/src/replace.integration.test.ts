@@ -205,6 +205,15 @@ describe('races and crashes', () => {
     const loserOp = results[0]!.status === 'rejected' ? opA : opB
     expect(await stateOf(m.id, loserOp)).toBe('reserved')
     expect((await usage(m.id)).reserved_bytes).toBeGreaterThan(0)
+    // the loser's key must not be usable as a new upload (that would skip the item limit and mis-charge bytes)
+    const before = await usage(m.id)
+    const sneaky = await uploadImage(
+      deps(store),
+      request(m, loserOp, { main: SMALL_MAIN, thumb: SMALL_THUMB }),
+    ).catch((e: { code: string }) => e.code)
+    expect(sneaky).toBe('operation_conflict')
+    expect(await itemCount(m.id)).toBe(1)
+    expect(await usage(m.id)).toEqual(before)
     await expire(m.id)
     await cleanupExpired({ db: pgDb, store })
     expect((await usage(m.id)).reserved_bytes).toBe(0)

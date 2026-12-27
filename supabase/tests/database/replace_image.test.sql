@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(46);
 
 select tests.create_user('rp-a@example.test') as a \gset
 select tests.create_user('rp-b@example.test') as b \gset
@@ -109,6 +109,19 @@ select is((select count(*)::int from public.claim_expired_reservations() where i
 select public.release_reservation(:'r5'::uuid);
 reset role;
 select is((select reserved_bytes from public.usage where user_id = :'a'::uuid), 0::bigint, 'its staging charge is freed after confirmed cleanup');
+
+-- ---- a replacement reservation can never be used as a new upload (item-limit and charge bypass)
+set local role service_role;
+select id as r6 from public.reserve_replacement(:'a'::uuid, '00000000-0000-0000-0000-0000000000a6', :'item'::uuid, 12000, 1000) \gset
+reset role;
+select item_count as ic6, stored_bytes as sb6 from public.usage where user_id = :'a'::uuid \gset
+set local role service_role;
+select throws_ok(format($$select public.reserve_upload(%L, '00000000-0000-0000-0000-0000000000a6', 12000, 1000)$$, :'a'), 'P0001', 'operation_conflict', 'a replacement key cannot be replayed as a new upload');
+select throws_ok(format($$select public.finalize_upload(%L, '00000000-0000-0000-0000-0000000000a6', 12000, 1000, 600, 400, 256, 170, false, repeat('5', 64), repeat('6', 64), %L, null, 'Sneaky')$$, :'a', :'cat'), 'P0001', 'invalid_state', 'nor committed as a new item');
+reset role;
+select is((select count(*)::int from public.clothing_items where owner = :'a'::uuid), 1, 'no item was created by the bypass attempt');
+select is((select item_count from public.usage where user_id = :'a'::uuid), :ic6, 'item count unchanged');
+select is((select stored_bytes from public.usage where user_id = :'a'::uuid), :sb6::bigint, 'stored bytes unchanged');
 
 -- ---- isolation
 set local role service_role;
