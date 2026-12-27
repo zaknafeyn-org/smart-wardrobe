@@ -106,16 +106,17 @@ Notes for the integration and e2e runs:
 
 ## Repository layout
 
-| Path                        | What                                                                     |
-| --------------------------- | ------------------------------------------------------------------------ |
-| `apps/web`                  | React + Vite PWA; features under `src/features`, e2e under `e2e`         |
-| `packages/domain`           | Pure composition rules                                                   |
-| `packages/outfit-editor`    | Editor math and history                                                  |
-| `packages/image-processing` | Resize, WebP encoding and preview rendering in workers                   |
-| `packages/database`         | The typed client for the Supabase API, plus integration tests            |
-| `packages/ui`, `config`     | Shared components and tooling configuration                              |
-| `supabase`                  | Migrations, pgTAP tests, Edge Functions, seed                            |
-| `openspec`                  | Specs and change records; work through `pnpm exec openspec` (pinned CLI) |
-| `prototypes/mobile-editor`  | The archived phase 0 harness, outside the workspace                      |
+| Path                        | What                                                                                                                 |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                  | React + Vite PWA; features under `src/features`, e2e under `e2e`                                                     |
+| `packages/domain`           | Pure composition rules                                                                                               |
+| `packages/outfit-editor`    | Editor math and history                                                                                              |
+| `packages/image-processing` | Resize, WebP encoding and preview rendering in workers                                                               |
+| `packages/transfer`         | Garment ZIP and manifest.csv reading with safety limits, label matching and the import plan (pure, runs in a worker) |
+| `packages/database`         | The typed client for the Supabase API, plus integration tests                                                        |
+| `packages/ui`, `config`     | Shared components and tooling configuration                                                                          |
+| `supabase`                  | Migrations, pgTAP tests, Edge Functions, seed                                                                        |
+| `openspec`                  | Specs and change records; work through `pnpm exec openspec` (pinned CLI)                                             |
+| `prototypes/mobile-editor`  | The archived phase 0 harness, outside the workspace                                                                  |
 
 React components never call Supabase directly: they use feature hooks (`.ts`), which call `packages/database`. The lint rules enforce this.

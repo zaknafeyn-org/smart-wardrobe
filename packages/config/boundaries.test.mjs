@@ -61,6 +61,22 @@ describe('import boundaries reject forbidden code', () => {
     )
   })
 })
+describe('transfer boundaries', () => {
+  it('transfer cannot import react, supabase or other workspace packages, but may use its parsers', async () => {
+    for (const bad of [
+      "import { useState } from 'react'\n",
+      "import { createClient } from '@supabase/supabase-js'\n",
+      "import { x } from '@smart-wardrobe/database'\nexport const a = x\n",
+    ])
+      expect(await lint('packages/transfer/src/x.ts', bad)).not.toHaveLength(0)
+    expect(
+      await lint(
+        'packages/transfer/src/ok.ts',
+        "import { unzipSync } from 'fflate'\nexport const a = unzipSync\n",
+      ),
+    ).toHaveLength(0)
+  })
+})
 describe('image processing boundaries', () => {
   it('image-processing cannot import react, supabase or other workspace packages', async () => {
     expect(

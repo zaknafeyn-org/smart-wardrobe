@@ -62,6 +62,9 @@ importers:
       '@smart-wardrobe/outfit-editor':
         specifier: workspace:*
         version: link:../../packages/outfit-editor
+      '@smart-wardrobe/transfer':
+        specifier: workspace:*
+        version: link:../../packages/transfer
       '@smart-wardrobe/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -132,6 +135,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.4
       jsdom:
         specifier: ^31.3.0
         version: 31.3.0
@@ -201,6 +207,22 @@ importers:
       '@smart-wardrobe/config':
         specifier: workspace:*
         version: link:../config
+
+  packages/transfer:
+    dependencies:
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.4
+      papaparse:
+        specifier: ^5.5.3
+        version: 5.7.2
+    devDependencies:
+      '@smart-wardrobe/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/papaparse':
+        specifier: ^5.3.16
+        version: 5.5.3
 
   packages/ui:
     dependencies:
@@ -1136,6 +1158,9 @@ packages:
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
+  '@types/papaparse@5.5.3':
+    resolution: {integrity: sha512-sIPjMQNgLRk4ZaZHRDv89N9h3017DEVqSLqwjbkvh5Jdv+hgotdaT2U/wRSDbNCqWKOFm8pPWYPBJe3UaxV2mQ==}
+
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
@@ -1533,6 +1558,9 @@ packages:
       picomatch:
         optional: true
 
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
+
   file-entry-cache@11.1.7:
     resolution: {integrity: sha512-aSZGs82wJcgA4Glc/SYnd93U8Odp/p2NhksStVjstLTS4aqKShQ2MKP13iE+yVibPCAhr/kePUSceis7dcSs3A==}
 
@@ -1906,6 +1934,9 @@ packages:
   p-locate@5.0.0:
     resolution: {integrity: sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==}
     engines: {node: '>=10'}
+
+  papaparse@5.7.2:
+    resolution: {integrity: sha512-yRPSoKeuvndaxIyK7YYBQ0ZA9OvF7DkDIH4PYB5Ro7lUi3nB8hQhqELHlJ1DwyrTa25jORyhyiG0OsN1RbBdhA==}
 
   parse5-parser-stream@8.1.1:
     resolution: {integrity: sha512-hMcVbbUJcQmP8rURWUdYrT1flRiBiBVjq/RYGguJpDUgIXSqdYKlE0CxthmdMWoSlBAuL5bUBa73g0pttSy7Hw==}
@@ -3253,6 +3284,10 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
+  '@types/papaparse@5.5.3':
+    dependencies:
+      '@types/node': 26.6.12
+
   '@types/pg@8.23.1':
     dependencies:
       '@types/node': 26.6.12
@@ -3650,6 +3685,8 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
+  fflate@0.8.4: {}
+
   file-entry-cache@11.1.7:
     dependencies:
       flat-cache: 6.1.25
@@ -3954,6 +3991,8 @@ snapshots:
   p-locate@5.0.0:
     dependencies:
       p-limit: 3.1.0
+
+  papaparse@5.7.2: {}
 
   parse5-parser-stream@8.1.1:
     dependencies:

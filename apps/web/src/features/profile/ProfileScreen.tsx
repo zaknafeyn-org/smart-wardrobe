@@ -168,6 +168,12 @@ export function ProfileScreen({ auth }: { auth: ActiveAuth }) {
         >
           {t('profile.manageDictionaries')}
         </Link>
+        <Link
+          to="/profile/import"
+          className="flex min-h-11 items-center rounded-card border border-line px-3"
+        >
+          {t('profile.importGarments')}
+        </Link>
       </nav>
       <Button onClick={signOut}>{t('auth.signOut')}</Button>
     </section>

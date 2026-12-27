@@ -415,7 +415,8 @@
     },
     "manageCategories": "Catégories",
     "manageDictionaries": "Étiquettes, emplacements et couleurs",
-    "organize": "Organisation"
+    "organize": "Organisation",
+    "importGarments": "Importer des vêtements depuis un ZIP"
   },
   "taxonomy": {
     "tops": "Hauts",
@@ -594,6 +595,115 @@
       "tooMany": "Un lot ne peut contenir que {{max}} photos. Les autres ont été ignorées.",
       "stopped": "L’envoi s’est arrêté. Les photos non envoyées sont toujours là.",
       "done": "Terminé"
+    }
+  },
+  "import": {
+    "title": "Importer des vêtements",
+    "back": "Retour au profil",
+    "intro": "Choisissez un ZIP contenant manifest.csv et un dossier images. Rien n’est ajouté avant que vous ayez vérifié le résultat. 100 vêtements par fichier au maximum.",
+    "choose": "Choisir un fichier ZIP",
+    "opening": "Lecture de l’archive…",
+    "cancel": "Annuler",
+    "another": "Importer un autre fichier",
+    "viewClothes": "Voir les vêtements",
+    "summary": "{{ready}} vêtements sur {{total}} sont prêts à être importés, {{invalid}} ne peuvent pas l’être.",
+    "invalidTitle": "Lignes qui ne peuvent pas être importées",
+    "rowN": "Ligne {{row}}",
+    "needsTitle": "Nouveaux libellés à créer",
+    "needsHint": "Ils n’existent pas encore. Cochez ceux à créer ; les vêtements qui ont besoin d’un libellé non coché ne sont pas importés.",
+    "approveAll": "Tout approuver",
+    "declineAll": "Tout refuser",
+    "usedBy": "lignes {{rows}}",
+    "kind": {
+      "category": "Catégorie",
+      "subcategory": "Sous-catégorie",
+      "tag": "Étiquette",
+      "location": "Lieu",
+      "color": "Couleur"
+    },
+    "dupTitle": "Doublons possibles",
+    "dupChoice": "Que faire de la ligne {{row}}",
+    "skip": "Ignorer",
+    "keep": "Garder",
+    "dup": {
+      "repeated_file": "le même fichier qu’une ligne précédente",
+      "same_in_batch": "identique au fichier d’une ligne précédente",
+      "in_wardrobe": "déjà dans votre garde-robe"
+    },
+    "warn": {
+      "unknown_header": "Colonne inconnue (ignorée)",
+      "unreferenced_image": "Image utilisée par aucune ligne"
+    },
+    "estimate": "Import de {{items}} vêtements, jusqu’à {{size}} avant optimisation.",
+    "left": "Vous pouvez encore ajouter {{items}} vêtements et {{size}}.",
+    "overQuota": "C’est plus que la place disponible. Les lignes au-delà de la limite ne seront pas importées et pourront être relancées plus tard.",
+    "start_one": "Importer {{count}} vêtement",
+    "start_other": "Importer {{count}} vêtements",
+    "working": "Import en cours… {{done}} terminé(s).",
+    "result": "{{done}} importé(s), {{failed}} en échec, {{skipped}} ignoré(s).",
+    "retry_one": "Relancer {{count}} ligne en échec",
+    "retry_other": "Relancer {{count}} lignes en échec",
+    "downloadErrors": "Télécharger errors.csv",
+    "status": {
+      "pending": "En attente",
+      "working": "Import",
+      "done": "Importé",
+      "failed": "Échec",
+      "skipped": "Ignoré",
+      "invalid": "Non importé"
+    },
+    "refused": {
+      "archive_too_large": "L’archive dépasse la limite (200 Mo compressée, 400 Mo décompressée).",
+      "not_a_zip": "Ce n’est pas un fichier ZIP.",
+      "zip64_unsupported": "Les archives ZIP64 ne sont pas prises en charge.",
+      "multi_disk": "Les archives fractionnées ne sont pas prises en charge.",
+      "too_many_entries": "L’archive contient trop de fichiers.",
+      "archive_inconsistent": "L’archive est endommagée ou ses tailles ne correspondent pas à son contenu.",
+      "unsafe_path": "L’archive contient un chemin interdit.",
+      "encrypted_entry": "Les archives chiffrées ne sont pas prises en charge.",
+      "symlink_entry": "L’archive contient un lien, ce qui est interdit.",
+      "special_entry": "L’archive contient un fichier spécial, ce qui est interdit.",
+      "unsupported_compression": "L’archive utilise une méthode de compression non prise en charge.",
+      "nested_archive": "Les archives imbriquées sont interdites.",
+      "unexpected_format": "L’archive contient un type de fichier interdit.",
+      "duplicate_path": "L’archive contient deux fichiers de même nom.",
+      "entry_too_large": "Un fichier de l’archive dépasse 20 Mo.",
+      "corrupt_entry": "Un fichier de l’archive est endommagé.",
+      "manifest_missing": "L’archive n’a pas de manifest.csv à la racine.",
+      "manifest_empty": "manifest.csv ne contient aucune ligne.",
+      "duplicate_header": "manifest.csv répète un nom de colonne.",
+      "missing_column": "manifest.csv exige les colonnes image et category.",
+      "too_many_rows": "manifest.csv a plus de 100 lignes. Découpez-le en fichiers de 100.",
+      "csv_invalid": "manifest.csv n’est pas un CSV valide.",
+      "unreadable": "Le fichier n’a pas pu être lu."
+    },
+    "issue": {
+      "required": "Une valeur obligatoire est vide.",
+      "invalid_season": "Saisons : spring, summer, autumn, winter ou all seul.",
+      "invalid_favorite": "Favori doit valoir true ou false.",
+      "image_missing": "Le fichier image n’est pas dans l’archive.",
+      "unsafe_image_path": "Le chemin de l’image est interdit.",
+      "unsupported_image": "Le fichier n’est pas une image prise en charge.",
+      "ambiguous_label": "Plusieurs entrées existantes portent ce nom."
+    },
+    "outcome": {
+      "declined": "un nouveau libellé n’a pas été approuvé",
+      "ambiguous_label": "nom ambigu",
+      "skipped_duplicate": "doublon ignoré",
+      "item_limit": "limite de vêtements atteinte",
+      "byte_limit": "limite de stockage atteinte",
+      "global_limit": "capacité du service atteinte",
+      "rate_limited": "trop de requêtes",
+      "too_large": "fichier trop volumineux",
+      "undecodable": "image illisible",
+      "empty_image": "aucun contenu visible",
+      "too_complex": "image trop complexe",
+      "network": "connexion perdue",
+      "details_failed": "détails non enregistrés",
+      "upload_failed": "envoi échoué",
+      "invalid_image": "image refusée",
+      "payload_too_large": "image trop volumineuse",
+      "invalid_category": "catégorie introuvable"
     }
   }
 }

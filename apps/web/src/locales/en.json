@@ -412,7 +412,8 @@
     },
     "manageCategories": "Categories",
     "manageDictionaries": "Tags, locations and colors",
-    "organize": "Organize"
+    "organize": "Organize",
+    "importGarments": "Import garments from ZIP"
   },
   "taxonomy": {
     "tops": "Tops",
@@ -590,6 +591,115 @@
       "tooMany": "Only {{max}} photos fit in one batch. The rest were ignored.",
       "stopped": "The upload stopped. Photos not sent yet are still here.",
       "done": "Done"
+    }
+  },
+  "import": {
+    "title": "Import garments",
+    "back": "Back to profile",
+    "intro": "Choose a ZIP with a manifest.csv and an images folder. Nothing is added until you have reviewed the result. Up to 100 garments per file.",
+    "choose": "Choose ZIP file",
+    "opening": "Reading the archive…",
+    "cancel": "Cancel",
+    "another": "Import another file",
+    "viewClothes": "View clothes",
+    "summary": "{{ready}} of {{total}} garments are ready to import, {{invalid}} cannot be imported.",
+    "invalidTitle": "Rows that cannot be imported",
+    "rowN": "Row {{row}}",
+    "needsTitle": "New labels to create",
+    "needsHint": "These do not exist yet. Tick the ones you want created; garments that need an unticked label are not imported.",
+    "approveAll": "Approve all",
+    "declineAll": "Decline all",
+    "usedBy": "rows {{rows}}",
+    "kind": {
+      "category": "Category",
+      "subcategory": "Subcategory",
+      "tag": "Tag",
+      "location": "Location",
+      "color": "Color"
+    },
+    "dupTitle": "Possible duplicates",
+    "dupChoice": "What to do with row {{row}}",
+    "skip": "Skip",
+    "keep": "Keep",
+    "dup": {
+      "repeated_file": "the same file as an earlier row",
+      "same_in_batch": "identical to the file of an earlier row",
+      "in_wardrobe": "already in your wardrobe"
+    },
+    "warn": {
+      "unknown_header": "Unknown column (ignored)",
+      "unreferenced_image": "Image not used by any row"
+    },
+    "estimate": "Importing {{items}} garments, up to {{size}} before optimization.",
+    "left": "You can still add {{items}} garments and {{size}}.",
+    "overQuota": "This is more than you have room for. Rows beyond the limit will stay unimported and can be retried later.",
+    "start_one": "Import {{count}} garment",
+    "start_other": "Import {{count}} garments",
+    "working": "Importing… {{done}} done.",
+    "result": "{{done}} imported, {{failed}} failed, {{skipped}} skipped.",
+    "retry_one": "Retry {{count}} failed row",
+    "retry_other": "Retry {{count}} failed rows",
+    "downloadErrors": "Download errors.csv",
+    "status": {
+      "pending": "Waiting",
+      "working": "Importing",
+      "done": "Imported",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "invalid": "Not imported"
+    },
+    "refused": {
+      "archive_too_large": "The archive is larger than the limit (200 MB compressed, 400 MB unpacked).",
+      "not_a_zip": "This is not a ZIP file.",
+      "zip64_unsupported": "ZIP64 archives are not supported.",
+      "multi_disk": "Split archives are not supported.",
+      "too_many_entries": "The archive has too many files.",
+      "archive_inconsistent": "The archive is damaged or its sizes do not match its contents.",
+      "unsafe_path": "The archive contains a path that is not allowed.",
+      "encrypted_entry": "Encrypted archives are not supported.",
+      "symlink_entry": "The archive contains a link, which is not allowed.",
+      "special_entry": "The archive contains a special file, which is not allowed.",
+      "unsupported_compression": "The archive uses an unsupported compression method.",
+      "nested_archive": "Archives inside archives are not allowed.",
+      "unexpected_format": "The archive contains a file type that is not allowed.",
+      "duplicate_path": "The archive contains two files with the same name.",
+      "entry_too_large": "A file in the archive is larger than 20 MB.",
+      "corrupt_entry": "A file in the archive is damaged.",
+      "manifest_missing": "The archive has no manifest.csv at its top level.",
+      "manifest_empty": "manifest.csv has no garment rows.",
+      "duplicate_header": "manifest.csv repeats a column name.",
+      "missing_column": "manifest.csv needs both an image and a category column.",
+      "too_many_rows": "manifest.csv has more than 100 rows. Split it into files of 100.",
+      "csv_invalid": "manifest.csv is not valid CSV.",
+      "unreadable": "The file could not be read."
+    },
+    "issue": {
+      "required": "A required value is empty.",
+      "invalid_season": "Seasons must be spring, summer, autumn, winter or all on its own.",
+      "invalid_favorite": "Favorite must be true or false.",
+      "image_missing": "The image file is not in the archive.",
+      "unsafe_image_path": "The image path is not allowed.",
+      "unsupported_image": "The file is not a supported picture.",
+      "ambiguous_label": "More than one existing entry has this name."
+    },
+    "outcome": {
+      "declined": "a new label was not approved",
+      "ambiguous_label": "ambiguous name",
+      "skipped_duplicate": "duplicate skipped",
+      "item_limit": "item limit reached",
+      "byte_limit": "storage limit reached",
+      "global_limit": "service capacity reached",
+      "rate_limited": "too many requests",
+      "too_large": "file too large",
+      "undecodable": "could not read the image",
+      "empty_image": "no visible content",
+      "too_complex": "image too complex",
+      "network": "connection lost",
+      "details_failed": "details not saved",
+      "upload_failed": "upload failed",
+      "invalid_image": "image not accepted",
+      "payload_too_large": "image too large",
+      "invalid_category": "category missing"
     }
   }
 }

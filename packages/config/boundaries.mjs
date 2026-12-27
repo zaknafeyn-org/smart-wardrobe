@@ -74,6 +74,23 @@ export const boundaryRules = [
     },
   },
   {
+    // Import and export formats are browser-pure: no framework, no backend, no other workspace package.
+    files: ['packages/transfer/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...frameworkPatterns, '@smart-wardrobe/*'],
+              message: 'transfer must stay free of frameworks and the backend (ADR 0002).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // React components never call Supabase or repositories directly; feature hooks (.ts) do.
     // Disjoint blocks: flat config lets a later matching block replace an earlier rule entirely.
     files: ['apps/web/src/features/**/*.tsx'],

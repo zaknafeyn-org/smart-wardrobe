@@ -89,3 +89,4 @@ export {
   type OutfitView,
 } from './outfits'
 export * from './lifecycle'
+export { getCapacity, type Capacity } from './capacity'
