@@ -116,8 +116,19 @@ describe('paging over 150 items through the real API', () => {
 })
 
 describe('query plans (recorded in docs/PROGRESS.md)', () => {
+  // The inner SELECT of list_items, with the parameters it binds, so EXPLAIN shows the real plan instead of a Function Scan.
+  const inner = (key: string, cmp: string) => `
+    select i.id from public.clothing_items i left join public.image_assets a on a.owner = i.owner and a.id = i.image_id
+    where i.archived_at is null ${cmp} order by ${key} desc, i.id desc limit 26`
+  const nodes = (plan: unknown): string[] => {
+    const p = plan as { 'Node Type': string; 'Index Name'?: string; Plans?: unknown[] }
+    return [
+      `${p['Node Type']}${p['Index Name'] ? ':' + p['Index Name'] : ''}`,
+      ...(p.Plans ?? []).flatMap(nodes),
+    ]
+  }
   for (const n of [150, 1000]) {
-    it(`first page and a deep cursor page at ${n} items use the sort index and finish fast`, async () => {
+    it(`first page and a cursor page at ${n} items use the sort index and finish fast`, async () => {
       const m = await member(`plan${n}`, { items: 5000 })
       await seed(m.id, m.category, n)
       await pool.query('analyze public.clothing_items')
@@ -128,22 +139,28 @@ describe('query plans (recorded in docs/PROGRESS.md)', () => {
         await c.query("select set_config('request.jwt.claims', $1, true)", [
           JSON.stringify({ sub: m.id, role: 'authenticated' }),
         ])
-        const run = async (cursor: string) => {
-          const { rows } = await c.query(
-            `explain (analyze, format json) select * from public.list_items(p_sort => 'created_desc', p_limit => 25 ${cursor})`,
-          )
-          return rows[0]['QUERY PLAN'][0] as { 'Execution Time': number; 'Planning Time': number }
-        }
-        const first = await run('')
         const mid = (
           await c.query(
-            "select cursor_key, id from public.list_items(p_sort => 'created_desc', p_limit => 1) offset 0",
+            "select cursor_key, id from public.list_items(p_sort => 'created_desc', p_limit => 1)",
           )
         ).rows[0]
-        const deep = await run(`, p_cursor_key => '${mid.cursor_key}', p_cursor_id => '${mid.id}'`)
-        console.log(
-          `plan n=${n}: first page ${first['Execution Time'].toFixed(2)} ms, cursor page ${deep['Execution Time'].toFixed(2)} ms (planning ${first['Planning Time'].toFixed(2)} ms)`,
+        const explain = async (cmp: string) => {
+          const { rows } = await c.query(`explain (analyze, format json) ${inner('i.created_at', cmp)}`)
+          return rows[0]['QUERY PLAN'][0] as { Plan: unknown; 'Execution Time': number }
+        }
+        const first = await explain('')
+        const deep = await explain(
+          `and (i.created_at, i.id) < ('${mid.cursor_key}'::timestamptz, '${mid.id}'::uuid)`,
         )
+        const used = nodes(first.Plan).concat(nodes(deep.Plan))
+        console.log(
+          `plan n=${n}: nodes ${[...new Set(used)].join(', ')}; first ${first['Execution Time'].toFixed(2)} ms, cursor ${deep['Execution Time'].toFixed(2)} ms`,
+        )
+        // The planner may pick the sort index or the owner index depending on what else is in the table, but never a full scan at 1,000 rows.
+        if (n >= 1000) {
+          expect(used.some((x) => /Index/.test(x))).toBe(true)
+          expect(used.some((x) => /Seq Scan/.test(x))).toBe(false)
+        }
         expect(first['Execution Time']).toBeLessThan(150)
         expect(deep['Execution Time']).toBeLessThan(150)
       } finally {

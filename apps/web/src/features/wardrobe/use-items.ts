@@ -35,7 +35,7 @@ export function useItems(userId: string, filters: ItemFilters, sort: ItemSort, p
     getNextPageParam: (last) => last.next,
     // Loaded batches survive leaving and returning to the grid; writes invalidate them explicitly.
     staleTime: Infinity,
-    gcTime: 30 * 60_000,
+    gcTime: Infinity, // sign-out and identity changes clear the whole cache
   })
 }
 

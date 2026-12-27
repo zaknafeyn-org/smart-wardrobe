@@ -38,8 +38,8 @@ alter table public.clothing_tags enable row level security;
 alter table public.clothing_colors enable row level security;
 revoke all on public.clothing_tags, public.clothing_colors from anon, authenticated;
 grant select on public.clothing_tags, public.clothing_colors to authenticated;
-create policy clothing_tags_own on public.clothing_tags for select to authenticated using (owner = (select auth.uid()) and private.is_active_member());
-create policy clothing_colors_own on public.clothing_colors for select to authenticated using (owner = (select auth.uid()) and private.is_active_member());
+create policy clothing_tags_own on public.clothing_tags for select to authenticated using (owner = (select auth.uid()) and (select private.is_active_member()));
+create policy clothing_colors_own on public.clothing_colors for select to authenticated using (owner = (select auth.uid()) and (select private.is_active_member()));
 
 -- Every write path (edit, bulk, taxonomy reassignment, later image replacement) feeds "newest updated" and revision checks.
 create or replace function private.touch_item() returns trigger language plpgsql set search_path = '' as $$
@@ -197,3 +197,6 @@ grant execute on function public.list_items(boolean, text, uuid, uuid, text[], u
 drop policy items_own on public.clothing_items;
 create policy items_own on public.clothing_items for select to authenticated
   using (owner = (select auth.uid()) and (select private.is_active_member()));
+-- list_items also reads image_assets and tags per row. Same treatment (ALTER keeps the command and role).
+alter policy image_assets_owner_read on public.image_assets using (owner = (select auth.uid()) and (select private.is_active_member()));
+alter policy tags_own on public.tags using (owner = (select auth.uid()) and (select private.is_active_member()));

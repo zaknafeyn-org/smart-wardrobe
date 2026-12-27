@@ -167,6 +167,14 @@ test.describe('dialog history and focus on real items', () => {
     const card = page.getByRole('button', { name: 'Open Item 005' })
     await card.click()
     await expect(page.getByRole('dialog')).toBeVisible()
+    await expect
+      .poll(() =>
+        page
+          .getByRole('dialog')
+          .locator('img')
+          .evaluate((i: HTMLImageElement) => i.naturalWidth),
+      )
+      .toBeGreaterThan(0) // the main image loads in the detail
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(card).toBeFocused()
@@ -201,6 +209,15 @@ test('grid columns follow the saved per-device preference', async ({ page }) => 
   const who = await newMember('cols')
   await openWithItems(page, who, 12)
   await expect(cards(page).first()).toBeVisible()
+  // the thumbnail really arrived through the private bucket and decoded (not just an empty grey box)
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-testid="grid"] img')
+        .first()
+        .evaluate((i: HTMLImageElement) => i.naturalWidth),
+    )
+    .toBeGreaterThan(0)
   const cols = () =>
     page.getByTestId('grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
   expect(await cols()).toBe(2)

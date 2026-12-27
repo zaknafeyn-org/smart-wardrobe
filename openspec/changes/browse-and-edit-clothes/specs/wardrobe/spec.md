@@ -18,9 +18,13 @@ Loading more items SHALL continue strictly after the last item of the current so
 - **WHEN** a filter changes before the previous response arrives
 - **THEN** only results of the newest filter are shown
 
-### Requirement: Session state
-Filters, loaded batches, selection and scroll position SHALL persist while the member navigates elsewhere in the same session and SHALL be removed on sign-out.
+### Requirement: Selection and sign-out hygiene
+The grid's accepted session persistence (filters, loaded batches, scroll) SHALL also keep a multi-selection while the member navigates elsewhere, SHALL clear the selection and scroll position when the filter, sort or view changes, and SHALL remove all of this state on sign-out or when a different member signs in.
 
 #### Scenario: A different member signs in
 - **WHEN** a member signs out and another signs in on the same browser
-- **THEN** none of the previous filters or selection appear
+- **THEN** none of the previous filters, search text, selection or loaded items appear
+
+#### Scenario: The list changes under a selection
+- **WHEN** a member changes a filter while items are selected
+- **THEN** the selection is cleared so a bulk action cannot reach items that are no longer shown
