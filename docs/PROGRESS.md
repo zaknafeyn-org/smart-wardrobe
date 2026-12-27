@@ -27,8 +27,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 11b / manage-share-links     | 724aab9          | See "Phase 11b evidence"                              | Real-device clipboard and share behaviour; edge function not deployed                                         |
 | 12a / administer-accounts    | 7587d2c          | See "Phase 12a evidence"                              | Concurrent demotion verified with two real sessions; real-device checks pending                               |
 | 12b / delete-account         | 705eb8e          | See "Phase 12b evidence"                              | Google re-authentication on a real device; scheduled cleanup not wired on a host                              |
-| 13a / installable-shell      | (this commit)    | See "Phase 13a evidence"                              | Installing on a real iPhone and Android phone; the hosted headers; a real update prompt on a deployed version |
-| 13b / accessibility-pass     | (this commit)    | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
+| 13a / installable-shell      | 4325593          | See "Phase 13a evidence"                              | Installing on a real iPhone and Android phone; the hosted headers; a real update prompt on a deployed version |
+| 13b / accessibility-pass     | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
