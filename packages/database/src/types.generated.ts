@@ -582,6 +582,11 @@ isOneToOne: true
 "revoke_invitation":
 { Args: { "invitation_id": string }; Returns: undefined
                            },
+"suggest_for_category":
+{ Args: { "p_category": string,"p_limit"?: number }; Returns: {
+              "kind": string,"ref": string,"uses": number
+            }[]
+                           },
 "taxonomy_item_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "category_id": string,"item_count": number,"subcategory_id": string

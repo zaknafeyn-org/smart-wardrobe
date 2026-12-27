@@ -12,6 +12,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 5 / process-private-images   | cc54e85..5e3dda0 | See "Phase 5 evidence"                                | Physical iPhone upload, hosted cleanup schedule and function limits                            | Phase 6 (browse and edit clothes) |
 | 6a / browse-and-edit-clothes | 14da34d..8569385 | See "Phase 6a evidence"                               | Physical iPhone browse and edit; hosted plans; usage filters and sorts (phase 8)               |
 | 6b / replace-item-image      | 0894df8..1117111 | See "Phase 6b evidence"                               | Physical iPhone replace; hosted cleanup schedule; multi-file review and suggestions (deferred) |
+| 6c / review-multiple-uploads | see git log      | See "Phase 6c evidence"                               | Physical iPhone batch run; hosted rate limit; crop UI (deferred)                               |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -252,6 +253,26 @@ One `db:test` run reported FAIL once and its output was not captured, so the fai
 - Multi-file review, duplicate checks across a batch and tag and brand suggestions are the next change (`review-multiple-uploads`); the crop UI is not built.
 - Linked outfit previews, used/unused filter and usage sorts wait for outfits.
 
+## Phase 6c evidence (review-multiple-uploads)
+
+What now works, on the local stack: `/clothes/review` takes up to 60 photos. Files are decoded and encoded one at a time in the worker, flagged as exact duplicates of an image the owner already has or of an earlier file in the batch (flag only; Skip is one tap), given a batch category with per-row category, subcategory and name overrides, and uploaded one at a time through the existing handler. A rate-limited row pauses with a visible countdown (15, 30, 60 s, at most five tries) and retries with the same operation key. A reached item, byte or global limit stops the batch and leaves unsent files ready. An unreadable file fails on its own row and never reserves capacity. Suggestions come from `suggest_for_category` (security invoker, so only the caller's own garments): the most used tags and brands in the chosen category as one-tap chips, saved with the revision-checked edit right after creation (the row says so if that second step fails).
+
+| Check                        | Result                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pgTAP `suggestions.test.sql` | 9 assertions: ranking by use inside the category, archived and other-category items ignored, per-kind limit, other owners see nothing of it, anonymous refused, SECURITY INVOKER.                                                                                                                                                                                                                                            |
+| Unit                         | review-queue 10 (duplicates, uploadable rows, backoff and give-up, which errors stop a batch, summary, retry keeps the key); suggestions client 2. Totals: database 87, web 51.                                                                                                                                                                                                                                              |
+| E2E                          | 75 of 75 on Chromium and WebKit. Four new tests: duplicates flagged and skipped rows never sent with independent row edits; unreadable file fails alone without a reservation; suggestions shown from own data only (another member's brand never appears) and saved on the item; 30 filler reservations make the batch pause, then (with the window freed and the page clock advanced) both files become exactly two items. |
+| Mutations                    | A rate-limited row failing instead of pausing fails the rate e2e; dropping the in-batch duplicate flag fails two unit tests. Minting a new key on retry is not caught by e2e (the paused request never reached the server); the replay guarantee itself is covered by the existing upload integration tests.                                                                                                                 |
+| Other                        | format, lint (0 warnings), typecheck, full integration (59), pgTAP, db:types:check, spec:validate and production build pass.                                                                                                                                                                                                                                                                                                 |
+
+## Risks / not verified (phase 6c)
+
+- No physical iPhone batch run (memory with 60 decoded photos is unmeasured on a phone). The cap of 60 is a guess to be checked on the device.
+- Hosted rate limit and timings unmeasured; the pause countdown uses real time and is tested with a fake page clock.
+- Tags and brand are a second request; a crash in between leaves an item without them (the row reports the failure when it is observable).
+- Leaving the screen discards unfinished rows; there is no draft persistence.
+- Crop UI, outfit-based suggestions and used/unused filters are not built.
+
 ## Next task
 
-Phase 7: compose an outfit (see IMPLEMENTATION_PLAN.md). Unscheduled leftovers from phases 5 and 6: multi-file review, tag and brand suggestions, crop UI, physical iPhone runs, hosted cleanup schedule.
+Phase 7: compose an outfit (see IMPLEMENTATION_PLAN.md). Phase 6 is complete apart from the crop UI and physical iPhone runs (Phases 5, 6a, 6b, 6c).

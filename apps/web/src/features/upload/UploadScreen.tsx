@@ -94,9 +94,14 @@ export function UploadScreen({ auth }: { auth: ActiveAuth }) {
 
   return (
     <section aria-labelledby="up-h" className="mx-auto flex max-w-xl flex-col gap-4 p-4 pb-24">
-      <Link to="/clothes" className="inline-flex min-h-11 items-center text-sm text-muted underline">
-        {t('upload.backToClothes')}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link to="/clothes" className="inline-flex min-h-11 items-center text-sm text-muted underline">
+          {t('upload.backToClothes')}
+        </Link>
+        <Link to="/clothes/review" className="inline-flex min-h-11 items-center text-sm underline">
+          {t('upload.addSeveral')}
+        </Link>
+      </div>
       <h1 id="up-h" className="font-display text-2xl">
         {t('upload.title')}
       </h1>

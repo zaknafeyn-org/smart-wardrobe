@@ -65,3 +65,4 @@ export {
   type Page,
   type Season,
 } from './items'
+export { suggestForCategory, type Suggestions } from './suggestions'

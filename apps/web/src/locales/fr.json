@@ -369,6 +369,37 @@
     "errNetwork": "Pas de connexion. Votre photo est prête, vous pouvez réessayer.",
     "errGeneric": "Une erreur est survenue. Réessayez.",
     "errConflict": "L’image de cet article a été modifiée ailleurs. Rechargez puis réessayez.",
-    "errNotFound": "Cet article n’existe plus."
+    "errNotFound": "Cet article n’existe plus.",
+    "addSeveral": "Ajouter plusieurs photos",
+    "review": {
+      "title": "Ajouter plusieurs articles",
+      "choose": "Choisir des photos",
+      "hint": "Jusqu’à {{max}} photos. Chacune est préparée sur votre appareil et envoyée une par une.",
+      "batchCategory": "Catégorie pour toutes",
+      "sameAsBatch": "Comme ci-dessus",
+      "chooseCategory": "Choisissez une catégorie",
+      "name": "Nom (facultatif)",
+      "skip": "Ignorer cette photo",
+      "duplicateExisting": "Vous avez déjà ajouté une image issue de ce même fichier.",
+      "duplicateBatch": "Ce même fichier apparaît plus haut dans ce lot.",
+      "start": "Envoyer",
+      "uploading": "Envoi…",
+      "summary": "{{done}} ajoutés, {{failed}} en échec, {{skipped}} ignorés, {{waiting}} en attente",
+      "paused": "Trop d’envois en peu de temps. Nouvel essai dans {{seconds}} s…",
+      "pausedRow": "En attente d’un nouvel essai",
+      "needCategory": "Choisissez une catégorie pour chaque photo conservée.",
+      "retryFailed": "Réessayer les échecs",
+      "remove": "Retirer",
+      "tagSuggestions": "Étiquettes suggérées",
+      "brandSuggestions": "Marques suggérées",
+      "brand": "Marque (facultatif)",
+      "metadataFailed": "L’article a été ajouté, mais ses étiquettes ou sa marque n’ont pas pu être enregistrées. Modifiez l’article pour les ajouter.",
+      "rowDone": "Ajouté",
+      "rowFailed": "Non ajouté",
+      "processing": "Préparation…",
+      "tooMany": "Un lot ne peut contenir que {{max}} photos. Les autres ont été ignorées.",
+      "stopped": "L’envoi s’est arrêté. Les photos non envoyées sont toujours là.",
+      "done": "Terminé"
+    }
   }
 }

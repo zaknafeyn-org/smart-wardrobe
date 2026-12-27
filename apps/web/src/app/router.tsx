@@ -4,7 +4,7 @@ import { OutfitsScreen } from '../features/outfits'
 import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
-import { UploadScreen } from '../features/upload'
+import { ReviewScreen, UploadScreen } from '../features/upload'
 import { ClothesScreen, ItemEditScreen } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
 import { TabBar } from './TabBar'
@@ -73,6 +73,13 @@ const upload = createRoute({
     return <AuthGate>{(auth) => <UploadScreen auth={auth} />}</AuthGate>
   },
 })
+const review = createRoute({
+  getParentRoute: () => root,
+  path: '/clothes/review',
+  component: function ReviewRoute() {
+    return <AuthGate>{(auth) => <ReviewScreen auth={auth} />}</AuthGate>
+  },
+})
 const categories = createRoute({
   getParentRoute: () => root,
   path: '/profile/categories',
@@ -97,6 +104,7 @@ export const router = createRouter({
     collections,
     profile,
     upload,
+    review,
     categories,
     dictionaries,
   ]),

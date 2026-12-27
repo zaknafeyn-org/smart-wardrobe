@@ -365,6 +365,37 @@
     "errNetwork": "No connection. Your photo is ready, so you can try again.",
     "errGeneric": "Something went wrong. Try again.",
     "errConflict": "This item's image was changed elsewhere. Reload and try again.",
-    "errNotFound": "This item no longer exists."
+    "errNotFound": "This item no longer exists.",
+    "addSeveral": "Add several photos",
+    "review": {
+      "title": "Add several items",
+      "choose": "Choose photos",
+      "hint": "Up to {{max}} photos. Each is prepared on your device and uploaded one at a time.",
+      "batchCategory": "Category for all",
+      "sameAsBatch": "Same as above",
+      "chooseCategory": "Choose a category",
+      "name": "Name (optional)",
+      "skip": "Skip this photo",
+      "duplicateExisting": "You already added an image from this exact file.",
+      "duplicateBatch": "This exact file appears earlier in this batch.",
+      "start": "Upload",
+      "uploading": "Uploading…",
+      "summary": "{{done}} added, {{failed}} failed, {{skipped}} skipped, {{waiting}} waiting",
+      "paused": "Too many uploads in a short time. Retrying in {{seconds}} s…",
+      "pausedRow": "Waiting to retry",
+      "needCategory": "Choose a category for every photo you are keeping.",
+      "retryFailed": "Retry failed",
+      "remove": "Remove",
+      "tagSuggestions": "Suggested tags",
+      "brandSuggestions": "Suggested brands",
+      "brand": "Brand (optional)",
+      "metadataFailed": "The item was added, but its tags or brand could not be saved. Edit the item to add them.",
+      "rowDone": "Added",
+      "rowFailed": "Not added",
+      "processing": "Preparing…",
+      "tooMany": "Only {{max}} photos fit in one batch. The rest were ignored.",
+      "stopped": "The upload stopped. Photos not sent yet are still here.",
+      "done": "Done"
+    }
   }
 }
