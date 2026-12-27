@@ -100,7 +100,7 @@ export function useReview(userId: string, defaults: Defaults) {
               status: 'ready',
               sourceHash: hash,
               opKey: crypto.randomUUID(),
-              previewUrl: bytesUrl(out.prepared.main.bytes),
+              previewUrl: bytesUrl(out.prepared.thumb.bytes),
             })
           } catch (e) {
             patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })

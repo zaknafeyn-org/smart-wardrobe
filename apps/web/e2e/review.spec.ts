@@ -220,3 +220,31 @@ test('a batch beyond the per-minute limit pauses, then resumes with the same key
   await expect(page.getByTestId('review-summary')).toContainText('2 added', { timeout: 30_000 })
   expect(await itemsOf(owner)).toHaveLength(2)
 })
+
+test('a reached item limit stops the batch: finished rows stay, unsent rows stay ready, nothing more is created', async ({
+  page,
+}) => {
+  const { owner } = await open(page, 'rv-limit')
+  await withDb(async (db) =>
+    db.query('update public.user_quotas set max_items = 1 where user_id = $1', [owner]),
+  )
+  await files(page, [
+    { name: 'l1.png', buffer: png(8) },
+    { name: 'l2.png', buffer: png(9) },
+    { name: 'l3.png', buffer: png(10) },
+  ])
+  await page.getByLabel('Category for all').selectOption({ label: 'Tops' })
+  await expect(rows(page).nth(2)).toHaveAttribute('data-status', 'ready', { timeout: 30_000 })
+  await page.getByRole('button', { name: 'Upload', exact: true }).click()
+  await expect(page.getByRole('alert').filter({ hasText: 'The upload stopped' })).toContainText(
+    'item limit',
+    {
+      timeout: 30_000,
+    },
+  )
+  await expect(page.getByTestId('review-summary')).toContainText('1 added')
+  await expect(page.getByTestId('review-summary')).toContainText('1 failed')
+  await expect(page.getByTestId('review-summary')).toContainText('1 waiting')
+  await expect(rows(page).nth(2)).toHaveAttribute('data-status', 'ready')
+  expect(await itemsOf(owner)).toHaveLength(1)
+})
