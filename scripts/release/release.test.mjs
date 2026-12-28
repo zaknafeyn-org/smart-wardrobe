@@ -96,6 +96,18 @@ test('the experimental cutout has its own budget and may not be precached', () =
   assert.ok(model.problems.some((p) => /precaches/.test(p)))
 })
 
+test('the ONNX runtime may not sit in a generically named script', () => {
+  const r = checkBundle(
+    dist({ 'assets/index-a.js': 'console.log(1)', 'assets/worker-x.js': 'new InferenceSession()' }),
+  )
+  assert.ok(r.problems.some((p) => /outside the experiment/.test(p)))
+  assert.deepEqual(
+    checkBundle(dist({ 'assets/index-a.js': '1', 'assets/local-cutout-x.js': 'new InferenceSession()' }))
+      .problems,
+    [],
+  )
+})
+
 test('the changelog groups conventional subjects', () => {
   const c = changelog(['feat(images): a', 'fix: b', 'docs(progress): c', 'random words'])
   assert.deepEqual(c, { feat: ['images: a'], fix: ['b'], docs: ['progress: c'], other: ['random words'] })

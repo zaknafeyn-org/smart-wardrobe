@@ -34,7 +34,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
 | 14 / release-rehearsals            | 88a1811..2d1dbc7 | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
 | 14 / backend-unavailable-notice    | e3c0c35          | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
-| 15 / local-cutouts                 | (this branch)    | See "Phase 15 evidence"                               | Download, speed and memory of the experiment on a real phone; weight licence                                  |
+| 15 / local-cutouts                 | 16f9c23..8b1ff19 | See "Phase 15 evidence"                               | Download, speed and memory of the experiment on a real phone; weight licence                                  |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -741,9 +741,11 @@ An experimental on-device cutout, **off by default**. Full write-up, numbers and
 - Built: `packages/local-cutout` (onnxruntime-web 1.31.1, single thread, own worker, SHA-256 verified before use, terminate = cancel); `EditOps.mask` in image-processing (applied before crop, turns and flip; an all-or-nothing mask counts as unavailable); runtime flag `localStorage` `sw.experiment.localCutout` = `on`; the offer on the single-upload screen only after the plain-wall method reports unavailable; en, uk, fr strings. Lint boundaries: only `use-smart-cutout.ts` may import the package (tested).
 - Isolation, measured: entry 272.7 KB gzip (budget 320 KB; was about 271), experiment files 34.8 KB gzip under their own 60 KB budget and outside the shell total. The generated `sw.js` lists none of `local-cutout-*`, `ort-wasm-*` or the model (inspected), and `release:bundle` now fails if it does. First-use download measured in a browser test: about 8.1 MB on the wire from the production preview server, about 19.9 MB uncompressed from the dev server, desktop Chromium.
 - Tests: image-processing 68 pass (mask tests added), `local-cutout` 4, config boundaries 11, `release:test` 15, `spec:validate` 14. `local-cutout.spec.ts` on Chromium and the installed-app project: flag off requests nothing (context level, so the service worker's install is included) and Cache Storage holds none of it; flag on runs on a generated fixture with no cross-origin or body-carrying request, a preview that Undo reverses and an upload with alpha; cancel keeps and uploads the original; a 404 and wrong bytes each leave the original with a message; an accessibility scan of the offer, preview and failure message. Mutation check: a flag that is always on makes the flag-off test fail.
+- Whole suite, local stack: `pnpm test:e2e` 315 passed, 0 failed, 0 flaky (Chromium, installed-app, Firefox, WebKit). `pnpm audit --prod --audit-level=high`: no known vulnerabilities with `onnxruntime-web` added. Content check of the build: the ONNX runtime appears only in the `local-cutout-*` file, and `release:bundle` now fails on it anywhere else (16 release tests).
 
 ## Risks / not verified (phase 15)
 
+- CI on the branch has not run yet: the model fetch step on the runner, the new spec on Linux headless Chromium and whether the retry turns `main` green are all untested until it does.
 - No physical device: download over mobile data, speed and memory on a phone are unmeasured. WebKit, Firefox and iOS were not run for this experiment (the spec runs on Chromium and the installed-app project only).
 - The browser tests use a generated fixture; quality on real busy-backdrop photos was judged only in the off-repo desktop evaluation.
 - No deployment step ships the model: a deployed build offers the experiment only if the operator adds the model to `public/models`. The weight licence is unresolved.

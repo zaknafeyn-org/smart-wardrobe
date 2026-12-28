@@ -38,6 +38,9 @@ export function checkBundle(dir, { production = false, budget = BUDGET } = {}) {
     if (production && /\.js$/.test(file) && /(127\.0\.0\.1|localhost):543\d\d/.test(text))
       problems.push(`${rel}: contains the local backend address`)
     const gz = gzipSync(readFileSync(file)).length
+    // By content, not only by name: the runtime must not hide in a generically named chunk the service worker precaches.
+    if (/\.m?js$/.test(file) && !isExperiment(rel) && /InferenceSession|onnxruntime/.test(text))
+      problems.push(`${rel}: contains the ONNX runtime outside the experiment files`)
     if (isExperiment(rel)) sizes.experiment += gz
     else if (/\.js$/.test(file)) {
       sizes.scripts += gz
