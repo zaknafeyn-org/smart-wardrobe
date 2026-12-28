@@ -742,6 +742,15 @@ An online device whose requests to the service fail (no answer, or a 5xx) now se
 - Not explained: `import-cutout.spec.ts` "a row whose upload committed" failed once on Firefox (run 52296260337) and is unchanged.
 - CI on the pull request: 296 passed, 8 skipped. The full suite also ran locally on Linux with rootless Podman (`DOCKER_HOST` pointing at the Podman socket): 296 passed, 5 skipped, and only the 3 screenshot tests in `visual.spec.ts` failed; their baselines are macOS-rendered and CI skips them.
 
+## Bundle budget correction
+
+The first Vercel preview build failed the size check (entry 324,281 and scripts 503,662 bytes gzip). The Phase 14 budgets were measured without `VITE_SUPABASE_URL`; the client constructor then always throws, so the minifier dropped the Supabase client (about 53 KB gzip) and local and CI sizes were too low.
+
+- Import, export, restore and admin screens now load when opened: entry 324 KB to 275 KB, budget unchanged at 320 KB.
+- The total is 507 KB with the client included, so the scripts budget moved from 500 KB to 560 KB.
+- CI and the release job build with a placeholder local address, and the check fails a build that has no client.
+- Open: zod and papaparse ship twice (page and transfer worker). Moving backup validation into the worker would remove one copy.
+
 ## Next task
 
 Phase 14 is done locally on branch `phase14-release-rehearsals` and is not merged, and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. Phase 15 (an on-device model for hard backgrounds, behind a disabled flag) depends on Phase 14 and is pending; the background removal and tolerance slider already shipped are extras outside the plan, not Phase 15. Also open, none of it possible on this machine:
