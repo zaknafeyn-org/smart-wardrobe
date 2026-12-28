@@ -4,6 +4,14 @@ import { useTranslation } from 'react-i18next'
 
 export type BackgroundState = 'transparent' | 'removed' | 'unavailable' | 'present'
 
+/** The experimental on-device cutout: shown only when the flag is on. */
+export interface SmartCut {
+  state: 'idle' | 'working' | 'failed'
+  error: string | null
+  onStart: () => void
+  onCancel: () => void
+}
+
 /** How far from the background colour is removed, and the option for enclosed areas; moves are live, commits settle. */
 export interface Tuning {
   /** The value shown (committed or being dragged). */
@@ -39,6 +47,7 @@ export function BackgroundChoice({
   busy,
   onChange,
   tuning,
+  smart,
   compact = false,
 }: {
   background: BackgroundState | null
@@ -47,6 +56,8 @@ export function BackgroundChoice({
   busy: boolean
   onChange: (cutout: boolean) => void
   tuning?: Tuning
+  /** The experimental on-device cutout, offered only when the colour method could not separate the photo. */
+  smart?: SmartCut
   compact?: boolean
 }) {
   const { t } = useTranslation()
@@ -88,6 +99,30 @@ export function BackgroundChoice({
         </p>
       ) : null}
       {tuning ? <CutoutControl tuning={tuning} compact={compact} /> : null}
+      {smart && background === 'unavailable' ? (
+        <div className="flex flex-col gap-1" data-testid="smart-cutout" data-state={smart.state}>
+          {smart.state === 'working' ? (
+            <>
+              <p role="status">{t('upload.background.smartWorking')}</p>
+              <Button variant="secondary" onClick={smart.onCancel}>
+                {t('upload.background.smartCancel')}
+              </Button>
+            </>
+          ) : (
+            <>
+              {smart.state === 'failed' && smart.error ? (
+                <p role="alert" className="text-danger" data-testid="smart-error">
+                  {t(`upload.background.smartError.${smart.error}`)}
+                </p>
+              ) : null}
+              <Button variant="secondary" disabled={busy} onClick={smart.onStart}>
+                {t('upload.background.smartOffer')}
+              </Button>
+              <p className="text-xs text-muted">{t('upload.background.smartHint')}</p>
+            </>
+          )}
+        </div>
+      ) : null}
       {background === 'removed' ? (
         <Button variant="secondary" disabled={busy} onClick={() => onChange(false)}>
           {t('upload.background.undo')}
