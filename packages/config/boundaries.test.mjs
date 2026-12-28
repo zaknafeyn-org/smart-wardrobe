@@ -138,4 +138,16 @@ describe('allowed code passes', () => {
     ).toHaveLength(0)
     expect(await lint('packages/domain/src/ok.ts', 'export const a = 1\n')).toHaveLength(0)
   })
+
+  it('the experimental cutout is reachable from its one hook only', async () => {
+    const imp = "import '@smart-wardrobe/local-cutout'\n"
+    expect((await lint('apps/web/src/features/upload/UploadScreen.tsx', imp)).length).toBeGreaterThan(0)
+    expect((await lint('apps/web/src/features/wardrobe/use-items.ts', imp)).length).toBeGreaterThan(0)
+    expect((await lint('apps/web/src/shared/anything.ts', imp)).length).toBeGreaterThan(0)
+    expect(await lint('apps/web/src/features/upload/use-smart-cutout.ts', imp)).toEqual([])
+    expect((await lint('packages/image-processing/src/x.ts', imp)).length).toBeGreaterThan(0)
+    expect(
+      (await lint('packages/local-cutout/src/x.ts', "import '@smart-wardrobe/database'\n")).length,
+    ).toBeGreaterThan(0)
+  })
 })

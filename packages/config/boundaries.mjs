@@ -15,9 +15,16 @@ const componentPattern = {
     '@supabase/*',
     '@smart-wardrobe/database',
     '@smart-wardrobe/image-processing',
+    '@smart-wardrobe/local-cutout',
     '**/shared/supabase',
   ],
   message: 'Components must call feature hooks, not Supabase (AGENTS.md).',
+}
+// The experimental on-device cutout (ONNX runtime and model) is reachable from one flagged hook only.
+const experiment = {
+  group: ['@smart-wardrobe/local-cutout'],
+  message:
+    'Only features/upload/use-smart-cutout.ts may load the experimental cutout (flag off must load nothing).',
 }
 const featureInternals = { group: ['**/features/*/*'], message: 'Import features through their index.ts.' }
 
@@ -106,7 +113,29 @@ export const boundaryRules = [
     // Features expose a public index.ts; other code may not reach into their internals.
     files: ['apps/web/src/**/*.ts'],
     ignores: ['apps/web/src/features/**', '**/*.test.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [featureInternals] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [featureInternals, experiment] }] },
+  },
+  {
+    files: ['apps/web/src/features/**/*.ts'],
+    ignores: ['apps/web/src/features/upload/use-smart-cutout.ts', '**/*.test.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [experiment] }] },
+  },
+  {
+    // The package itself stays free of frameworks, the backend and the other workspace packages.
+    files: ['packages/local-cutout/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...frameworkPatterns, '@smart-wardrobe/*'],
+              message: 'local-cutout must stay isolated (ADR 0002).',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // Nothing in the browser app may reference privileged credentials.
