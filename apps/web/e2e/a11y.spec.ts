@@ -195,3 +195,14 @@ test('the import review with background samples', async ({ page }) => {
   await expect(page.getByTestId('import-samples').locator('li')).toHaveCount(1, { timeout: 30_000 })
   await scan(page, 'import review with a background sample')
 })
+
+test('the unavailable notice', async ({ page }) => {
+  test.setTimeout(90_000)
+  const who = await newMember('a11y-down')
+  await signIn(page, who)
+  await expect(page.getByTestId('tabbar')).toBeVisible()
+  await page.route('**/rest/v1/**', (route) => route.abort('connectionrefused'))
+  await page.goto('/outfits')
+  await expect(page.getByTestId('unavailable-notice')).toBeVisible({ timeout: 20_000 })
+  await scan(page, 'unavailable notice')
+})

@@ -1,4 +1,4 @@
-export { createAppClient, type AppClient } from './client'
+export { createAppClient, reachable, type AppClient } from './client'
 export { getAppMeta, type AppMeta } from './app-meta'
 export {
   AccountError,

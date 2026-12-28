@@ -1042,6 +1042,8 @@
   "pwa": {
     "offline": "You are offline. Your wardrobe needs a connection; unsaved changes stay on screen and save when you are back online.",
     "updateReady": "A new version is ready.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "unavailable": "The service is not answering right now. What is on screen stays; try again in a moment.",
+    "retry": "Retry"
   }
 }

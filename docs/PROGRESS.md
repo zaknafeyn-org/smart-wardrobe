@@ -32,7 +32,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
 | extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
 | extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
-| 14 / release-rehearsals            | (this commit)    | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
+| 14 / release-rehearsals            | 88a1811..2d1dbc7 | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
+| 14 / backend-unavailable-notice    | (this commit)    | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -702,6 +703,13 @@ Nothing was deployed, no hosted project exists, and no production credential was
 - Workflow `.github/workflows/release.yml`: `workflow_dispatch` only, inputs commit, previous release and the operator's backup reference. Job `verify` has no secrets, requires the commit to be a full SHA on `main`, re-runs every check including both rehearsals and the browser journeys, and uploads the record. Job `promote` uses the protected `production` environment so it waits for approval, then applies migrations, publishes functions and deploys the web build. CI also runs `release:test` and the bundle check.
 - `docs/RELEASE.md`: one-time production settings (Auth redirect allow-list, hook, functions, schedule, first admin, Vercel and GitHub settings), the release order, rollback, and what to do when the hosted project is paused.
 
+Findings from reviewing the workflow and CI (fixed in `2d1dbc7`):
+
+- CI on `main` had been red for several commits: the Playwright Firefox project (added in phase 13) was never installed on the runner, and `packages/config/boundaries.test.mjs` timed out at 5 s on a slow runner. CI and the release workflow now install Firefox, and that package has a 60 s test timeout. The fixes were not yet seen green on GitHub (the branch is not merged, so CI has not run them).
+- In this Supabase CLI `db push` targets the local database unless `--remote` is given, and there is no `--linked` flag; the first draft would have pushed nothing to production. The `promote` job now links the project, prints a dry run, then pushes with `--remote`, and deploys functions with `--remote`.
+- Workflow inputs reach shell steps only through `env:` (no expression interpolation); the commit must be a 40 character SHA on `main`.
+- The `promote` job uploads `deployment.txt` (the deployment address) as an artifact; rollback uses the previous release's address with `vercel rollback`. The production bundle scan also runs on Vercel production. `pnpm audit --prod --audit-level=high` runs in CI and the release job; locally it reports no known vulnerabilities.
+
 ## Risks / not verified (phase 14)
 
 - The `promote` job and `verify` job have never run on GitHub: the YAML was formatted and reviewed but not executed, `vercel deploy` and `supabase db push --linked` need project linking the operator must set up, and the approval gate depends on repository settings I cannot see. Expect a first real run to need adjustments.
@@ -710,9 +718,22 @@ Nothing was deployed, no hosted project exists, and no production credential was
 - Gap: the app has an offline notice but no dedicated "service paused or unreachable" screen; the plan asks for a useful unavailable state. Operator recovery is documented, the screen is not built.
 - Not exercised: hosting limits, the Google round trip on the production origin, deep-link rewrites and OAuth return on the deployed site, PWA update from two deployed versions, and every physical-device item listed under Next task.
 
+## Backend unavailable notice evidence (backend-unavailable-notice)
+
+An online device whose requests to the service fail (no answer, or a 5xx) now sees a status notice, "The service is not answering right now. What is on screen stays", with Retry. It disappears at the next successful request; offline devices keep only the offline notice. Strings in en, uk and fr.
+
+- Unit: the browser client reports reachability after every request (200 and 4xx reachable; 5xx and network failure not; abort and offline ignored); the callback sequence is tested through the functions client, because the data client retries by itself.
+- E2E (Chromium, WebKit, Firefox and the installed-app project; 15 runs with the neighbouring connectivity and accessibility tests): a 503 alone shows the notice and not the offline one; Retry with the service back clears it; a refused connection alone shows it, a failing Retry leaves it, a good Retry clears it, and the list is unchanged afterwards; offline shows only the offline notice. Two mutations (treating 5xx as reachable; ignoring network failures) each made the test fail and were restored. Axe scan with the notice showing.
+- Not verified: a real paused Supabase project, and a real phone.
+
+## Risks / not verified (backend unavailable notice)
+
+- Any 5xx from one failing function shows the notice until the next success, even if the rest of the service works.
+- Retry refetches active queries only; an upload or save that failed is not retried by it (the editor and upload keep their own retry).
+
 ## Next task
 
-Phase 14 of the plan is next (security, migration, performance and restore rehearsals, production settings, a manually triggered release workflow, with fresh-install and upgrade rehearsals); Phase 15 (an on-device model for hard backgrounds, behind a disabled flag) depends on it and is pending. The background removal in this branch is an extra request outside the plan, not Phase 15. Also open, none of it possible on this machine:
+Phase 14 is done locally on branch `phase14-release-rehearsals` and is not merged, and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. Phase 15 (an on-device model for hard backgrounds, behind a disabled flag) depends on Phase 14 and is pending; the background removal and tolerance slider already shipped are extras outside the plan, not Phase 15. Also open, none of it possible on this machine:
 
 - Install on a real iPhone and Android phone; check safe-area spacing, the status bar, launching online and offline, and a real update prompt from two deployed versions.
 - Deploy (not done on purpose) and confirm the `vercel.json` headers, edge functions, scheduled cleanup, the Auth redirect allow-list and Google re-authentication.

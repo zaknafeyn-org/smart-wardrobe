@@ -1046,6 +1046,8 @@
   "pwa": {
     "offline": "Vous êtes hors ligne. Votre garde-robe a besoin d’une connexion ; les modifications non enregistrées restent à l’écran et seront enregistrées au retour du réseau.",
     "updateReady": "Une nouvelle version est prête.",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "unavailable": "Le service ne répond pas pour le moment. Ce qui est à l’écran reste ; réessayez dans un instant.",
+    "retry": "Réessayer"
   }
 }
