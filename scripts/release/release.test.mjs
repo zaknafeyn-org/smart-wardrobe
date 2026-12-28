@@ -57,7 +57,7 @@ function dist(files) {
   return d
 }
 test('a clean small bundle passes with its sizes measured', () => {
-  const r = checkBundle(dist({ 'assets/index-abc.js': 'console.log(1)', 'assets/a.css': 'a{}' }))
+  const r = checkBundle(dist({ 'assets/index-abc.js': 'u="auth/v1"', 'assets/a.css': 'a{}' }))
   assert.deepEqual(r.problems, [])
   assert.ok(r.sizes.entry > 0 && r.sizes.scripts >= r.sizes.entry)
 })
@@ -69,9 +69,13 @@ test('credentials in a bundle fail it', () => {
   )
 })
 test('the local backend address only fails a production bundle', () => {
-  const d = dist({ 'assets/index-a.js': 'u="http://127.0.0.1:54321"' })
+  const d = dist({ 'assets/index-a.js': 'u="http://127.0.0.1:54321/auth/v1"' })
   assert.deepEqual(checkBundle(d).problems, [])
   assert.ok(checkBundle(d, { production: true }).problems.length)
+})
+test('a build without a backend address fails, because its sizes are not the real ones', () => {
+  const { problems } = checkBundle(dist({ 'assets/index-a.js': 'console.log(1)' }))
+  assert.ok(problems.some((p) => /VITE_SUPABASE_URL/.test(p)))
 })
 test('a bundle over budget, or with no entry, fails', () => {
   const big = Array.from({ length: 4000 }, (_, i) => `v${i}=${Math.random()};`).join('')
