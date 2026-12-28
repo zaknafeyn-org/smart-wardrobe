@@ -731,6 +731,17 @@ An online device whose requests to the service fail (no answer, or a 5xx) now se
 - Any 5xx from one failing function shows the notice until the next success, even if the rest of the service works.
 - Retry refetches active queries only; an upload or save that failed is not retried by it (the editor and upload keep their own retry).
 
+## CI browser test races (fix-ci-e2e-races)
+
+`main` was red in `pnpm test:e2e` only (run 52298696757, 3 of 304). Causes and fixes:
+
+- Product bug: pressing Select within 300 ms of typing in the clothes search was undone, because the late search text resets selection mode. Select now applies the pending text first. A unit test in `ClothesScreen.test.tsx` failed before the change and passes after it.
+- Test race: after an edit to an already saved outfit the save status can still read "clean", so the backup fixture could leave before the draft was stored. The fixture and two similar places now wait for the stored draft (`draftStored`).
+- Test race: the installed-app save test assumed the service worker already controlled the page. It now waits for that first (`controlled`), as does the update test.
+- Test race seen in an earlier run: the export guide check read the canvas once, before its render. It now polls.
+- Not explained: `import-cutout.spec.ts` "a row whose upload committed" failed once on Firefox (run 52296260337) and is unchanged.
+- CI on the pull request: 296 passed, 8 skipped. The full suite also ran locally on Linux with rootless Podman (`DOCKER_HOST` pointing at the Podman socket): 296 passed, 5 skipped, and only the 3 screenshot tests in `visual.spec.ts` failed; their baselines are macOS-rendered and CI skips them.
+
 ## Bundle budget correction
 
 The first Vercel preview build failed the size check (entry 324,281 and scripts 503,662 bytes gzip). The Phase 14 budgets were measured without `VITE_SUPABASE_URL`; the client constructor then always throws, so the minifier dropped the Supabase client (about 53 KB gzip) and local and CI sizes were too low.
