@@ -740,7 +740,7 @@ An online device whose requests to the service fail (no answer, or a 5xx) now se
 - Test race: the installed-app save test assumed the service worker already controlled the page. It now waits for that first (`controlled`), as does the update test.
 - Test race seen in an earlier run: the export guide check read the canvas once, before its render. It now polls.
 - Not explained: `import-cutout.spec.ts` "a row whose upload committed" failed once on Firefox (run 52296260337) and is unchanged.
-- The browser tests cannot run on the machine used for this fix (no Docker); CI on the pull request is the evidence for them.
+- CI on the pull request: 296 passed, 8 skipped. The full suite also ran locally on Linux with rootless Podman (`DOCKER_HOST` pointing at the Podman socket): 296 passed, 5 skipped, and only the 3 screenshot tests in `visual.spec.ts` failed; their baselines are macOS-rendered and CI skips them.
 
 ## Next task
 
