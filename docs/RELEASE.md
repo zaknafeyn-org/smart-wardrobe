@@ -42,7 +42,7 @@ pnpm release:test
 3. Check free capacity (database size, storage and egress) against the plan limits.
 4. Run the workflow: Actions → release → Run workflow with the SHA, the previous release and the backup reference. The `verify` job runs every check and rehearsal and uploads `release-record.json` (commit, migration state, results, backup reference, changelog, rollback steps).
 5. If anything failed, nothing is promoted. Fix and start again with a new commit.
-6. Approve the `production` environment. The `promote` job applies migrations (`supabase db push`), publishes the functions, then deploys the web build with `vercel deploy --prod`. The build itself fails if the environment is wrong.
+6. Approve the `production` environment. The `promote` job applies migrations (`supabase db push`), publishes the functions, then deploys the web build with `vercel deploy --prod` and keeps the deployment address. The CLI's `db push` targets the local database unless `--remote` is given; the workflow always passes it, after a dry run that lists the pending migrations. The build itself fails if the environment is wrong.
 7. Verify on the production origin: sign in with Google; deep links reload (rewrite to `index.html`); the OAuth return path lands in the app; add an item; publish an outfit; create a public link, open it signed out, revoke it and confirm it is gone; install the PWA and, on the next release, confirm the update prompt appears.
 8. Keep the release record with the backup reference.
 
@@ -51,7 +51,7 @@ pnpm release:test
 Migrations are forward-only; never edit an applied migration.
 
 1. Stop risky writes: pause sign-ups or promote nothing further while you work.
-2. Web: promote the previous deployment (listed in the previous release record). The service worker updates on the next visit; use `PWA_SELF_DESTROY=1` for a recovery build only if a bad worker is cached.
+2. Web: the `promote` job uploads `deployment.txt` (the deployment address) as the artifact `deployment-<sha>`. Take the address from the previous release's artifact and run `vercel rollback <that address>` (or promote it from the Vercel dashboard). The service worker updates on the next visit; use `PWA_SELF_DESTROY=1` for a recovery build only if a bad worker is cached.
 3. Functions: redeploy them from the previous release commit.
 4. Database: write a corrective migration and release it. Restore from the backup reference only for damaged data and only after explicit approval; restoring is destructive.
 5. Verify as in step 7.

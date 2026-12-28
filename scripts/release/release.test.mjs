@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkBundle } from './bundle-check.mjs'
+import { checkBundle, isProduction } from './bundle-check.mjs'
 import { checkEnv } from './guard-env.mjs'
 import { buildRecord, changelog, recordProblems } from './record.mjs'
 
@@ -101,4 +101,10 @@ test('a record needs a full SHA, a backup reference and passing checks', () => {
   assert.ok(recordProblems({ ...ok, backupReference: null }).length)
   assert.ok(recordProblems({ ...ok, checks: { unit: 'failed' } }).length)
   assert.ok(recordProblems({ ...ok, checks: {} }).length)
+})
+test('the production scan is on for the flag and for Vercel production only', () => {
+  assert.equal(isProduction(['node', 'x', '--production'], {}), true)
+  assert.equal(isProduction(['node', 'x'], { VERCEL_ENV: 'production' }), true)
+  assert.equal(isProduction(['node', 'x'], { VERCEL_ENV: 'preview' }), false)
+  assert.equal(isProduction(['node', 'x'], {}), false)
 })

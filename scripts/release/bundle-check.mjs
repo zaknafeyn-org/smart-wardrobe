@@ -48,9 +48,12 @@ export function checkBundle(dir, { production = false, budget = BUDGET } = {}) {
   return { problems, sizes }
 }
 
+/** The local-address scan applies to production: by flag, or on Vercel's production environment. */
+export const isProduction = (argv, env) => argv.includes('--production') || env.VERCEL_ENV === 'production'
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const dir = process.argv[2] ?? 'apps/web/dist'
-  const { problems, sizes } = checkBundle(dir, { production: process.argv.includes('--production') })
+  const { problems, sizes } = checkBundle(dir, { production: isProduction(process.argv, process.env) })
   console.log(`Bundle (gzip bytes): entry ${sizes.entry}, scripts ${sizes.scripts}, css ${sizes.css}`)
   if (problems.length) {
     console.error('Bundle check failed:\n - ' + problems.join('\n - '))
