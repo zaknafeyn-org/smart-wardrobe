@@ -1,7 +1,28 @@
 import { Button } from '@smart-wardrobe/ui'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export type BackgroundState = 'transparent' | 'removed' | 'unavailable' | 'present'
+
+/** How far from the background colour is removed, and the option for enclosed areas; moves are live, commits settle. */
+export interface Tuning {
+  /** The value shown (committed or being dragged). */
+  tolerance: number
+  /** The slider's upper end. */
+  max: number
+  /** The automatic value the app first chose, marked on the slider and restored by reset. */
+  auto: number
+  enclosed: boolean
+  /** Transient preview picture while the slider moves; null shows the committed picture. */
+  liveUrl: string | null
+  busy: boolean
+  onMove: (tolerance: number) => void
+  onCommit: (tolerance: number) => void
+  onEnclosed: (on: boolean) => void
+  onReset: () => void
+  /** Pointer down or focus: open the preview session ahead of the first move. */
+  onWarm: () => void
+}
 
 export const CHECKER =
   'bg-[length:12px_12px] bg-[position:0_0,6px_6px] [background-image:conic-gradient(#d9d8d2_25%,#f3f2ee_0_50%,#d9d8d2_0_75%,#f3f2ee_0)]'
@@ -17,6 +38,7 @@ export function BackgroundChoice({
   resultUrl,
   busy,
   onChange,
+  tuning,
   compact = false,
 }: {
   background: BackgroundState | null
@@ -24,6 +46,7 @@ export function BackgroundChoice({
   resultUrl: string | null
   busy: boolean
   onChange: (cutout: boolean) => void
+  tuning?: Tuning
   compact?: boolean
 }) {
   const { t } = useTranslation()
@@ -43,7 +66,7 @@ export function BackgroundChoice({
           </figure>
           <figure className="flex flex-col gap-1">
             <img
-              src={resultUrl}
+              src={tuning?.liveUrl ?? resultUrl}
               alt={t('upload.background.resultAlt')}
               data-testid="cutout-result"
               className={`${size} rounded-card border border-line object-contain ${CHECKER}`}
@@ -59,6 +82,7 @@ export function BackgroundChoice({
             ? t('upload.background.kept')
             : t('upload.background.unavailable')}
       </p>
+      {background === 'removed' && tuning ? <CutoutControl tuning={tuning} compact={compact} /> : null}
       {background === 'removed' ? (
         <Button variant="secondary" disabled={busy} onClick={() => onChange(false)}>
           {t('upload.background.undo')}
@@ -69,6 +93,73 @@ export function BackgroundChoice({
           {t('upload.background.redo')}
         </Button>
       ) : null}
+    </div>
+  )
+}
+
+/** The tolerance slider and the enclosed-areas checkbox. Moving is live; releasing (or pausing) commits. */
+export function CutoutControl({ tuning, compact }: { tuning: Tuning; compact: boolean }) {
+  const { t } = useTranslation()
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+  const commit = (v: number) => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    tuning.onCommit(v)
+  }
+  const move = (v: number) => {
+    tuning.onMove(v)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => commit(v), 500) // keyboards and assistive tech have no "release"
+  }
+  const pct = (tuning.auto / tuning.max) * 100
+  return (
+    <div className="flex flex-col gap-2" data-testid="cutout-control">
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">{t('upload.background.tolerance')}</span>
+        <input
+          type="range"
+          min={0}
+          max={tuning.max}
+          step={1}
+          value={tuning.tolerance}
+          data-testid="cutout-slider"
+          aria-valuetext={t('upload.background.toleranceValue', {
+            value: tuning.tolerance,
+            auto: tuning.auto,
+          })}
+          onPointerDown={tuning.onWarm}
+          onFocus={tuning.onWarm}
+          onChange={(e) => move(Number(e.target.value))}
+          onPointerUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+          onKeyUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+          className={compact ? 'w-40' : 'w-full max-w-sm'}
+        />
+        <span className="flex max-w-sm justify-between text-xs text-muted">
+          <span>{t('upload.background.exact')}</span>
+          <span>{t('upload.background.nearby')}</span>
+        </span>
+        <span className="relative h-3 max-w-sm text-[10px] text-muted" aria-hidden>
+          <span className="absolute -translate-x-1/2" style={{ left: `${pct}%` }}>
+            ▲ {t('upload.background.autoMarker')}
+          </span>
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="secondary" disabled={tuning.tolerance === tuning.auto} onClick={tuning.onReset}>
+          {t('upload.background.resetAuto')}
+        </Button>
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            data-testid="cutout-enclosed"
+            checked={tuning.enclosed}
+            onChange={(e) => tuning.onEnclosed(e.target.checked)}
+          />
+          {t('upload.background.enclosed')}
+        </label>
+      </div>
+      <p className="text-xs text-muted">{t('upload.background.enclosedHint')}</p>
     </div>
   )
 }

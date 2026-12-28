@@ -3,7 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
-import { CHECKER } from '../upload'
+import { CHECKER, CutoutControl } from '../upload'
+import { importAuto, MAX_SLIDER_TOLERANCE } from './tolerance'
 import { estimate, importable, neededNeeds } from './rows'
 import { useImport } from './use-import'
 
@@ -190,6 +191,24 @@ export function ImportScreen({ auth }: { auth: ActiveAuth }) {
               />
               {t('import.background.switch')}
             </label>
+            {state.removeBackgrounds && state.samples.some((s) => s.background === 'removed') ? (
+              <CutoutControl
+                compact
+                tuning={{
+                  tolerance: state.tolerance ?? importAuto(state.samples),
+                  max: MAX_SLIDER_TOLERANCE,
+                  auto: importAuto(state.samples),
+                  enclosed: state.enclosed,
+                  liveUrl: null,
+                  busy: false,
+                  onWarm: () => undefined,
+                  onMove: (v) => imp.tune(v, state.enclosed),
+                  onCommit: () => undefined,
+                  onEnclosed: (on) => imp.tune(state.tolerance, on),
+                  onReset: () => imp.tune(undefined, state.enclosed),
+                }}
+              />
+            ) : null}
             {state.samples.length ? (
               <ul className="flex flex-wrap gap-3" data-testid="import-samples">
                 {state.samples.map((s) => (

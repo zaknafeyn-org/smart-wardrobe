@@ -8,7 +8,7 @@ import { useDictionary } from '../dictionaries'
 import { diffPatch, toForm, type EditForm } from './edit-form'
 import { CategorySelects, CheckGroup } from './ItemFields'
 import { toggleIn } from './filters'
-import { BackgroundChoice, uploadErrorKey } from '../upload'
+import { BackgroundChoice, uploadErrorKey, useTuning } from '../upload'
 import { useReplaceImage } from './use-replace-image'
 import { PALETTE, SEASONS, isUuid, useImageUrl, useItem, useItemActions, type Item } from './use-items'
 
@@ -286,7 +286,16 @@ function ReplaceImage({
   onReplaced: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const { state, choose, setCutout, submit } = useReplaceImage(userId, item.id, onReplaced)
+  const { state, file, ops, choose, setCutout, edit, submit } = useReplaceImage(userId, item.id, onReplaced)
+  const tuning = useTuning({
+    file,
+    ops,
+    tolerance: state.tolerance,
+    auto: state.auto,
+    background: state.background,
+    pictureKey: state.previewUrl,
+    apply: edit,
+  })
   const current = useImageUrl(item.thumbKey)
   const busy = state.status === 'processing' || state.status === 'uploading'
   return (
@@ -316,6 +325,7 @@ function ReplaceImage({
         resultUrl={state.previewUrl}
         busy={busy}
         onChange={setCutout}
+        tuning={tuning}
       />
       <label className="inline-flex min-h-11 cursor-pointer items-center rounded-card border border-line px-4 text-sm">
         {t('clothes.editor.replaceChoose')}

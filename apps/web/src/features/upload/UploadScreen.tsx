@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
 import { displayName, useTaxonomy } from '../categories'
 import { BackgroundChoice } from './BackgroundChoice'
+import { useTuning } from './use-tuning'
 import { uploadErrorKey } from './errors'
 import { useUpload } from './use-upload'
 
@@ -41,7 +42,16 @@ function Tool({
 
 export function UploadScreen({ auth }: { auth: ActiveAuth }) {
   const { t } = useTranslation()
-  const { state, choose, edit, turn, setCutout, submit, reset } = useUpload()
+  const { state, file, choose, edit, turn, setCutout, submit, reset } = useUpload()
+  const tuning = useTuning({
+    file,
+    ops: state.ops,
+    tolerance: state.tolerance,
+    auto: state.auto,
+    background: state.background,
+    pictureKey: state.previewUrl,
+    apply: edit,
+  })
   const tax = useTaxonomy(auth.userId)
   const input = useRef<HTMLInputElement>(null)
   const [categoryId, setCategoryId] = useState('')
@@ -172,6 +182,7 @@ export function UploadScreen({ auth }: { auth: ActiveAuth }) {
             resultUrl={state.previewUrl}
             busy={busy}
             onChange={setCutout}
+            tuning={tuning}
           />
           {state.opaque && state.background !== 'removed' ? (
             <p

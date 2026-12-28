@@ -24,6 +24,10 @@ export interface Row {
   /** What happened to the photo's background (null until processed) and the photo as chosen, for undo. */
   background: 'transparent' | 'removed' | 'unavailable' | 'present' | null
   originalUrl: string | null
+  /** The tolerance of the cut picture and the automatic one, for the row's slider; null without a cut. */
+  tolerance: number | null
+  auto: number | null
+  enclosed: boolean
 }
 export interface Defaults {
   categoryId: string
@@ -56,6 +60,9 @@ export const newRow = (id: string, fileName: string): Row => ({
   previewUrl: null,
   background: null,
   originalUrl: null,
+  tolerance: null,
+  auto: null,
+  enclosed: false,
 })
 
 /** How many more files fit in the batch. */

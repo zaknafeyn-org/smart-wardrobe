@@ -31,6 +31,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 13b / accessibility-pass           | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
 | extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
+| extra / cutout-tolerance-control   | (this commit)    | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -662,6 +663,32 @@ Closes the gap recorded for background removal: ZIP import now cuts plain backgr
 - Round trip: a garment ZIP exported from the app holds the stored images and can be imported again. The switch is on by default, so a garment someone deliberately kept with its background would be cut on re-import unless the switch is turned off (already transparent images are never touched). No requirement promises byte-identical round trips of images, so this is recorded, not redesigned. Exact-duplicate detection still flags re-imported files.
 - The retry test proves replay safety on Chromium only (the server commits, the answer is lost, and the retry returns every row's existing asset); WebKit and Firefox run the weaker version where the request fails before reaching the server, because they cannot re-send a multipart body through the route.
 - Firefox `admin.spec` failures appeared in two full runs and passed alone; the new 15 s assertion timeout for the Firefox project was not re-verified under a full run. Separately, the local database now holds 1,621 allowlist rows from test runs while the API returns at most 1,000 rows and the admin allowlist is not paged, so an allowlist longer than that would be silently truncated on screen. That is pre-existing and unrelated to import (a family-sized allowlist is nowhere near it); it was not proven to be the cause of the failures.
+
+## Cutout tolerance control evidence (cutout-tolerance-control)
+
+Removal used to keep the halo and soft shadow next to the garment, so it looked wrapped in the wall colour. Now:
+
+- A slider sets how close to the wall colour is removed: 0 is the exact colour, 80 takes nearby colours and soft shadows. It starts at the automatic value (marked on the slider) and "Back to automatic" restores it. A checkbox, off by default, also removes wall-coloured areas enclosed by the garment.
+- The preview follows the slider while it moves. A worker session decodes the photo once (kept at the stored size, after crop, turns and flip) and each move only re-cuts and encodes a 512 px preview; answers to superseded moves are dropped so the newest position wins. When the value settles (release, a 500 ms pause, the checkbox, reset) the normal pipeline runs with those values and the upload always uses that prepared payload, never the preview.
+- Places: single upload and replace (always visible when a cut was made), batch rows (an "Adjust" button per row; only an open row holds a session; rows keep their own values), and the ZIP import (one archive-wide value and option, the three samples update live, every row uses the value; the operation key gains the tolerance and the option only when they differ from the default, so old keys and retries are unchanged).
+- Package: `cutBackground(img, {tolerance, enclosed})` returns the image, the tolerance used and the automatic one; `removeBackground` is kept as a thin wrapper. An explicit tolerance may remove little (even only the exact colour) but never everything; the automatic value still refuses a photo it cannot separate.
+
+Evidence (local stack, branch `change-cutout-slider`):
+
+- Unit: image-processing 59 tests (exact colour keeps a shadow band, the slider's right end removes it and keeps the garment, removing more never removes less, range clamped, enclosed on/off, old helpers unchanged); web 85 tests (operation key per tolerance and option, retry replays the same key).
+- E2E `cutout-slider.spec` on Chromium, WebKit and Firefox (15 runs): live preview follows the slider and the stored thumbnail matches; exact colour and reset to automatic; enclosed window kept by default and removed with the option, in preview and stored; batch rows independent with the panel closed holding no slider; import samples follow the slider and every stored row uses it. A mutation that dropped the tolerance in the import made the import test fail (restored).
+- Accessibility scan (axe) of the upload screen with the slider, the batch row with its panel open and the import review with the control.
+- Static gates: lint, typecheck, format, build, db types, spec validation (14).
+- Regression run of the specs this touches (cutout, cutout-slider, import-cutout, import, replace, review, upload, a11y on three browsers at once): 92 passed, 3 skipped, 6 failed under that load (a11y sweep, import "nine rows", replace on Chromium and WebKit, and two batch-upload tests that stalled at "waiting"). Each passed when rerun alone (batch tests twice). This matches the earlier pattern of load-sensitive specs; it is not proof that none of them has a rare race, and the full four-project run was not repeated for this change.
+
+## Risks / not verified (cutout tolerance control)
+
+- Nothing was tried on a phone. Dragging a range slider with a thumb, and the speed of re-cutting a full-size photo on an iPhone, are untested; the preview is cut at the stored size (at most 1536 px) and should be quick but is not measured on a device.
+- A higher tolerance can eat pale parts of the garment that touch the wall colour, and with "enclosed" on, wall-coloured parts inside the garment (white buttons, print) go too. The preview and "Back to automatic" are the guard.
+- There is still no brush or magic wand; a stubborn halo needs the slider, not a manual edit.
+- Import: the three samples may not represent the archive; per-row results remain the truth, and there is no per-row value inside the import (use Replace image afterwards).
+- Batch rows: the panel keeps one decoded copy per open row; opening many panels at once holds many copies (about 9 MB RGBA each at the largest size).
+- Slider keyboard use commits after a 500 ms pause, so a fast series of arrow presses can briefly show the preview ahead of the stored picture.
 
 ## Next task
 

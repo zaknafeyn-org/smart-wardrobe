@@ -33,12 +33,26 @@ export function hasTransparentBackground(img: Rgba): boolean {
 
 const median = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1]!
 
-/**
- * Removes a near-uniform background that touches the border. Returns null when the background cannot be separated:
- * the border is not one colour, or the result would remove almost nothing or almost everything.
- * Pixels not connected to the border (a print, a hole enclosed by the garment) are kept.
- */
-export function removeBackground(img: Rgba, fixedTolerance?: number): Rgba | null {
+/** Slider range: 0 removes only the exact background colour; the top takes nearby colours and soft shadows. */
+export const MAX_SLIDER_TOLERANCE = 80
+
+export type CutOptions = {
+  /** Per-channel distance from the background colour still removed. Omitted: chosen automatically from the border noise. */
+  tolerance?: number
+  /** Also remove background-coloured areas that are not connected to the border (enclosed by the garment). */
+  enclosed?: boolean
+}
+export type CutResult = {
+  /** Null when the background cannot be separated. */
+  image: Rgba | null
+  /** The tolerance used (the automatic one when none was given), also when `image` is null. */
+  tolerance: number
+  /** The automatic tolerance for this photo, the slider's starting point. */
+  auto: number
+}
+
+/** The wall colour (median of the opaque border) and how noisy the border is; null when the border is not one colour. */
+function wall(img: Rgba): { bg: [number, number, number]; auto: number } | null {
   const { width: w, height: h, data } = img
   if (w < 3 || h < 3) return null
   const border = borderIndexes(w, h)
@@ -53,46 +67,86 @@ export function removeBackground(img: Rgba, fixedTolerance?: number): Rgba | nul
   }
   if (r.length / border.length < UNIFORM_BORDER) return null
   const bg: [number, number, number] = [median(r), median(g), median(bl)]
+  const spread: number[] = []
+  for (const i of border)
+    if (data[i * 4 + 3]! === 255)
+      spread.push(
+        Math.max(
+          Math.abs(data[i * 4]! - bg[0]),
+          Math.abs(data[i * 4 + 1]! - bg[1]),
+          Math.abs(data[i * 4 + 2]! - bg[2]),
+        ),
+      )
+  spread.sort((x, y) => x - y)
+  const d90 = spread[Math.floor(spread.length * 0.9)] ?? 0
+  // Adapt to the photo: the spread of its own border tells how noisy the wall is.
+  const auto = Math.max(MIN_TOLERANCE, Math.min(MAX_TOLERANCE, Math.round(d90 * 2) + MIN_TOLERANCE))
+  const near = border.filter(
+    (i) =>
+      data[i * 4 + 3]! === 255 &&
+      Math.max(
+        Math.abs(data[i * 4]! - bg[0]),
+        Math.abs(data[i * 4 + 1]! - bg[1]),
+        Math.abs(data[i * 4 + 2]! - bg[2]),
+      ) <= auto,
+  ).length
+  return near / border.length < UNIFORM_BORDER ? null : { bg, auto }
+}
+
+/** The automatic tolerance of a photo, or null when its border is not one colour. */
+export const autoTolerance = (img: Rgba): number | null => wall(img)?.auto ?? null
+
+/**
+ * Removes a near-uniform background. By default only the part connected to the border goes (a print or a hole enclosed
+ * by the garment stays); `enclosed` removes every area of the wall colour. Returns `image: null` when the background
+ * cannot be separated: the border is not one colour, or the result would remove almost nothing (automatic tolerance
+ * only) or almost everything.
+ */
+export function cutBackground(img: Rgba, opts: CutOptions = {}): CutResult {
+  const { width: w, height: h, data } = img
+  const found = wall(img)
+  if (!found) return { image: null, tolerance: opts.tolerance ?? MIN_TOLERANCE, auto: MIN_TOLERANCE }
+  const { bg, auto } = found
+  const tolerance = Math.max(0, Math.min(MAX_SLIDER_TOLERANCE, Math.round(opts.tolerance ?? auto)))
   const dist = (i: number): number =>
     Math.max(
       Math.abs(data[i * 4]! - bg[0]),
       Math.abs(data[i * 4 + 1]! - bg[1]),
       Math.abs(data[i * 4 + 2]! - bg[2]),
     )
-  // Adapt to the photo: the spread of its own border tells how noisy the wall is.
-  const spread: number[] = []
-  for (const i of border) if (data[i * 4 + 3]! === 255) spread.push(dist(i))
-  spread.sort((x, y) => x - y)
-  const d90 = spread[Math.floor(spread.length * 0.9)] ?? 0
-  const tolerance =
-    fixedTolerance ?? Math.max(MIN_TOLERANCE, Math.min(MAX_TOLERANCE, Math.round(d90 * 2) + MIN_TOLERANCE))
   const isBg = (i: number): boolean => data[i * 4 + 3]! === 255 && dist(i) <= tolerance
-  let near = 0
-  for (const i of border) if (isBg(i)) near++
-  if (near / border.length < UNIFORM_BORDER) return null
-
-  // Flood fill from the border over background-coloured pixels (4-connected).
   const gone = new Uint8Array(w * h)
-  const stack = new Int32Array(w * h)
-  let sp = 0
   let removed = 0
-  const push = (i: number) => {
-    if (gone[i] || !isBg(i)) return
-    gone[i] = 1
-    removed++
-    stack[sp++] = i
-  }
-  for (const i of border) push(i)
-  while (sp > 0) {
-    const i = stack[--sp]!
-    const x = i % w
-    if (x > 0) push(i - 1)
-    if (x < w - 1) push(i + 1)
-    if (i >= w) push(i - w)
-    if (i < w * (h - 1)) push(i + w)
+  if (opts.enclosed) {
+    for (let i = 0; i < w * h; i++)
+      if (isBg(i)) {
+        gone[i] = 1
+        removed++
+      }
+  } else {
+    // Flood fill from the border over background-coloured pixels (4-connected).
+    const stack = new Int32Array(w * h)
+    let sp = 0
+    const push = (i: number) => {
+      if (gone[i] || !isBg(i)) return
+      gone[i] = 1
+      removed++
+      stack[sp++] = i
+    }
+    for (const i of borderIndexes(w, h)) push(i)
+    while (sp > 0) {
+      const i = stack[--sp]!
+      const x = i % w
+      if (x > 0) push(i - 1)
+      if (x < w - 1) push(i + 1)
+      if (i >= w) push(i - w)
+      if (i < w * (h - 1)) push(i + w)
+    }
   }
   const share = removed / (w * h)
-  if (share < MIN_REMOVED || share > MAX_REMOVED) return null
+  // An explicit tolerance is the person's choice: removing little is allowed, removing everything is not.
+  if (share > MAX_REMOVED || (opts.tolerance === undefined && share < MIN_REMOVED))
+    return { image: null, tolerance, auto }
 
   const out = make(w, h)
   out.data.set(data)
@@ -153,5 +207,9 @@ export function removeBackground(img: Rgba, fixedTolerance?: number): Rgba | nul
     }
     out.data[i * 4 + 3] = Math.round(a * 255)
   }
-  return out
+  return { image: out, tolerance, auto }
 }
+
+/** The cut image alone (null when it cannot be separated). */
+export const removeBackground = (img: Rgba, fixedTolerance?: number): Rgba | null =>
+  cutBackground(img, { tolerance: fixedTolerance }).image

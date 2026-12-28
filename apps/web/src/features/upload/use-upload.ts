@@ -29,6 +29,9 @@ export type UploadState = {
   background: Background | null
   /** The chosen photo as it is, for the before/after view. */
   originalUrl: string | null
+  /** The tolerance of the cut picture and the automatic one, for the slider. */
+  tolerance: number | null
+  auto: number | null
   duplicates: number
   thumbUrl: string | null
 }
@@ -40,6 +43,8 @@ const INITIAL: UploadState = {
   opaque: false,
   background: null,
   originalUrl: null,
+  tolerance: null,
+  auto: null,
   duplicates: 0,
   thumbUrl: null,
 }
@@ -83,6 +88,8 @@ export function useUpload() {
         opaque: out.opaque,
         background: out.prepared.background,
         originalUrl: out.prepared.originalPreview ? track(bytesUrl(out.prepared.originalPreview)) : null,
+        tolerance: out.prepared.tolerance,
+        auto: out.prepared.autoTolerance,
         duplicates,
       })
     } catch (e) {
@@ -157,5 +164,5 @@ export function useUpload() {
     setState(INITIAL)
   }, [])
 
-  return { state, choose, edit, turn, setCutout, submit, reset }
+  return { state, file: file.current, choose, edit, turn, setCutout, submit, reset }
 }

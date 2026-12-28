@@ -610,7 +610,17 @@
       "kept": "Le fond est conservé : le vêtement sera envoyé tel que photographié.",
       "unavailable": "Le fond n’a pas pu être supprimé automatiquement (il n’est pas d’une seule couleur). La photo sera envoyée telle quelle.",
       "undo": "Annuler : garder le fond",
-      "redo": "Supprimer le fond"
+      "redo": "Supprimer le fond",
+      "tolerance": "Proximité avec la couleur du fond à supprimer",
+      "toleranceValue": "{{value}} sur 80, automatique {{auto}}",
+      "exact": "Couleur exacte",
+      "nearby": "Couleurs voisines et ombres",
+      "autoMarker": "auto",
+      "resetAuto": "Revenir à l’automatique",
+      "enclosed": "Supprimer aussi la couleur du fond enfermée par le vêtement",
+      "enclosedHint": "Désactivé : les zones fermées (boutons blancs, motifs) sont conservées. Activé : toutes les zones de la couleur du fond sont supprimées.",
+      "adjust": "Régler la suppression du fond pour",
+      "adjustDone": "Fermer les réglages pour"
     }
   },
   "import": {

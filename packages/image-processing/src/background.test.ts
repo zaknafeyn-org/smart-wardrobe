@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { hasTransparentBackground, removeBackground } from './background'
+import {
+  autoTolerance,
+  cutBackground,
+  hasTransparentBackground,
+  MAX_SLIDER_TOLERANCE,
+  removeBackground,
+} from './background'
 import { applyOpsDetailed, NO_OPS } from './process'
 import { make, type Rgba } from './pixels'
 
@@ -169,3 +175,79 @@ describe('the edit pipeline', () => {
     expect(out.image.height).toBeLessThan(100)
   })
 })
+
+describe('tolerance control and enclosed areas', () => {
+  /** White wall, a dark garment, and a soft grey shadow band three pixels wide around the garment. */
+  const withShadow = (): Rgba => {
+    const img = photo(100, 120, WHITE, BLACK)
+    for (let y = 0; y < 120; y++)
+      for (let x = 0; x < 100; x++) {
+        const inside = x >= 25 && x < 75 && y >= 24 && y < 102
+        const band = !inside && x >= 22 && x < 78 && y >= 21 && y < 105
+        if (band) img.data.set([212, 212, 212, 255], (y * 100 + x) * 4)
+      }
+    return img
+  }
+  const SHADOW = (img: Rgba) => alphaAt(img, 23, 60) // inside the band, left of the garment
+
+  it('reports the automatic value and the one used', () => {
+    const r = cutBackground(withShadow())
+    expect(r.tolerance).toBe(r.auto)
+    expect(r.auto).toBeGreaterThanOrEqual(6)
+    expect(cutBackground(withShadow(), { tolerance: 40 }).tolerance).toBe(40)
+    expect(cutBackground(withShadow(), { tolerance: 40 }).auto).toBe(r.auto)
+  })
+  it('left (exact colour) and the automatic value keep the shadow band; the right takes it', () => {
+    const exact = cutBackground(withShadow(), { tolerance: 0 }).image!
+    expect(SHADOW(exact)).toBe(255)
+    expect(alphaAt(exact, 3, 3)).toBe(0) // the exact wall colour still goes
+    expect(SHADOW(cutBackground(withShadow()).image!)).toBe(255) // the halo "wrapped" look
+    const wide = cutBackground(withShadow(), { tolerance: 50 }).image!
+    expect(SHADOW(wide)).toBe(0)
+    expect(alphaAt(wide, 50, 60)).toBe(255) // the garment stays
+  })
+  it('removing more never removes less', () => {
+    const count = (t: number) => {
+      const img = cutBackground(withShadow(), { tolerance: t }).image!
+      let n = 0
+      for (let i = 3; i < img.data.length; i += 4) if (img.data[i] === 0) n++
+      return n
+    }
+    const counts = [0, 10, 30, 60, 80].map(count)
+    expect([...counts].sort((a, b) => a - b)).toEqual(counts)
+    expect(counts[4]).toBeGreaterThan(counts[0]!)
+  })
+  it('clamps the slider to its range', () => {
+    expect(cutBackground(withShadow(), { tolerance: 500 }).tolerance).toBe(MAX_SLIDER_TOLERANCE)
+    expect(cutBackground(withShadow(), { tolerance: -5 }).tolerance).toBe(0)
+  })
+  it('an explicit exact value may remove little; the automatic value still refuses a non-separation', () => {
+    const noisy = photo(100, 120, WHITE, BLACK, { noise: 14 })
+    expect(cutBackground(noisy, { tolerance: 0 }).image).not.toBeNull()
+    expect(cutBackground(photo(50, 50, WHITE, WHITE)).image).toBeNull()
+  })
+  it('keeps an enclosed area by default and removes it when asked, with the cut edge softened', () => {
+    const img = photo(100, 120, WHITE, BLACK, { hole: true })
+    const off = cutBackground(img).image!
+    expect(alphaAt(off, 25 + 12, 24 + 12)).toBe(255)
+    const on = cutBackground(img, { enclosed: true }).image!
+    expect(alphaAt(on, 25 + 12, 24 + 12)).toBe(0)
+    expect(alphaAt(on, 50, 70)).toBe(255) // the garment itself is untouched
+    expect(alphaAt(on, 3, 3)).toBe(0)
+  })
+  it('the old helpers behave as before', () => {
+    expect(removeBackground(withShadow())).not.toBeNull()
+    expect(autoTolerance(withShadow())).toBe(cutBackground(withShadow()).auto)
+    expect(autoTolerance(busyBorder())).toBeNull()
+  })
+})
+function busyBorder(): Rgba {
+  const img = photo(100, 120, WHITE, BLACK)
+  for (let i = 0; i < 100 * 120; i++) {
+    const x = i % 100
+    const y = Math.floor(i / 100)
+    if (x < 3 || y < 3 || x > 96 || y > 116)
+      img.data.set([(x * 53) % 256, (y * 97) % 256, (x * y) % 256, 255], i * 4)
+  }
+  return img
+}

@@ -15,7 +15,13 @@ import {
   type Capacity,
   type ItemPatch,
 } from '@smart-wardrobe/database'
-import { NO_OPS, processInWorker, type Background } from '@smart-wardrobe/image-processing'
+import {
+  NO_OPS,
+  openCutoutSession,
+  processInWorker,
+  type Background,
+  type CutoutSession,
+} from '@smart-wardrobe/image-processing'
 import {
   ArchiveError,
   errorsCsv,
@@ -56,6 +62,8 @@ export interface Sample {
   background: Background
   originalUrl: string | null
   resultUrl: string | null
+  /** The photo's own automatic tolerance, when a removal was attempted. */
+  auto: number | null
 }
 const SAMPLES = 3
 const bytesUrl = (b: Uint8Array) =>
@@ -74,6 +82,9 @@ export interface ImportState {
   rows: Record<number, RowState>
   /** Remove plain backgrounds from the photos that have one. On by default, as for uploads; chosen before any write. */
   removeBackgrounds: boolean
+  /** The archive-wide tolerance; undefined lets each photo choose its own. */
+  tolerance: number | undefined
+  enclosed: boolean
   samples: Sample[]
 }
 const INITIAL: ImportState = {
@@ -86,6 +97,8 @@ const INITIAL: ImportState = {
   capacity: null,
   rows: {},
   removeBackgrounds: true,
+  tolerance: undefined,
+  enclosed: false,
   samples: [],
 }
 
@@ -149,10 +162,13 @@ export function useImport(userId: string) {
   }, [state])
   const sampleUrls = useRef<string[]>([])
   const sampleRun = useRef(0)
+  const sessions = useRef<{ row: number; session: CutoutSession }[]>([]) // one decoded copy per sample, for the live slider
   const dropSamples = () => {
     sampleRun.current++
     sampleUrls.current.forEach((u) => URL.revokeObjectURL(u))
     sampleUrls.current = []
+    sessions.current.forEach((s) => s.session.close())
+    sessions.current = []
   }
   useEffect(
     () => () => {
@@ -173,19 +189,21 @@ export function useImport(userId: string) {
         const bytes = await a.extract(r.entry!)
         const name = (r.entry ?? 'image').split('/').pop() ?? 'image'
         const f = new File([bytes as Uint8Array<ArrayBuffer>], name, { type: MIME[r.format ?? 'png'] })
-        const { prepared } = await processInWorker(f, { ...NO_OPS, cutout: true })
-        if (mine !== sampleRun.current) return
+        const session = await openCutoutSession(f, { ...NO_OPS, cutout: true })
+        if (mine !== sampleRun.current) return session.close()
+        sessions.current.push({ row: r.manifest.row, session })
         const urls = [
-          prepared.originalPreview ? bytesUrl(prepared.originalPreview) : null,
-          bytesUrl(prepared.thumb.bytes),
+          session.original ? bytesUrl(session.original) : null,
+          session.first.result ? bytesUrl(session.first.result) : null,
         ]
         sampleUrls.current.push(...urls.filter((u): u is string => !!u))
         const sample: Sample = {
           row: r.manifest.row,
           name: r.manifest.name || r.manifest.image,
-          background: prepared.background,
+          background: session.first.background,
           originalUrl: urls[0] ?? null,
           resultUrl: urls[1] ?? null,
+          auto: session.first.auto,
         }
         setState((p) => (mine === sampleRun.current ? { ...p, samples: [...p.samples, sample] } : p))
       } catch {
@@ -197,6 +215,25 @@ export function useImport(userId: string) {
     (on: boolean) => setState((p) => ({ ...p, removeBackgrounds: on })),
     [],
   )
+  /** Re-cuts every sample with the archive-wide values so the pictures follow the slider; the newest position wins. */
+  const tune = useCallback((tolerance: number | undefined, enclosed: boolean) => {
+    const mine = sampleRun.current
+    setState((p) => ({ ...p, tolerance, enclosed }))
+    for (const { row, session } of sessions.current)
+      void session.cut({ tolerance, enclosed }).then((cut) => {
+        if (!cut || mine !== sampleRun.current) return
+        const url = cut.result ? bytesUrl(cut.result) : null
+        if (url) sampleUrls.current.push(url)
+        setState((p) => ({
+          ...p,
+          samples: p.samples.map((s) =>
+            s.row === row
+              ? { ...s, background: cut.background, resultUrl: url ?? s.resultUrl, auto: cut.auto }
+              : s,
+          ),
+        }))
+      })
+  }, [])
 
   const choose = useCallback(
     async (f: File) => {
@@ -290,7 +327,13 @@ export function useImport(userId: string) {
     return cat
   }
 
-  const importRow = async (r: PlanRow, res: Resolved, cutout: boolean): Promise<void> => {
+  const importRow = async (
+    r: PlanRow,
+    res: Resolved,
+    cutout: boolean,
+    tolerance: number | undefined,
+    enclosed: boolean,
+  ): Promise<void> => {
     const a = archive.current!
     const m = r.manifest
     patchRow(m.row, { status: 'working' })
@@ -298,9 +341,16 @@ export function useImport(userId: string) {
       const bytes = await a.extract(r.entry!)
       const base = (r.entry ?? 'image').split('/').pop() ?? 'image'
       const f = new File([bytes as Uint8Array<ArrayBuffer>], base, { type: MIME[r.format ?? 'png'] })
-      const { prepared } = await processInWorker(f, { ...NO_OPS, cutout })
+      const { prepared } = await processInWorker(f, { ...NO_OPS, cutout, tolerance, enclosed })
       const up = await uploadItemImage(getClient(), {
-        operationKey: await operationKey(salt.current, m.row, r.sourceHash ?? '', cutout),
+        operationKey: await operationKey(
+          salt.current,
+          m.row,
+          r.sourceHash ?? '',
+          cutout,
+          tolerance,
+          enclosed,
+        ),
         main: prepared.main.bytes,
         thumb: prepared.thumb.bytes,
         sourceHash: prepared.sourceHash,
@@ -339,6 +389,7 @@ export function useImport(userId: string) {
     if (!s.plan || !archive.current) return
     const rows = importable(s.plan, s.decisions, new Set(s.inWardrobe))
     const cutout = s.removeBackgrounds // fixed for the whole run, and for a retry, so keys stay stable
+    const { tolerance, enclosed } = s
     dropSamples() // the review is closing: release the sample pictures
     setState((p) => ({ ...p, phase: 'importing', samples: [] }))
     stopped.current = null
@@ -364,7 +415,7 @@ export function useImport(userId: string) {
         patchRow(r.manifest.row, { status: 'failed', code: stopped.current })
         return
       }
-      await importRow(r, res, cutout)
+      await importRow(r, res, cutout, tolerance, enclosed)
     })
     void qc.invalidateQueries({ queryKey: ['items', userId] })
     void qc.invalidateQueries({ queryKey: ['taxonomy', userId] })
@@ -412,6 +463,7 @@ export function useImport(userId: string) {
     approveAll,
     decide,
     setRemoveBackgrounds,
+    tune,
     run,
     errorsText,
     errorCount: () => errorLines().length,

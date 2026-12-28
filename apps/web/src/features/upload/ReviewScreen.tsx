@@ -6,6 +6,7 @@ import type { ActiveAuth } from '../auth'
 import { displayName, useTaxonomy } from '../categories'
 import { useDictionary } from '../dictionaries'
 import { BackgroundChoice } from './BackgroundChoice'
+import { useTuning, type CutOps } from './use-tuning'
 import { uploadErrorKey } from './errors'
 import { effective, MAX_FILES, needsCategory, summarize, type Row } from './review-queue'
 import { useReview, useSuggestions } from './use-review'
@@ -100,6 +101,9 @@ export function ReviewScreen({ auth }: { auth: ActiveAuth }) {
             onChange={(p) => review.change(r.id, p)}
             onRemove={() => review.remove(r.id)}
             onCutout={(on) => review.setCutout(r.id, on)}
+            onEdit={(patch) => review.edit(r.id, patch)}
+            file={review.fileOf(r.id)}
+            ops={review.opsOf(r.id)}
             locked={review.running}
           />
         ))}
@@ -158,6 +162,9 @@ function RowView({
   onChange,
   onRemove,
   onCutout,
+  onEdit,
+  file,
+  ops,
   locked,
 }: {
   row: Row
@@ -168,9 +175,23 @@ function RowView({
   onChange: (p: Partial<Row>) => void
   onRemove: () => void
   onCutout: (cutout: boolean) => void
+  onEdit: (patch: Partial<CutOps>) => void
+  file: File | null
+  ops: CutOps
   locked: boolean
 }) {
   const { t } = useTranslation()
+  // The slider's preview session (one decoded copy of the photo) exists only while this row's panel is open.
+  const [adjusting, setAdjusting] = useState(false)
+  const tuning = useTuning({
+    file: adjusting && row.status === 'ready' ? file : null,
+    ops,
+    tolerance: row.tolerance,
+    auto: row.auto,
+    background: row.background,
+    pictureKey: row.previewUrl,
+    apply: onEdit,
+  })
   const suggestions = useSuggestions(userId, categoryId).data
   const editable = row.status === 'ready' || row.status === 'failed'
   const own = tax.find((c) => c.id === row.categoryId)
@@ -213,7 +234,18 @@ function RowView({
               resultUrl={row.previewUrl}
               busy={row.status === 'processing'}
               onChange={onCutout}
+              tuning={adjusting ? tuning : undefined}
             />
+          ) : null}
+          {row.status === 'ready' && row.background === 'removed' ? (
+            <Button
+              variant="secondary"
+              aria-expanded={adjusting}
+              data-testid="cutout-adjust"
+              onClick={() => setAdjusting((a) => !a)}
+            >
+              {adjusting ? t('upload.background.adjustDone') : t('upload.background.adjust')} {row.fileName}
+            </Button>
           ) : null}
         </div>
         <Button

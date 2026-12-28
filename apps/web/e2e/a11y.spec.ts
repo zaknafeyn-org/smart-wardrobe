@@ -169,6 +169,9 @@ test('the background offer on the upload screen and in a batch row', async ({ pa
     'removed',
   )
   await scan(page, 'review row with the background removed')
+  await page.locator('[data-row="r.png"]').getByTestId('cutout-adjust').click()
+  await expect(page.getByTestId('cutout-slider')).toBeVisible()
+  await scan(page, 'review row with the adjustment panel open')
 })
 
 test('the import review with background samples', async ({ page }) => {

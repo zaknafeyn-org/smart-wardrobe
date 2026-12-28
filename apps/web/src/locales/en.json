@@ -606,7 +606,17 @@
       "kept": "The background is kept: the garment will be uploaded as photographed.",
       "unavailable": "The background could not be removed automatically (it is not one plain colour). The photo will be uploaded as it is.",
       "undo": "Undo: keep the background",
-      "redo": "Remove the background"
+      "redo": "Remove the background",
+      "tolerance": "How close to the background colour is removed",
+      "toleranceValue": "{{value}} of 80, automatic {{auto}}",
+      "exact": "Exact colour",
+      "nearby": "Nearby colours and shadows",
+      "autoMarker": "auto",
+      "resetAuto": "Back to automatic",
+      "enclosed": "Also remove background colour enclosed by the garment",
+      "enclosedHint": "Off keeps closed areas such as white buttons or prints. On removes every area of the background colour.",
+      "adjust": "Adjust background removal for",
+      "adjustDone": "Close adjustments for"
     }
   },
   "import": {

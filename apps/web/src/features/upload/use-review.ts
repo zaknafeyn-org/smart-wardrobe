@@ -5,7 +5,7 @@ import {
   uploadItemImage,
   UploadFailure,
 } from '@smart-wardrobe/database'
-import { NO_OPS, processInWorker, type Prepared } from '@smart-wardrobe/image-processing'
+import { NO_OPS, processInWorker, type EditOps, type Prepared } from '@smart-wardrobe/image-processing'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
@@ -55,6 +55,7 @@ export function useReview(userId: string, defaults: Defaults) {
   const qc = useQueryClient()
   const prepared = useRef(new Map<string, Prepared>())
   const files = useRef(new Map<string, File>()) // kept while the row exists so the background choice can be changed
+  const ops = useRef(new Map<string, EditOps>()) // each row keeps its own cut settings
   const existing = useRef<Record<string, number>>({})
   const abort = useRef(new AbortController())
   // The upload loop runs across many awaits, so it reads rows from a ref that every change updates synchronously.
@@ -97,7 +98,9 @@ export function useReview(userId: string, defaults: Defaults) {
           if (abort.current.signal.aborted) return
           try {
             // Background removal is offered automatically; each row can undo it and still upload the photo as it is.
-            const out = await processInWorker(file, { ...NO_OPS, cutout: true })
+            const first = { ...NO_OPS, cutout: true }
+            const out = await processInWorker(file, first)
+            ops.current.set(id, first)
             prepared.current.set(id, out.prepared)
             const hash = out.prepared.sourceHash
             if (!(hash in existing.current))
@@ -109,6 +112,8 @@ export function useReview(userId: string, defaults: Defaults) {
               previewUrl: bytesUrl(out.prepared.thumb.bytes),
               background: out.prepared.background,
               originalUrl: out.prepared.originalPreview ? bytesUrl(out.prepared.originalPreview) : null,
+              tolerance: out.prepared.tolerance,
+              auto: out.prepared.autoTolerance,
             })
           } catch (e) {
             patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })
@@ -120,17 +125,19 @@ export function useReview(userId: string, defaults: Defaults) {
     [commit, patch, recompute],
   )
 
-  /** Re-prepares one row with the background removed or kept. A different payload gets a new operation key. */
-  const setCutout = useCallback(
-    (id: string, on: boolean) => {
+  /** Re-prepares one row with new cut settings (background kept or removed, tolerance, enclosed areas). A different payload gets a new operation key. */
+  const edit = useCallback(
+    (id: string, change: Partial<EditOps>) => {
       const file = files.current.get(id)
       if (!file || rowsRef.current.find((r) => r.id === id)?.status !== 'ready') return
+      const next = { ...(ops.current.get(id) ?? { ...NO_OPS, cutout: true }), ...change }
       patch(id, { status: 'processing' })
       chain.current = chain.current.then(async () => {
         if (abort.current.signal.aborted) return
         try {
-          const out = await processInWorker(file, { ...NO_OPS, cutout: on })
+          const out = await processInWorker(file, next)
           if (!files.current.has(id)) return // the row was removed meanwhile
+          ops.current.set(id, next)
           prepared.current.set(id, out.prepared)
           const old = rowsRef.current.find((r) => r.id === id)
           if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl)
@@ -141,6 +148,9 @@ export function useReview(userId: string, defaults: Defaults) {
             previewUrl: bytesUrl(out.prepared.thumb.bytes),
             background: out.prepared.background,
             originalUrl: out.prepared.originalPreview ? bytesUrl(out.prepared.originalPreview) : null,
+            tolerance: out.prepared.tolerance,
+            auto: out.prepared.autoTolerance,
+            enclosed: next.enclosed ?? false,
           })
         } catch (e) {
           patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })
@@ -149,6 +159,7 @@ export function useReview(userId: string, defaults: Defaults) {
     },
     [patch],
   )
+  const setCutout = useCallback((id: string, on: boolean) => edit(id, { cutout: on }), [edit])
 
   const start = useCallback(async () => {
     if (running) return
@@ -224,6 +235,9 @@ export function useReview(userId: string, defaults: Defaults) {
     stopped,
     addFiles,
     setCutout,
+    edit,
+    fileOf: (id: string) => files.current.get(id) ?? null,
+    opsOf: (id: string): EditOps => ops.current.get(id) ?? { ...NO_OPS, cutout: true },
     start,
     change: patch,
     remove: (id: string) => {
@@ -232,6 +246,7 @@ export function useReview(userId: string, defaults: Defaults) {
       if (r?.originalUrl) URL.revokeObjectURL(r.originalUrl)
       prepared.current.delete(id)
       files.current.delete(id)
+      ops.current.delete(id)
       commit((rs) => rs.filter((x) => x.id !== id))
       recompute()
     },

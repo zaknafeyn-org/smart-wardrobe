@@ -63,6 +63,13 @@ describe('operationKey with background removal', () => {
     const cut = await operationKey('s', 2, 'h', true)
     expect(cut).not.toBe(plain)
     expect(await operationKey('s', 2, 'h', true)).toBe(cut) // a retry with the same choice replays the same operation
+    const wide = await operationKey('s', 2, 'h', true, 60)
+    expect(wide).not.toBe(cut) // another tolerance is another operation
+    expect(await operationKey('s', 2, 'h', true, 60)).toBe(wide) // and a retry with the same one replays it
+    expect(await operationKey('s', 2, 'h', true, 61)).not.toBe(wide)
+    const open = await operationKey('s', 2, 'h', true, undefined, true)
+    expect(open).not.toBe(cut)
+    expect(await operationKey('s', 2, 'h', false, 60, true)).toBe(plain) // without removal the values do not matter
     expect(cut).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 })

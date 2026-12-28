@@ -1,5 +1,7 @@
 export { ReviewScreen } from './ReviewScreen'
 export { UploadScreen } from './UploadScreen'
-export { BackgroundChoice, CHECKER } from './BackgroundChoice'
+export { BackgroundChoice, CHECKER, CutoutControl, type Tuning } from './BackgroundChoice'
+export { sessionKey, useCutoutPreview } from './use-cutout-preview'
+export { useTuning } from './use-tuning'
 export { uploadErrorKey } from './errors'
 export type { UploadError } from './use-upload'

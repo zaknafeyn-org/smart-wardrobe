@@ -55,11 +55,15 @@ export async function operationKey(
   row: number,
   sourceHash: string,
   cutout = false,
+  tolerance?: number,
+  enclosed = false,
 ): Promise<string> {
   const d = new Uint8Array(
     await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode(`${salt}|${row}|${sourceHash}${cutout ? '|cutout' : ''}`),
+      new TextEncoder().encode(
+        `${salt}|${row}|${sourceHash}${cutout ? '|cutout' : ''}${cutout && tolerance !== undefined ? `|t${tolerance}` : ''}${cutout && enclosed ? '|enclosed' : ''}`,
+      ),
     ),
   )
   d[6] = ((d[6] ?? 0) & 0x0f) | 0x40

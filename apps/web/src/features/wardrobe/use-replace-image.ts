@@ -1,5 +1,11 @@
 import { replaceItemImage, UploadFailure } from '@smart-wardrobe/database'
-import { NO_OPS, processInWorker, type Background, type Prepared } from '@smart-wardrobe/image-processing'
+import {
+  NO_OPS,
+  processInWorker,
+  type Background,
+  type EditOps,
+  type Prepared,
+} from '@smart-wardrobe/image-processing'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
@@ -11,6 +17,8 @@ export type ReplaceState = {
   previewUrl: string | null
   background: Background | null
   originalUrl: string | null
+  tolerance: number | null
+  auto: number | null
 }
 const INITIAL: ReplaceState = {
   status: 'idle',
@@ -18,6 +26,8 @@ const INITIAL: ReplaceState = {
   previewUrl: null,
   background: null,
   originalUrl: null,
+  tolerance: null,
+  auto: null,
 }
 
 /** Prepares a new photo locally (the same pipeline as upload) and swaps it into an existing item. The item keeps its id. */
@@ -30,6 +40,7 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   const url = useRef<string | null>(null)
   const original = useRef<string | null>(null) // small before-picture from the worker, only while the cut is kept
   const file = useRef<File | null>(null)
+  const [ops, setOps] = useState<EditOps>(NO_OPS)
   const drop = () => {
     if (url.current) URL.revokeObjectURL(url.current)
     url.current = null
@@ -46,13 +57,14 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
     [],
   )
 
-  const prepare = useCallback(async (f: File, cutout: boolean) => {
+  const prepare = useCallback(async (f: File, next: EditOps) => {
     const mine = ++run.current
     setState((s) => ({ ...s, status: 'processing', error: null }))
     try {
-      const out = await processInWorker(f, { ...NO_OPS, cutout })
+      const out = await processInWorker(f, next)
       if (mine !== run.current) return
       prepared.current = out.prepared
+      setOps(next)
       opKey.current = crypto.randomUUID() // a different payload needs a different operation
       drop()
       dropOriginal()
@@ -69,6 +81,8 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
         previewUrl: url.current,
         background: out.prepared.background,
         originalUrl: original.current,
+        tolerance: out.prepared.tolerance,
+        auto: out.prepared.autoTolerance,
       })
     } catch (e) {
       if (mine !== run.current) return
@@ -84,15 +98,22 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   const choose = useCallback(
     async (f: File) => {
       file.current = f
-      await prepare(f, true)
+      await prepare(f, { ...NO_OPS, cutout: true })
     },
     [prepare],
   )
   const setCutout = useCallback(
     (on: boolean) => {
-      if (file.current) void prepare(file.current, on)
+      if (file.current) void prepare(file.current, { ...ops, cutout: on })
     },
-    [prepare],
+    [prepare, ops],
+  )
+  /** Changes the tolerance or the enclosed-areas option and prepares the photo again. */
+  const edit = useCallback(
+    (patch: Partial<EditOps>) => {
+      if (file.current) void prepare(file.current, { ...ops, ...patch })
+    },
+    [prepare, ops],
   )
 
   const submit = useCallback(async () => {
@@ -127,5 +148,5 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
     }
   }, [itemId, onReplaced, qc, userId])
 
-  return { state, choose, setCutout, submit }
+  return { state, file: file.current, ops, choose, setCutout, edit, submit }
 }
