@@ -79,3 +79,66 @@ test('a save interrupted by losing the connection is kept on screen and complete
   expect(after).toHaveLength(1) // no second outfit
   expect(after[0]).toMatchObject({ id: before!.id, title: 'Written offline', revision: before!.revision + 1 }) // one new revision, not several
 })
+
+test('an online device that cannot reach the service is told so, keeps what is on screen, and recovers by itself', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await withGarments(page, 'conn-down')
+  await page.goto('/clothes')
+  const names = page.locator('[data-card-id]')
+  await expect(names.first()).toBeVisible()
+  const shown = await names.count()
+  await expect(page.getByTestId('unavailable-notice')).toHaveCount(0)
+
+  let mode: 'abort' | 'error' | 'pass' = 'error'
+  await page.route('**/rest/v1/**', (route) =>
+    mode === 'abort'
+      ? route.abort('connectionrefused')
+      : mode === 'error'
+        ? route.fulfill({ status: 503, body: '{}' })
+        : route.continue(),
+  )
+  const notice = page.getByTestId('unavailable-notice')
+  const retry = notice.getByRole('button', { name: 'Retry' })
+
+  // a server error alone: the notice appears, the offline notice does not
+  await page.goto('/outfits')
+  await expect(notice).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('offline-notice')).toHaveCount(0)
+  await expect(retry).toBeVisible()
+
+  // the service answers: Retry succeeds and the notice goes by itself
+  mode = 'pass'
+  await retry.click()
+  await expect(notice).toHaveCount(0, { timeout: 20_000 })
+
+  // no answer at all (connection refused) is told the same way
+  mode = 'abort'
+  await page.goto('/clothes')
+  await expect(notice).toBeVisible({ timeout: 30_000 })
+  await retry.click()
+  await expect(notice).toBeVisible() // still failing: the click alone does not clear it
+
+  mode = 'pass'
+  await retry.click()
+  await expect(notice).toHaveCount(0, { timeout: 20_000 })
+  await page.goto('/clothes')
+  await expect(names).toHaveCount(shown)
+})
+
+test('being offline shows only the offline notice, never the unavailable one', async ({ page, context }) => {
+  test.setTimeout(60_000)
+  await withGarments(page, 'conn-off')
+  await page.goto('/clothes')
+  await expect(page.locator('[data-card-id]').first()).toBeVisible()
+  await context.setOffline(true)
+  await expect(page.getByTestId('offline-notice')).toBeVisible()
+  await page
+    .getByRole('link', { name: /outfits/i })
+    .first()
+    .click()
+    .catch(() => undefined)
+  await expect(page.getByTestId('unavailable-notice')).toHaveCount(0)
+  await context.setOffline(false)
+})
