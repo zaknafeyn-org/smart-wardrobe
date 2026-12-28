@@ -1,3 +1,4 @@
+import { hasTransparentBackground, removeBackground, type Background } from './background'
 import { encodeVariants, LIMITS, type Encoded } from './encode'
 import {
   crop,
@@ -9,7 +10,14 @@ import {
   type Rgba,
 } from './pixels'
 
-export type EditOps = { turns: number; flip: boolean; trim: boolean; crop?: Rect | null }
+export type EditOps = {
+  turns: number
+  flip: boolean
+  trim: boolean
+  crop?: Rect | null
+  /** Ask for the background to be removed when the image has one. Off by default; the upload screens turn it on. */
+  cutout?: boolean
+}
 export const NO_OPS: EditOps = { turns: 0, flip: false, trim: false, crop: null }
 
 export type ProcessError = 'too_large' | 'undecodable' | 'empty_image' | 'too_complex'
@@ -21,12 +29,25 @@ export class ImageError extends Error {
 
 /** Order: crop, quarter turns, flip, trim. The source is decoded already upright (EXIF applied by the decoder). */
 export function applyOps(img: Rgba, ops: EditOps): Rgba {
+  return applyOpsDetailed(img, ops).image
+}
+
+/** Order: crop, quarter turns, flip, background removal, trim. `background` says what happened to the background. */
+export function applyOpsDetailed(img: Rgba, ops: EditOps): { image: Rgba; background: Background } {
   let cur = img
   if (ops.crop) cur = crop(cur, ops.crop)
   cur = rotateQuarter(cur, ops.turns)
   if (ops.flip) cur = flipHorizontal(cur)
+  let background: Background = hasTransparentBackground(cur) ? 'transparent' : 'present'
+  if (ops.cutout && background === 'present') {
+    const cut = removeBackground(cur)
+    if (cut) {
+      cur = cut
+      background = 'removed'
+    } else background = 'unavailable'
+  }
   if (ops.trim) cur = trimTransparent(cur)
-  return cur
+  return { image: cur, background }
 }
 
 /** `hasAlpha` describes what is stored; `sourceOpaque` describes the chosen file (drives the opaque-photo warning). */
@@ -35,6 +56,8 @@ export type Prepared = {
   thumb: Encoded
   hasAlpha: boolean
   sourceOpaque: boolean
+  /** `transparent`: nothing to remove; `removed`: cut out; `unavailable`: could not be separated; `present`: kept as is. */
+  background: Background
   sourceHash: string
 }
 
@@ -45,13 +68,14 @@ export const sha256Hex = async (buf: ArrayBuffer) =>
 
 /** Pure from decoded pixels to upload payloads. The original file is hashed for duplicate hints and then discarded. */
 export async function prepareFromPixels(img: Rgba, ops: EditOps, sourceHash: string): Promise<Prepared> {
-  const edited = applyOps(img, ops)
+  const { image: edited, background } = applyOpsDetailed(img, ops)
   if (edited.width < 1 || edited.height < 1) throw new ImageError('empty_image')
   try {
     return {
       ...(await encodeVariants(edited)),
       hasAlpha: hasTransparency(edited),
       sourceOpaque: !hasTransparency(img),
+      background,
       sourceHash,
     }
   } catch {

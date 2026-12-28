@@ -44,14 +44,14 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: /(clothes|editor|drafts|share|connectivity|a11y|admin|delete-account)\.spec\.ts/,
+      testMatch: /(clothes|editor|drafts|share|connectivity|a11y|admin|delete-account|cutout)\.spec\.ts/,
     },
     // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch:
-        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account|connectivity|a11y)\.spec\.ts/,
+        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account|connectivity|a11y|cutout)\.spec\.ts/,
     },
   ],
 })

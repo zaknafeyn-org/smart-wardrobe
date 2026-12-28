@@ -1,4 +1,5 @@
 export { previewInWorker, processInWorker, type Processed } from './client'
+export type { Background } from './background'
 export { NO_OPS, ImageError, type EditOps, type Prepared, type ProcessError } from './process'
 export { LIMITS } from './encode'
 export { encodePreview, type Encoded } from './encode'

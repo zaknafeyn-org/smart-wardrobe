@@ -596,6 +596,17 @@
       "tooMany": "Only {{max}} photos fit in one batch. The rest were ignored.",
       "stopped": "The upload stopped. Photos not sent yet are still here.",
       "done": "Done"
+    },
+    "background": {
+      "original": "Original",
+      "result": "Without background",
+      "originalAlt": "Original photo with its background",
+      "resultAlt": "Photo without its background, shown on a checkerboard",
+      "removed": "Background removed. Compare with the original and undo if it looks wrong.",
+      "kept": "The background is kept: the garment will be uploaded as photographed.",
+      "unavailable": "The background could not be removed automatically (it is not one plain colour). The photo will be uploaded as it is.",
+      "undo": "Undo: keep the background",
+      "redo": "Remove the background"
     }
   },
   "import": {

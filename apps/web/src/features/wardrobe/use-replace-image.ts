@@ -1,5 +1,5 @@
 import { replaceItemImage, UploadFailure } from '@smart-wardrobe/database'
-import { NO_OPS, processInWorker, type Prepared } from '@smart-wardrobe/image-processing'
+import { NO_OPS, processInWorker, type Background, type Prepared } from '@smart-wardrobe/image-processing'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
@@ -9,8 +9,16 @@ export type ReplaceState = {
   status: 'idle' | 'processing' | 'ready' | 'uploading' | 'done'
   error: UploadError | null
   previewUrl: string | null
+  background: Background | null
+  originalUrl: string | null
 }
-const INITIAL: ReplaceState = { status: 'idle', error: null, previewUrl: null }
+const INITIAL: ReplaceState = {
+  status: 'idle',
+  error: null,
+  previewUrl: null,
+  background: null,
+  originalUrl: null,
+}
 
 /** Prepares a new photo locally (the same pipeline as upload) and swaps it into an existing item. The item keeps its id. */
 export function useReplaceImage(userId: string, itemId: string, onReplaced?: () => void | Promise<void>) {
@@ -20,17 +28,30 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   const opKey = useRef('')
   const run = useRef(0)
   const url = useRef<string | null>(null)
+  const original = useRef<string | null>(null)
+  const file = useRef<File | null>(null)
   const drop = () => {
     if (url.current) URL.revokeObjectURL(url.current)
     url.current = null
   }
-  useEffect(() => drop, [])
+  const dropOriginal = () => {
+    if (original.current) URL.revokeObjectURL(original.current)
+    original.current = null
+    file.current = null
+  }
+  useEffect(
+    () => () => {
+      drop()
+      dropOriginal()
+    },
+    [],
+  )
 
-  const choose = useCallback(async (file: File) => {
+  const prepare = useCallback(async (f: File, cutout: boolean) => {
     const mine = ++run.current
-    setState({ status: 'processing', error: null, previewUrl: url.current })
+    setState((s) => ({ ...s, status: 'processing', error: null }))
     try {
-      const out = await processInWorker(file, NO_OPS)
+      const out = await processInWorker(f, { ...NO_OPS, cutout })
       if (mine !== run.current) return
       prepared.current = out.prepared
       opKey.current = crypto.randomUUID() // a different payload needs a different operation
@@ -38,17 +59,39 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
       url.current = URL.createObjectURL(
         new Blob([out.prepared.main.bytes as Uint8Array<ArrayBuffer>], { type: 'image/webp' }),
       )
-      setState({ status: 'ready', error: null, previewUrl: url.current })
+      setState({
+        status: 'ready',
+        error: null,
+        previewUrl: url.current,
+        background: out.prepared.background,
+        originalUrl: original.current,
+      })
     } catch (e) {
       if (mine !== run.current) return
       prepared.current = null
       setState({
-        status: 'idle',
+        ...INITIAL,
         error: (e as { code?: UploadError }).code ?? 'undecodable',
-        previewUrl: null,
       })
     }
   }, [])
+
+  /** Background removal is offered automatically; `setCutout(false)` undoes it and keeps the photo as it is. */
+  const choose = useCallback(
+    async (f: File) => {
+      dropOriginal()
+      file.current = f
+      original.current = URL.createObjectURL(f)
+      await prepare(f, true)
+    },
+    [prepare],
+  )
+  const setCutout = useCallback(
+    (on: boolean) => {
+      if (file.current) void prepare(file.current, on)
+    },
+    [prepare],
+  )
 
   const submit = useCallback(async () => {
     const p = prepared.current
@@ -63,12 +106,13 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
       })
       prepared.current = null
       drop()
+      dropOriginal()
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['items', userId] }),
         qc.invalidateQueries({ queryKey: ['item', userId] }),
       ])
       await onReplaced?.()
-      setState({ status: 'done', error: null, previewUrl: null })
+      setState({ ...INITIAL, status: 'done' })
     } catch (e) {
       // An expired reservation needs a fresh operation; everything else retries safely with the same key.
       if (e instanceof UploadFailure && e.code === 'reservation_expired') opKey.current = crypto.randomUUID()
@@ -80,5 +124,5 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
     }
   }, [itemId, onReplaced, qc, userId])
 
-  return { state, choose, submit }
+  return { state, choose, setCutout, submit }
 }

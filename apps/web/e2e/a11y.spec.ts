@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
-import { newMember, openWithItems, withDb } from './helpers'
+import { makePng, newMember, openWithItems, signIn, withDb } from './helpers'
 
 /** Serious and critical WCAG 2.1 A/AA findings on the page as it is now. */
 async function scan(page: Page, where: string) {
@@ -139,4 +139,33 @@ test('keyboard only: a layer can be selected and rotated with keys', async ({ pa
   const before = await layer.getAttribute('aria-label')
   await page.keyboard.press(']') // rotate
   await expect.poll(() => layer.getAttribute('aria-label')).not.toBe(before)
+})
+
+test('the background offer on the upload screen and in a batch row', async ({ page }) => {
+  test.setTimeout(90_000)
+  const who = await newMember('a11y-cut')
+  await signIn(page, who)
+  await expect(page.getByTestId('tabbar')).toBeVisible()
+  const photo = (w: number) =>
+    makePng(w, 200, (x, y) =>
+      x > w / 4 && x < (w * 3) / 4 && y > 40 && y < 160 ? [20, 40, 120, 255] : [255, 255, 255, 255],
+    )
+  await page.goto('/clothes/new')
+  await page
+    .getByTestId('file-input')
+    .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: photo(160) })
+  await expect(page.getByTestId('background-choice')).toHaveAttribute('data-background', 'removed')
+  await scan(page, 'upload with the background removed')
+  await page.getByRole('button', { name: 'Undo: keep the background' }).click()
+  await expect(page.getByTestId('background-choice')).toHaveAttribute('data-background', 'present')
+  await scan(page, 'upload with the background kept')
+  await page.goto('/clothes/review')
+  await page
+    .getByTestId('review-files')
+    .setInputFiles([{ name: 'r.png', mimeType: 'image/png', buffer: photo(150) }])
+  await expect(page.locator('[data-row="r.png"] [data-testid="background-choice"]')).toHaveAttribute(
+    'data-background',
+    'removed',
+  )
+  await scan(page, 'review row with the background removed')
 })

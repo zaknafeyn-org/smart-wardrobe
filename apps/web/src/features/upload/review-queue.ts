@@ -21,6 +21,9 @@ export interface Row {
   attempts: number
   metadataFailed: boolean
   previewUrl: string | null
+  /** What happened to the photo's background (null until processed) and the photo as chosen, for undo. */
+  background: 'transparent' | 'removed' | 'unavailable' | 'present' | null
+  originalUrl: string | null
 }
 export interface Defaults {
   categoryId: string
@@ -51,6 +54,8 @@ export const newRow = (id: string, fileName: string): Row => ({
   attempts: 0,
   metadataFailed: false,
   previewUrl: null,
+  background: null,
+  originalUrl: null,
 })
 
 /** How many more files fit in the batch. */

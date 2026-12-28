@@ -54,6 +54,7 @@ export function useReview(userId: string, defaults: Defaults) {
   const [stopped, setStopped] = useState<UploadError | null>(null)
   const qc = useQueryClient()
   const prepared = useRef(new Map<string, Prepared>())
+  const files = useRef(new Map<string, File>()) // kept while the row exists so the background choice can be changed
   const existing = useRef<Record<string, number>>({})
   const abort = useRef(new AbortController())
   // The upload loop runs across many awaits, so it reads rows from a ref that every change updates synchronously.
@@ -74,7 +75,10 @@ export function useReview(userId: string, defaults: Defaults) {
     const all = rowsRef
     return () => {
       ctl.abort()
-      all.current.forEach((r) => r.previewUrl && URL.revokeObjectURL(r.previewUrl))
+      all.current.forEach((r) => {
+        if (r.previewUrl) URL.revokeObjectURL(r.previewUrl)
+        if (r.originalUrl) URL.revokeObjectURL(r.originalUrl)
+      })
     }
   }, [])
 
@@ -82,16 +86,21 @@ export function useReview(userId: string, defaults: Defaults) {
   const recompute = useCallback(() => commit((rs) => markDuplicates(rs, existing.current)), [commit])
 
   const addFiles = useCallback(
-    (files: File[]) => {
-      const take = files.slice(0, room(rowsRef.current))
+    (chosen: File[]) => {
+      const take = chosen.slice(0, room(rowsRef.current))
       const added = take.map((f) => ({ id: `row-${++seq.current}`, file: f }))
-      commit((rs) => [...rs, ...added.map((a) => newRow(a.id, a.file.name))])
+      for (const a of added) files.current.set(a.id, a.file)
+      commit((rs) => [
+        ...rs,
+        ...added.map((a) => ({ ...newRow(a.id, a.file.name), originalUrl: URL.createObjectURL(a.file) })),
+      ])
       // decode and encode strictly one after another: bounded memory, no flood of worker jobs
       for (const { id, file } of added) {
         chain.current = chain.current.then(async () => {
           if (abort.current.signal.aborted) return
           try {
-            const out = await processInWorker(file, NO_OPS)
+            // Background removal is offered automatically; each row can undo it and still upload the photo as it is.
+            const out = await processInWorker(file, { ...NO_OPS, cutout: true })
             prepared.current.set(id, out.prepared)
             const hash = out.prepared.sourceHash
             if (!(hash in existing.current))
@@ -101,6 +110,7 @@ export function useReview(userId: string, defaults: Defaults) {
               sourceHash: hash,
               opKey: crypto.randomUUID(),
               previewUrl: bytesUrl(out.prepared.thumb.bytes),
+              background: out.prepared.background,
             })
           } catch (e) {
             patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })
@@ -110,6 +120,34 @@ export function useReview(userId: string, defaults: Defaults) {
       }
     },
     [commit, patch, recompute],
+  )
+
+  /** Re-prepares one row with the background removed or kept. A different payload gets a new operation key. */
+  const setCutout = useCallback(
+    (id: string, on: boolean) => {
+      const file = files.current.get(id)
+      if (!file || rowsRef.current.find((r) => r.id === id)?.status !== 'ready') return
+      patch(id, { status: 'processing' })
+      chain.current = chain.current.then(async () => {
+        if (abort.current.signal.aborted) return
+        try {
+          const out = await processInWorker(file, { ...NO_OPS, cutout: on })
+          if (!files.current.has(id)) return // the row was removed meanwhile
+          prepared.current.set(id, out.prepared)
+          const old = rowsRef.current.find((r) => r.id === id)?.previewUrl
+          if (old) URL.revokeObjectURL(old)
+          patch(id, {
+            status: 'ready',
+            opKey: crypto.randomUUID(),
+            previewUrl: bytesUrl(out.prepared.thumb.bytes),
+            background: out.prepared.background,
+          })
+        } catch (e) {
+          patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })
+        }
+      })
+    },
+    [patch],
   )
 
   const start = useCallback(async () => {
@@ -142,8 +180,10 @@ export function useReview(userId: string, defaults: Defaults) {
               brand: row.brand.trim() || null,
             }).catch(() => (metadataFailed = true))
           prepared.current.delete(row.id)
+          files.current.delete(row.id) // nothing to undo once it is stored
+          if (row.originalUrl) URL.revokeObjectURL(row.originalUrl)
           existing.current[p.sourceHash] = (existing.current[p.sourceHash] ?? 0) + 1
-          patch(row.id, { status: 'done', metadataFailed })
+          patch(row.id, { status: 'done', metadataFailed, originalUrl: null })
           void qc.invalidateQueries({ queryKey: ['taxonomy'] })
           void qc.invalidateQueries({ queryKey: ['items', userId] })
         } catch (e) {
@@ -183,12 +223,15 @@ export function useReview(userId: string, defaults: Defaults) {
     countdown,
     stopped,
     addFiles,
+    setCutout,
     start,
     change: patch,
     remove: (id: string) => {
       const r = rowsRef.current.find((x) => x.id === id)
       if (r?.previewUrl) URL.revokeObjectURL(r.previewUrl)
+      if (r?.originalUrl) URL.revokeObjectURL(r.originalUrl)
       prepared.current.delete(id)
+      files.current.delete(id)
       commit((rs) => rs.filter((x) => x.id !== id))
       recompute()
     },

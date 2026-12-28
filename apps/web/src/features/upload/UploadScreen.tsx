@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
 import { displayName, useTaxonomy } from '../categories'
+import { BackgroundChoice } from './BackgroundChoice'
 import { uploadErrorKey } from './errors'
 import { useUpload } from './use-upload'
 
@@ -40,7 +41,7 @@ function Tool({
 
 export function UploadScreen({ auth }: { auth: ActiveAuth }) {
   const { t } = useTranslation()
-  const { state, choose, edit, turn, submit, reset } = useUpload()
+  const { state, choose, edit, turn, setCutout, submit, reset } = useUpload()
   const tax = useTaxonomy(auth.userId)
   const input = useRef<HTMLInputElement>(null)
   const [categoryId, setCategoryId] = useState('')
@@ -160,12 +161,19 @@ export function UploadScreen({ auth }: { auth: ActiveAuth }) {
               label={t('upload.trim')}
               pressed={state.ops.trim}
               onClick={() => edit({ trim: !state.ops.trim })}
-              disabled={busy || state.opaque}
+              disabled={busy || (state.opaque && state.background !== 'removed')}
             >
               <Scissors aria-hidden size={18} />
             </Tool>
           </div>
-          {state.opaque ? (
+          <BackgroundChoice
+            background={state.background}
+            originalUrl={state.originalUrl}
+            resultUrl={state.previewUrl}
+            busy={busy}
+            onChange={setCutout}
+          />
+          {state.opaque && state.background !== 'removed' ? (
             <p
               role="status"
               data-testid="opaque-warning"

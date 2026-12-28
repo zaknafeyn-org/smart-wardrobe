@@ -21,7 +21,7 @@ The image worker already decodes upright pixels, applies an ordered list of edit
 3. **Edit order.** Removal runs after crop, quarter turns and flip, and before trim, so the border it examines is the border of the image that will be stored. Trimming transparent margins stays optional and then fits the cutout tightly.
 4. **Result of the offer.** Three outcomes per row: `kept` (default when removal succeeded), `undone` (original pixels), `unavailable` (background not uniform enough; image unchanged with a message). The person can still upload in every case. The choice is per row, kept while the row exists, and applies to replacement too.
 5. **Preview.** Show original and result side by side, the result over a neutral checkerboard so transparency is visible, plus an undo toggle. Previews use the downsampled copy already made for the review.
-6. **Safety valve.** If more than 90% of the image would become transparent, or no pixel would, treat it as `unavailable` rather than storing an empty or unchanged cutout.
+6. **Safety valve.** If more than 99% of the image would become transparent (nothing recognisable is left), or less than 1% would, treat it as `unavailable` rather than storing an empty or unchanged cutout. The upper bound is deliberately loose: small items such as jewellery or socks can fill only a few percent of a photo.
 7. **Privacy.** All pixels stay in the browser; the original is still hashed for duplicate hints and discarded.
 
 ## Risks / Trade-offs

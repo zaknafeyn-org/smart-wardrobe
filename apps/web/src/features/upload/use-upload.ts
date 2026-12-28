@@ -4,7 +4,13 @@ import {
   uploadItemImage,
   UploadFailure,
 } from '@smart-wardrobe/database'
-import { NO_OPS, processInWorker, type EditOps, type Prepared } from '@smart-wardrobe/image-processing'
+import {
+  NO_OPS,
+  processInWorker,
+  type Background,
+  type EditOps,
+  type Prepared,
+} from '@smart-wardrobe/image-processing'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
@@ -19,6 +25,10 @@ export type UploadState = {
   ops: EditOps
   previewUrl: string | null
   opaque: boolean
+  /** What happened to the photo's background; null before a photo is processed. */
+  background: Background | null
+  /** The chosen photo as it is, for the before/after view. */
+  originalUrl: string | null
   duplicates: number
   thumbUrl: string | null
 }
@@ -28,6 +38,8 @@ const INITIAL: UploadState = {
   ops: NO_OPS,
   previewUrl: null,
   opaque: false,
+  background: null,
+  originalUrl: null,
   duplicates: 0,
   thumbUrl: null,
 }
@@ -44,13 +56,24 @@ export function useUpload() {
   const opKey = useRef<string>('')
   const run = useRef(0) // discards results of superseded processing runs
   const urls = useRef<string[]>([])
+  const original = useRef<string | null>(null)
+  const dropOriginal = () => {
+    if (original.current) URL.revokeObjectURL(original.current)
+    original.current = null
+  }
 
   const track = (u: string) => (urls.current.push(u), u)
   const revokeAll = () => {
     urls.current.forEach((u) => URL.revokeObjectURL(u))
     urls.current = []
   }
-  useEffect(() => revokeAll, [])
+  useEffect(
+    () => () => {
+      revokeAll()
+      dropOriginal()
+    },
+    [],
+  )
 
   const process = useCallback(async (f: File, ops: EditOps) => {
     const mine = ++run.current
@@ -69,6 +92,8 @@ export function useUpload() {
         ops,
         previewUrl: track(bytesUrl(out.prepared.main.bytes)),
         opaque: out.opaque,
+        background: out.prepared.background,
+        originalUrl: original.current,
         duplicates,
       })
     } catch (e) {
@@ -82,7 +107,10 @@ export function useUpload() {
   const choose = useCallback(
     (f: File) => {
       file.current = f
-      void process(f, NO_OPS)
+      dropOriginal()
+      original.current = URL.createObjectURL(f)
+      // Background removal is offered automatically; the person can undo it and still upload the photo as it is.
+      void process(f, { ...NO_OPS, cutout: true })
     },
     [process],
   )
@@ -92,6 +120,7 @@ export function useUpload() {
     },
     [process, state.ops],
   )
+  const setCutout = useCallback((on: boolean) => edit({ cutout: on }), [edit])
   const turn = useCallback(
     (d: 1 | -1) => edit({ turns: (state.ops.turns + d + 4) % 4 }),
     [edit, state.ops.turns],
@@ -118,6 +147,7 @@ export function useUpload() {
         file.current = null // the source is no longer needed
         prepared.current = null
         revokeAll()
+        dropOriginal()
         setState({ ...INITIAL, status: 'done', thumbUrl: thumb ? track(URL.createObjectURL(thumb)) : null })
       } catch (e) {
         // 'reservation_expired' needs a fresh operation; everything else retries safely with the same key.
@@ -138,8 +168,9 @@ export function useUpload() {
     file.current = null
     prepared.current = null
     revokeAll()
+    dropOriginal()
     setState(INITIAL)
   }, [])
 
-  return { state, choose, edit, turn, submit, reset }
+  return { state, choose, edit, turn, setCutout, submit, reset }
 }

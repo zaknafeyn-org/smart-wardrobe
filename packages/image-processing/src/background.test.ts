@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import { hasTransparentBackground, removeBackground } from './background'
+import { applyOpsDetailed, NO_OPS } from './process'
+import { make, type Rgba } from './pixels'
+
+type Px = [number, number, number, number]
+/** A generated "garment photo": `bg` everywhere, a filled rectangle of `fg`, optional hole and noise. */
+function photo(
+  w: number,
+  h: number,
+  bg: Px,
+  fg: Px,
+  opts: { hole?: boolean; noise?: number; rect?: [number, number, number, number] } = {},
+): Rgba {
+  const img = make(w, h)
+  const [x0, y0, x1, y1] = opts.rect ?? [
+    Math.floor(w * 0.25),
+    Math.floor(h * 0.2),
+    Math.floor(w * 0.75),
+    Math.floor(h * 0.85),
+  ]
+  let seed = 7
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const inside = x >= x0 && x < x1 && y >= y0 && y < y1
+      const hole = opts.hole && x >= x0 + 8 && x < x0 + 16 && y >= y0 + 8 && y < y0 + 16
+      const c = inside && !hole ? fg : bg
+      const n = Math.round((opts.noise ?? 0) * rnd())
+      img.data.set(
+        [
+          Math.max(0, Math.min(255, c[0] + n)),
+          Math.max(0, Math.min(255, c[1] + n)),
+          Math.max(0, Math.min(255, c[2] + n)),
+          c[3],
+        ],
+        (y * w + x) * 4,
+      )
+    }
+  return img
+}
+const alphaAt = (img: Rgba, x: number, y: number) => img.data[(y * img.width + x) * 4 + 3]!
+const WHITE: Px = [255, 255, 255, 255]
+const BLACK: Px = [20, 20, 20, 255]
+
+describe('detecting an existing transparent background', () => {
+  it('sees a transparent border and ignores an opaque one', () => {
+    expect(hasTransparentBackground(photo(60, 80, [0, 0, 0, 0], BLACK))).toBe(true)
+    expect(hasTransparentBackground(photo(60, 80, WHITE, BLACK))).toBe(false)
+  })
+  it('is not fooled by a single soft pixel (stricter than any-pixel alpha)', () => {
+    const img = photo(60, 80, WHITE, BLACK)
+    img.data[3] = 10
+    expect(hasTransparentBackground(img)).toBe(false)
+  })
+  it('a garment touching one edge of a transparent image is still transparent', () => {
+    expect(hasTransparentBackground(photo(60, 80, [0, 0, 0, 0], BLACK, { rect: [0, 30, 6, 50] }))).toBe(true)
+  })
+})
+
+describe('removing a plain background', () => {
+  it.each([
+    ['white', [255, 255, 255, 255] as Px],
+    ['light grey', [236, 236, 236, 255] as Px],
+    ['coloured wall', [190, 200, 170, 255] as Px],
+  ])('cuts a %s background and keeps the garment', (_n, bg) => {
+    const out = removeBackground(photo(100, 120, bg, BLACK, { noise: 5 }))!
+    expect(out).not.toBeNull()
+    expect(alphaAt(out, 2, 2)).toBe(0)
+    expect(alphaAt(out, 97, 117)).toBe(0)
+    expect(alphaAt(out, 50, 70)).toBe(255)
+  })
+  it('keeps the garment colours untouched away from the edge', () => {
+    const out = removeBackground(photo(100, 120, WHITE, [30, 90, 200, 255]))!
+    const i = (60 * 100 + 50) * 4
+    expect([...out.data.subarray(i, i + 4)]).toEqual([30, 90, 200, 255])
+  })
+  it('keeps an enclosed hole of background colour (not connected to the border)', () => {
+    const out = removeBackground(photo(100, 120, WHITE, BLACK, { hole: true }))!
+    expect(alphaAt(out, 25 + 12, 24 + 12)).toBe(255)
+  })
+  it('removes background that is connected to the border through a gap', () => {
+    const img = photo(100, 120, WHITE, BLACK)
+    for (let y = 24; y < 40; y++) for (let x = 50; x < 54; x++) img.data.set(WHITE, (y * 100 + x) * 4) // a slot to the outside
+    for (let y = 0; y < 24; y++) for (let x = 50; x < 54; x++) img.data.set(WHITE, (y * 100 + x) * 4)
+    const out = removeBackground(img)!
+    expect(alphaAt(out, 51, 30)).toBe(0)
+  })
+  it('leaves no solid white halo on a soft edge', () => {
+    const img = photo(100, 120, WHITE, BLACK)
+    // a 1px anti-aliased ring of mid grey around the garment
+    for (let x = 26; x <= 73; x++) img.data.set([140, 140, 140, 255], (23 * 100 + x) * 4)
+    const out = removeBackground(img)!
+    const a = alphaAt(out, 50, 23)
+    expect(a).toBeLessThan(255)
+    expect(a).toBeGreaterThan(0)
+    expect(out.data[(23 * 100 + 50) * 4]!).toBeLessThan(140) // colour unmixed from white: darker, not a light fringe
+  })
+  it('cuts a small item that fills only a few percent of the photo', () => {
+    const out = removeBackground(photo(100, 120, WHITE, BLACK, { rect: [40, 48, 60, 72] }))!
+    expect(out).not.toBeNull()
+    expect(alphaAt(out, 50, 60)).toBe(255)
+    expect(alphaAt(out, 5, 5)).toBe(0)
+  })
+  it('does not remove a white garment on a white background wholesale', () => {
+    const out = removeBackground(photo(100, 120, WHITE, [250, 250, 250, 255]))
+    expect(out).toBeNull() // garment is within tolerance of the background: nothing separable remains
+  })
+})
+
+describe('when the background cannot be separated', () => {
+  it('a busy border returns null', () => {
+    const img = photo(100, 120, WHITE, BLACK)
+    for (let i = 0; i < 100 * 120; i++) {
+      const x = i % 100
+      const y = Math.floor(i / 100)
+      if (x < 3 || y < 3 || x > 96 || y > 116)
+        img.data.set([(x * 53) % 256, (y * 97) % 256, (x * y) % 256, 255], i * 4)
+    }
+    expect(removeBackground(img)).toBeNull()
+  })
+  it('a fully uniform image returns null instead of an empty cutout', () => {
+    expect(removeBackground(photo(50, 50, WHITE, WHITE))).toBeNull()
+  })
+  it('an image with nothing to remove returns null', () => {
+    expect(removeBackground(photo(50, 50, [255, 255, 255, 0], BLACK))).toBeNull()
+  })
+  it('tiny images return null', () => {
+    expect(removeBackground(make(2, 2))).toBeNull()
+  })
+})
+
+describe('the edit pipeline', () => {
+  it('reports the outcome and only cuts when asked', () => {
+    const src = photo(100, 120, WHITE, BLACK)
+    expect(applyOpsDetailed(src, NO_OPS).background).toBe('present')
+    const cut = applyOpsDetailed(src, { ...NO_OPS, cutout: true })
+    expect(cut.background).toBe('removed')
+    expect(alphaAt(cut.image, 0, 0)).toBe(0)
+    expect(applyOpsDetailed(photo(50, 50, [0, 0, 0, 0], BLACK), { ...NO_OPS, cutout: true }).background).toBe(
+      'transparent',
+    )
+    expect(applyOpsDetailed(photo(50, 50, WHITE, WHITE), { ...NO_OPS, cutout: true }).background).toBe(
+      'unavailable',
+    )
+  })
+  it('cuts after rotating so the border examined is the stored one, then trims tightly', () => {
+    const out = applyOpsDetailed(photo(100, 120, WHITE, BLACK), {
+      turns: 1,
+      flip: false,
+      trim: true,
+      cutout: true,
+    })
+    expect(out.background).toBe('removed')
+    expect(out.image.width).toBeLessThan(120)
+    expect(out.image.height).toBeLessThan(100)
+  })
+})

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
 import { displayName, useTaxonomy } from '../categories'
 import { useDictionary } from '../dictionaries'
+import { BackgroundChoice } from './BackgroundChoice'
 import { uploadErrorKey } from './errors'
 import { effective, MAX_FILES, needsCategory, summarize, type Row } from './review-queue'
 import { useReview, useSuggestions } from './use-review'
@@ -98,6 +99,7 @@ export function ReviewScreen({ auth }: { auth: ActiveAuth }) {
             tags={tags}
             onChange={(p) => review.change(r.id, p)}
             onRemove={() => review.remove(r.id)}
+            onCutout={(on) => review.setCutout(r.id, on)}
             locked={review.running}
           />
         ))}
@@ -155,6 +157,7 @@ function RowView({
   tags,
   onChange,
   onRemove,
+  onCutout,
   locked,
 }: {
   row: Row
@@ -164,6 +167,7 @@ function RowView({
   tags: { id: string; label: string }[]
   onChange: (p: Partial<Row>) => void
   onRemove: () => void
+  onCutout: (cutout: boolean) => void
   locked: boolean
 }) {
   const { t } = useTranslation()
@@ -201,6 +205,16 @@ function RowView({
             </div>
           ) : null}
           {row.metadataFailed ? <div className="text-danger">{t('upload.review.metadataFailed')}</div> : null}
+          {row.status === 'ready' || row.status === 'processing' ? (
+            <BackgroundChoice
+              compact
+              background={row.background}
+              originalUrl={row.originalUrl}
+              resultUrl={row.previewUrl}
+              busy={row.status === 'processing'}
+              onChange={onCutout}
+            />
+          ) : null}
         </div>
         <Button
           variant="ghost"
