@@ -731,6 +731,17 @@ An online device whose requests to the service fail (no answer, or a 5xx) now se
 - Any 5xx from one failing function shows the notice until the next success, even if the rest of the service works.
 - Retry refetches active queries only; an upload or save that failed is not retried by it (the editor and upload keep their own retry).
 
+## CI browser test races (fix-ci-e2e-races)
+
+`main` was red in `pnpm test:e2e` only (run 52298696757, 3 of 304). Causes and fixes:
+
+- Product bug: pressing Select within 300 ms of typing in the clothes search was undone, because the late search text resets selection mode. Select now applies the pending text first. A unit test in `ClothesScreen.test.tsx` failed before the change and passes after it.
+- Test race: after an edit to an already saved outfit the save status can still read "clean", so the backup fixture could leave before the draft was stored. The fixture and two similar places now wait for the stored draft (`draftStored`).
+- Test race: the installed-app save test assumed the service worker already controlled the page. It now waits for that first (`controlled`), as does the update test.
+- Test race seen in an earlier run: the export guide check read the canvas once, before its render. It now polls.
+- Not explained: `import-cutout.spec.ts` "a row whose upload committed" failed once on Firefox (run 52296260337) and is unchanged.
+- The browser tests cannot run on the machine used for this fix (no Docker); CI on the pull request is the evidence for them.
+
 ## Next task
 
 Phase 14 is done locally on branch `phase14-release-rehearsals` and is not merged, and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. Phase 15 (an on-device model for hard backgrounds, behind a disabled flag) depends on Phase 14 and is pending; the background removal and tolerance slider already shipped are extras outside the plan, not Phase 15. Also open, none of it possible on this machine:

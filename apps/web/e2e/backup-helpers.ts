@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
-import { withDb } from './helpers'
+import { draftStored, withDb } from './helpers'
 
 /** Three garments, one published outfit with a newer draft, one archived garment, and real-looking attributes. */
 export async function wardrobe(page: Page, tag: string) {
@@ -12,6 +12,7 @@ export async function wardrobe(page: Page, tag: string) {
   await page.getByRole('button', { name: 'Publish outfit' }).click()
   await expect(page.getByTestId('publish-status')).toHaveAttribute('data-step', 'done', { timeout: 60_000 })
   await page.getByRole('textbox', { name: 'Name' }).fill('Look, version two')
+  await draftStored(owner, 'Look, version two')
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'clean', { timeout: 15_000 })
   await withDb(async (db) => {
     const tagId = (

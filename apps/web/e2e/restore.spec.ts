@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { zipSync } from 'fflate'
 import { readFileSync } from 'node:fs'
 import { download, wardrobe } from './backup-helpers'
-import { newMember, signIn, userId, withDb } from './helpers'
+import { draftStored, newMember, signIn, userId, withDb } from './helpers'
 
 /** Member A's full backup, as bytes: three garments (one archived), a published outfit with a newer draft, tags, a location. */
 async function backupOf(page: Page, tag: string) {
@@ -121,6 +121,7 @@ test('a full backup restores into a second account with editable placements, arc
   await expect(b.page.getByRole('button', { name: 'Select Red tee' })).toBeVisible({ timeout: 30_000 })
   await expect(b.page.getByRole('button', { name: 'Select Green coat' })).toBeVisible()
   await b.page.getByRole('textbox', { name: 'Name' }).fill('Edited after restore')
+  await draftStored(b.owner, 'Edited after restore')
   await expect(b.page.getByTestId('save-status')).toHaveAttribute('data-status', 'clean', { timeout: 20_000 })
   // the archived garment is shown as archived, never silently un-archived
   expect((await rows(b.owner)).items.find((i) => i.name === 'Green coat')!.archived).toBe(true)

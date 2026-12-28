@@ -63,6 +63,12 @@ export function ClothesScreen({ auth }: { auth: ActiveAuth }) {
     return () => clearTimeout(id)
   }, [text, filters.search])
 
+  const toggleSelecting = () => {
+    // Search text still inside the pause is applied now: arriving later it would end the selection just started.
+    if (!selecting && text !== filters.search) wardrobeSession.setFilters({ ...filters, search: text })
+    wardrobeSession.setSelecting(!selecting)
+  }
+
   // Selection only ever names items that are on screen.
   const ids = useMemo(() => items.map((i) => i.id), [items])
   useEffect(() => {
@@ -171,7 +177,7 @@ export function ClothesScreen({ auth }: { auth: ActiveAuth }) {
         <Button
           variant={selecting ? 'primary' : 'secondary'}
           aria-pressed={selecting}
-          onClick={() => wardrobeSession.setSelecting(!selecting)}
+          onClick={toggleSelecting}
         >
           {selecting ? t('clothes.selectDone') : t('clothes.select')}
         </Button>
