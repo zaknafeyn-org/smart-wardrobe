@@ -24,13 +24,13 @@ Deployment is operator-controlled. Nothing deploys on push, pull request or sche
 pnpm exec supabase start
 node scripts/release/upgrade-rehearsal.mjs --from=<previous release's last migration>
 node scripts/release/restore-rehearsal.mjs
-pnpm build && pnpm release:bundle
+node scripts/local-env.mjs pnpm build && pnpm release:bundle
 pnpm release:test
 ```
 
 - Upgrade: resets to the previous release schema, adds data, applies the later migrations, then requires identical rows and a schema equal to a fresh install.
 - Restore: backs up rows (public and auth) and a stored object, wipes the stack, restores, and compares by digest.
-- Bundle: scans the build for credentials and checks the gzip budgets (entry 320 KB, scripts 500 KB, styles 20 KB).
+- Bundle: scans the build for credentials and checks the gzip budgets (entry 320 KB, scripts 560 KB, styles 20 KB). Build with a backend address, as above: without one the Supabase client is dropped from the build, and the check fails.
 
 ## Release
 

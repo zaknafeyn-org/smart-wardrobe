@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
-/** Gzip budgets in bytes, from the measured build (entry 271 KB, scripts 444 KB) plus headroom. */
-export const BUDGET = { entry: 320_000, scripts: 500_000, css: 20_000 }
+/** Gzip budgets in bytes: a build with a backend address (entry 275 KB, scripts 507 KB) plus headroom. */
+export const BUDGET = { entry: 320_000, scripts: 560_000, css: 20_000 }
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
@@ -26,6 +26,7 @@ const jwtRoles = (text) =>
 export function checkBundle(dir, { production = false, budget = BUDGET } = {}) {
   const problems = []
   const sizes = { entry: 0, scripts: 0, css: 0 }
+  let hasClient = false
   for (const file of walk(dir)) {
     if (!/\.(js|css|html|json|webmanifest|map)$/.test(file)) continue
     const text = readFileSync(file, 'utf8')
@@ -38,11 +39,17 @@ export function checkBundle(dir, { production = false, budget = BUDGET } = {}) {
     const gz = gzipSync(readFileSync(file)).length
     if (/\.js$/.test(file)) {
       sizes.scripts += gz
+      if (text.includes('auth/v1')) hasClient = true
       if (/(^|\/)assets\/index-[^/]+\.js$/.test(rel)) sizes.entry = Math.max(sizes.entry, gz)
     }
     if (/\.css$/.test(file)) sizes.css += gz
   }
   if (sizes.entry === 0) problems.push('no entry script found: was the app built?')
+  // Without an address the client constructor always throws, so the minifier drops the client and the sizes are wrong.
+  else if (!hasClient)
+    problems.push(
+      'the Supabase client is missing: build with VITE_SUPABASE_URL set, or the sizes mean nothing',
+    )
   for (const k of Object.keys(budget))
     if (sizes[k] > budget[k]) problems.push(`${k} is ${sizes[k]} bytes gzip, over the ${budget[k]} budget`)
   return { problems, sizes }
