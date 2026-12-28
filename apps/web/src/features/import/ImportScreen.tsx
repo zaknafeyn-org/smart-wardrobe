@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveAuth } from '../auth'
+import { CHECKER } from '../upload'
 import { estimate, importable, neededNeeds } from './rows'
 import { useImport } from './use-import'
 
@@ -177,6 +178,55 @@ export function ImportScreen({ auth }: { auth: ActiveAuth }) {
             </ul>
           ) : null}
 
+          <div className={`${box} flex flex-col gap-2`} data-testid="import-background">
+            <h2 className="text-sm font-medium">{t('import.background.title')}</h2>
+            <p className="text-sm text-muted">{t('import.background.explain')}</p>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                data-testid="import-remove-backgrounds"
+                checked={state.removeBackgrounds}
+                onChange={(e) => imp.setRemoveBackgrounds(e.target.checked)}
+              />
+              {t('import.background.switch')}
+            </label>
+            {state.samples.length ? (
+              <ul className="flex flex-wrap gap-3" data-testid="import-samples">
+                {state.samples.map((s) => (
+                  <li
+                    key={s.row}
+                    data-testid={`import-sample-${s.row}`}
+                    data-background={s.background}
+                    className="flex flex-col gap-1 text-xs"
+                  >
+                    {s.background === 'removed' && s.originalUrl && s.resultUrl ? (
+                      <div className="flex gap-2">
+                        <img
+                          src={s.originalUrl}
+                          alt={t('upload.background.originalAlt')}
+                          className="w-20 rounded-card border border-line object-contain"
+                        />
+                        <img
+                          src={s.resultUrl}
+                          alt={t('upload.background.resultAlt')}
+                          className={`w-20 rounded-card border border-line object-contain ${CHECKER}`}
+                        />
+                      </div>
+                    ) : null}
+                    <span className="text-muted">
+                      {s.name}:{' '}
+                      {s.background === 'removed'
+                        ? t('import.background.sampleRemoved')
+                        : s.background === 'transparent'
+                          ? t('import.background.sampleTransparent')
+                          : t('import.background.sampleUnavailable')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
           <div className={box} data-testid="import-quota">
             <p>{t('import.estimate', { items: est.items, size: mb(est.bytes) })}</p>
             {state.capacity ? (
@@ -223,6 +273,11 @@ export function ImportScreen({ auth }: { auth: ActiveAuth }) {
                   </span>
                   <span className="text-muted">
                     {t(`import.status.${status}`)}
+                    {s?.background === 'removed'
+                      ? ` · ${t('import.background.rowRemoved')}`
+                      : s?.background === 'unavailable'
+                        ? ` · ${t('import.background.rowUnavailable')}`
+                        : ''}
                     {s?.code
                       ? ` · ${t(`import.outcome.${s.code}`, { defaultValue: t('import.outcome.upload_failed') })}`
                       : ''}

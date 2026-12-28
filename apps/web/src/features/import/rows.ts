@@ -3,6 +3,8 @@ import type { Plan, PlanNeed, PlanRow } from '@smart-wardrobe/transfer'
 export type RowStatus = 'pending' | 'working' | 'done' | 'failed' | 'skipped'
 export interface RowState {
   status: RowStatus
+  /** What happened to the photo's background, once it was prepared. */
+  background?: 'transparent' | 'removed' | 'unavailable' | 'present'
   /** Stable code of the failure or skip reason. */
   code?: string
 }
@@ -44,10 +46,21 @@ export function estimate(
 
 const hex = (n: number, buf: Uint8Array) =>
   Array.from(buf.subarray(0, n), (b) => b.toString(16).padStart(2, '0')).join('')
-/** A v4-shaped UUID from a SHA-256 digest, so the same salt, row and image always give the same operation key. */
-export async function operationKey(salt: string, row: number, sourceHash: string): Promise<string> {
+/**
+ * A v4-shaped UUID from a SHA-256 digest, so the same salt, row and image always give the same operation key.
+ * Removing the background changes the stored bytes, so it is part of the operation: a different choice is a new key.
+ */
+export async function operationKey(
+  salt: string,
+  row: number,
+  sourceHash: string,
+  cutout = false,
+): Promise<string> {
   const d = new Uint8Array(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}|${row}|${sourceHash}`)),
+    await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`${salt}|${row}|${sourceHash}${cutout ? '|cutout' : ''}`),
+    ),
   )
   d[6] = ((d[6] ?? 0) & 0x0f) | 0x40
   d[8] = ((d[8] ?? 0) & 0x3f) | 0x80

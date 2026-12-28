@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 export type BackgroundState = 'transparent' | 'removed' | 'unavailable' | 'present'
 
-const CHECKER =
+export const CHECKER =
   'bg-[length:12px_12px] bg-[position:0_0,6px_6px] [background-image:conic-gradient(#d9d8d2_25%,#f3f2ee_0_50%,#d9d8d2_0_75%,#f3f2ee_0)]'
 
 /**

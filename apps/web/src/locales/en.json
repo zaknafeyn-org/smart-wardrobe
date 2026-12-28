@@ -716,6 +716,16 @@
       "invalid_image": "image not accepted",
       "payload_too_large": "image too large",
       "invalid_category": "category missing"
+    },
+    "background": {
+      "title": "Backgrounds",
+      "explain": "Photos on a plain background can have it removed so garments do not hide each other in outfits. Samples from your file are shown below; nothing is stored until you start the import.",
+      "switch": "Remove plain backgrounds from the photos that have one",
+      "sampleRemoved": "background removed",
+      "sampleTransparent": "already transparent",
+      "sampleUnavailable": "background could not be removed, imported as it is",
+      "rowRemoved": "background removed",
+      "rowUnavailable": "background could not be removed"
     }
   },
   "export": {

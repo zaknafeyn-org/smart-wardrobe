@@ -30,6 +30,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 13a / installable-shell            | 4325593          | See "Phase 13a evidence"                              | Installing on a real iPhone and Android phone; the hosted headers; a real update prompt on a deployed version |
 | 13b / accessibility-pass           | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
+| extra / import-background-removal  | (this commit)    | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -631,6 +632,8 @@ What now works, on the local stack: every file chosen for a single upload, a bat
 
 Full gate: lint, typecheck, format, spec validation (14 before archiving, 14 after), generated types, build, coverage, integration (82; one run had a failure in an unrelated publish-cleanup test that passed alone and on a full rerun) and pgTAP (729) pass. Full Playwright across Chromium, WebKit, Firefox and the built-bundle project: 247 passed, 5 skipped by design, 2 failed under the parallel load: `import.spec` "nine rows never run more than three uploads at once" (8 imported, 1 failed) and a Firefox `admin.spec` allowlist test; both passed 3 of 3 isolated reruns and neither touches the new code (import uses the unchanged default operations). Treat both as load-sensitive until a quieter run.
 
+Full Playwright for import background removal (four projects, a slow 9.5 minute run): 259 passed, 5 skipped by design, 2 failed: Firefox `admin.spec` tests that waited 5 s for the members list and the allowlist item under load (both passed alone, 4 of 4 with repeats). The Firefox project now has a 15 s assertion timeout.
+
 Finding while testing: my first safety valve (treat a result removing over 90% as a failed separation) rejected the small shirt in the outfit test; small items fill only a few percent of a photo. The bound is now 99%.
 
 ## Risks / not verified (background removal)
@@ -640,6 +643,22 @@ Finding while testing: my first safety valve (treat a result removing over 90% a
 - The step runs in the worker on a copy downscaled to the stored size (at most 1536 px), so its buffers are bounded; the before-picture is a small WebP, not the original file. Low-memory phones were still not tested.
 - Spec gap: the requirement says detection applies to each chosen image, but ZIP import (`use-import.ts`) does not offer removal, because the spec requires a preview and undo that import has no screen for. Importing the owner's photos that way keeps their backgrounds. Restore is unchanged on purpose. A follow-up would add the choice to the import review.
 - Garments uploaded earlier keep their backgrounds; use Replace image on each (or re-upload) to cut them out. A bulk action does not exist.
+
+## Import background removal evidence (import-background-removal)
+
+Closes the gap recorded for background removal: ZIP import now cuts plain backgrounds like uploads do. The import review (before any write) shows an archive-wide switch, on by default, and up to three sample photos prepared in the worker with the original beside the result; samples are display only and are released when the import starts. Each row is cut during preparation when the switch is on; already transparent photos are left alone and photos whose background cannot be separated import unchanged. The result list says per row "background removed" or "background could not be removed". The operation key now includes the choice (unchanged when removal is off), so a retry with the same switch replays the same operation and a different choice is a new one. Per-row undo inside the import was not built (an archive may hold 100 rows): the choice is made before the import, and a single item can be fixed afterwards with Replace image. Restore is unchanged.
+
+| Check | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit  | Operation key: unchanged without removal, different with it, stable for a retry, valid v4 shape.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| E2E   | `import-cutout.spec.ts` on Chromium, WebKit and Firefox: three samples (removed, already transparent, could not be removed) with the original beside the result for the cut one; the switch is on by default; the import stores alpha for the wall photo and the transparent photo and not for the busy one, with the right per-row labels; switched off, nothing is cut; a failed row retried with the same choice gives exactly three items and a transparent wall photo. A mutation that never cuts in import fails the first spec. |
+| A11y  | The review with a sample has no serious or critical axe findings on three browsers.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+
+## Risks / not verified (import background removal)
+
+- Importing the owner's real archive on a phone was not tried (time and memory with many photos; cutting adds about 0.1 s per photo in the earlier measurements and runs three at a time).
+- Three samples can be unrepresentative of a mixed archive; the per-row result is the source of truth after the import.
+- A cut cannot be undone inside the import once started; use Replace image on the item.
 
 ## Next task
 

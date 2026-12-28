@@ -44,6 +44,8 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      // Gecko is markedly slower under the parallel load of the full run; assertions get more time than the 5 s default.
+      expect: { timeout: 15_000 },
       testMatch: /(clothes|editor|drafts|share|connectivity|a11y|admin|delete-account|cutout)\.spec\.ts/,
     },
     // Safari's canvas cannot encode WebP; the upload pipeline is verified on WebKit too (not a physical iPhone).
@@ -51,7 +53,7 @@ export default defineConfig({
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
       testMatch:
-        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account|connectivity|a11y|cutout)\.spec\.ts/,
+        /(upload|clothes|replace|review|editor|export|drafts|publish|discovery|purge|refresh|import|backup|restore|share|share-links|admin|delete-account|connectivity|a11y|cutout|import-cutout)\.spec\.ts/,
     },
   ],
 })

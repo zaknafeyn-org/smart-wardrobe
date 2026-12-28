@@ -1,5 +1,5 @@
 export { ReviewScreen } from './ReviewScreen'
 export { UploadScreen } from './UploadScreen'
-export { BackgroundChoice } from './BackgroundChoice'
+export { BackgroundChoice, CHECKER } from './BackgroundChoice'
 export { uploadErrorKey } from './errors'
 export type { UploadError } from './use-upload'

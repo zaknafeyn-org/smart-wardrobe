@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { strToU8, zipSync } from 'fflate'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
 import { makePng, newMember, openWithItems, signIn, withDb } from './helpers'
 
@@ -168,4 +169,26 @@ test('the background offer on the upload screen and in a batch row', async ({ pa
     'removed',
   )
   await scan(page, 'review row with the background removed')
+})
+
+test('the import review with background samples', async ({ page }) => {
+  test.setTimeout(90_000)
+  const who = await newMember('a11y-imp')
+  await signIn(page, who)
+  await expect(page.getByTestId('tabbar')).toBeVisible()
+  const photo = makePng(160, 200, (x, y) =>
+    x > 40 && x < 120 && y > 40 && y < 160 ? [20, 40, 120, 255] : [255, 255, 255, 255],
+  )
+  const zipped = zipSync({
+    'manifest.csv': strToU8(
+      'image,name,category,subcategory,seasons,tags,size,location,brand,colors,notes,favorite\nimages/a.png,Shirt,Tops,,,,,,,,,\n',
+    ),
+    'images/a.png': photo,
+  })
+  await page.goto('/profile/import')
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: 'p.zip', mimeType: 'application/zip', buffer: Buffer.from(zipped) })
+  await expect(page.getByTestId('import-samples').locator('li')).toHaveCount(1, { timeout: 30_000 })
+  await scan(page, 'import review with a background sample')
 })

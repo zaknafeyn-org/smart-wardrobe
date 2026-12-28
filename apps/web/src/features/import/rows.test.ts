@@ -56,6 +56,17 @@ describe('estimate', () => {
   })
 })
 
+describe('operationKey with background removal', () => {
+  it('keeps the old key without removal, and a choice that changes the stored bytes is a different operation', async () => {
+    const plain = await operationKey('s', 2, 'h')
+    expect(await operationKey('s', 2, 'h', false)).toBe(plain)
+    const cut = await operationKey('s', 2, 'h', true)
+    expect(cut).not.toBe(plain)
+    expect(await operationKey('s', 2, 'h', true)).toBe(cut) // a retry with the same choice replays the same operation
+    expect(cut).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  })
+})
+
 describe('operationKey', () => {
   it('is a stable v4-shaped uuid per salt, row and image', async () => {
     const a = await operationKey('s', 2, 'h')

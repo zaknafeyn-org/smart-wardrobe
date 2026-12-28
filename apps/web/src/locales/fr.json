@@ -720,6 +720,16 @@
       "invalid_image": "image refusée",
       "payload_too_large": "image trop volumineuse",
       "invalid_category": "catégorie introuvable"
+    },
+    "background": {
+      "title": "Arrière-plans",
+      "explain": "Les photos sur fond uni peuvent perdre leur fond pour que les vêtements ne se cachent pas dans les tenues. Des exemples de votre fichier sont affichés ci-dessous ; rien n’est enregistré avant de lancer l’import.",
+      "switch": "Supprimer les fonds unis des photos qui en ont un",
+      "sampleRemoved": "fond supprimé",
+      "sampleTransparent": "déjà transparent",
+      "sampleUnavailable": "le fond n’a pas pu être supprimé, importé tel quel",
+      "rowRemoved": "fond supprimé",
+      "rowUnavailable": "le fond n’a pas pu être supprimé"
     }
   },
   "export": {
