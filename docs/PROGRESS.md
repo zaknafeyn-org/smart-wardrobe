@@ -31,7 +31,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 13b / accessibility-pass           | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
 | extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
-| extra / cutout-tolerance-control   | (this commit)    | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
+| extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
