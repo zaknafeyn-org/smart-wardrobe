@@ -184,7 +184,7 @@ function RowView({
   // The slider's preview session (one decoded copy of the photo) exists only while this row's panel is open.
   const [adjusting, setAdjusting] = useState(false)
   const tuning = useTuning({
-    file: adjusting && row.status === 'ready' ? file : null,
+    file: adjusting && (row.status === 'ready' || row.status === 'processing') ? file : null,
     ops,
     tolerance: row.tolerance,
     auto: row.auto,
@@ -237,7 +237,8 @@ function RowView({
               tuning={adjusting ? tuning : undefined}
             />
           ) : null}
-          {row.status === 'ready' && row.background === 'removed' ? (
+          {(row.status === 'ready' || row.status === 'processing') &&
+          (row.background === 'removed' || tuning) ? (
             <Button
               variant="secondary"
               aria-expanded={adjusting}

@@ -191,7 +191,8 @@ export function ImportScreen({ auth }: { auth: ActiveAuth }) {
               />
               {t('import.background.switch')}
             </label>
-            {state.removeBackgrounds && state.samples.some((s) => s.background === 'removed') ? (
+            {state.removeBackgrounds &&
+            (state.tolerance !== undefined || state.samples.some((s) => s.background === 'removed')) ? (
               <CutoutControl
                 compact
                 tuning={{

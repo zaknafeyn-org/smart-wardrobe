@@ -129,11 +129,13 @@ export function useReview(userId: string, defaults: Defaults) {
   const edit = useCallback(
     (id: string, change: Partial<EditOps>) => {
       const file = files.current.get(id)
-      if (!file || rowsRef.current.find((r) => r.id === id)?.status !== 'ready') return
-      const next = { ...(ops.current.get(id) ?? { ...NO_OPS, cutout: true }), ...change }
+      const status = rowsRef.current.find((r) => r.id === id)?.status
+      if (!file || (status !== 'ready' && status !== 'processing')) return
       patch(id, { status: 'processing' })
       chain.current = chain.current.then(async () => {
         if (abort.current.signal.aborted) return
+        // computed here, after earlier edits of this row finished, so back-to-back edits keep each other's fields
+        const next = { ...(ops.current.get(id) ?? { ...NO_OPS, cutout: true }), ...change }
         try {
           const out = await processInWorker(file, next)
           if (!files.current.has(id)) return // the row was removed meanwhile

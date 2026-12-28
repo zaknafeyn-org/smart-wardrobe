@@ -28,11 +28,13 @@ export function useTuning(p: {
   const enclosed = ops.enclosed ?? false
 
   useEffect(() => settle(), [pictureKey, settle])
+  // A value that removes the whole photo leaves the background 'unavailable' but must keep the slider, or there is no way back.
+  const tunable = background === 'removed' || (background === 'unavailable' && ops.tolerance !== undefined)
   useEffect(() => {
-    if (!file || background !== 'removed') close()
-  }, [file, background, close])
+    if (!file || !tunable) close()
+  }, [file, tunable, close])
 
-  if (!file || background !== 'removed' || tolerance === null || auto === null) return undefined
+  if (!file || !tunable || tolerance === null || auto === null) return undefined
   const drag = dragged && dragged.key === pictureKey ? dragged.value : null
   const setDrag = (v: number | null) => setDragged(v === null ? null : { key: pictureKey, value: v })
   const shown = drag ?? tolerance

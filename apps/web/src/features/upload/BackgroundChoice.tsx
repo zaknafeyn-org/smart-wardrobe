@@ -82,7 +82,12 @@ export function BackgroundChoice({
             ? t('upload.background.kept')
             : t('upload.background.unavailable')}
       </p>
-      {background === 'removed' && tuning ? <CutoutControl tuning={tuning} compact={compact} /> : null}
+      {tuning && background === 'unavailable' ? (
+        <p role="status" data-testid="cutout-too-much" className="text-xs text-danger">
+          {t('upload.background.tooMuch')}
+        </p>
+      ) : null}
+      {tuning ? <CutoutControl tuning={tuning} compact={compact} /> : null}
       {background === 'removed' ? (
         <Button variant="secondary" disabled={busy} onClick={() => onChange(false)}>
           {t('upload.background.undo')}
@@ -101,6 +106,7 @@ export function BackgroundChoice({
 export function CutoutControl({ tuning, compact }: { tuning: Tuning; compact: boolean }) {
   const { t } = useTranslation()
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const down = useRef(false) // a drag commits on release, not on a pause
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
   const commit = (v: number) => {
     if (timer.current) clearTimeout(timer.current)
@@ -110,7 +116,7 @@ export function CutoutControl({ tuning, compact }: { tuning: Tuning; compact: bo
   const move = (v: number) => {
     tuning.onMove(v)
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => commit(v), 500) // keyboards and assistive tech have no "release"
+    if (!down.current) timer.current = setTimeout(() => commit(v), 500) // keyboards and assistive tech have no "release"
   }
   const pct = (tuning.auto / tuning.max) * 100
   return (
@@ -128,10 +134,17 @@ export function CutoutControl({ tuning, compact }: { tuning: Tuning; compact: bo
             value: tuning.tolerance,
             auto: tuning.auto,
           })}
-          onPointerDown={tuning.onWarm}
+          onPointerDown={() => {
+            down.current = true
+            tuning.onWarm()
+          }}
           onFocus={tuning.onWarm}
           onChange={(e) => move(Number(e.target.value))}
-          onPointerUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+          onPointerUp={(e) => {
+            down.current = false
+            commit(Number((e.target as HTMLInputElement).value))
+          }}
+          onPointerCancel={() => (down.current = false)}
           onKeyUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
           className={compact ? 'w-40' : 'w-full max-w-sm'}
         />

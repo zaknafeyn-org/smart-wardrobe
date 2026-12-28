@@ -225,6 +225,15 @@ describe('tolerance control and enclosed areas', () => {
     const noisy = photo(100, 120, WHITE, BLACK, { noise: 14 })
     expect(cutBackground(noisy, { tolerance: 0 }).image).not.toBeNull()
     expect(cutBackground(photo(50, 50, WHITE, WHITE)).image).toBeNull()
+    expect(cutBackground(busyBorder()).auto).toBeNull() // no plain wall: no automatic value to offer
+  })
+  it('a value that would remove the whole photo is refused but reports the wall it found', () => {
+    const pale = photo(100, 120, WHITE, [235, 235, 235, 255])
+    expect(cutBackground(pale).image).not.toBeNull() // automatic: the wall goes, the pale garment stays
+    const all = cutBackground(pale, { tolerance: 80 })
+    expect(all.image).toBeNull()
+    expect(all.auto).not.toBeNull() // so a slider can still offer the way back
+    expect(all.tolerance).toBe(80)
   })
   it('keeps an enclosed area by default and removes it when asked, with the cut edge softened', () => {
     const img = photo(100, 120, WHITE, BLACK, { hole: true })

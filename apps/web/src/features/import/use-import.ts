@@ -162,6 +162,7 @@ export function useImport(userId: string) {
   }, [state])
   const sampleUrls = useRef<string[]>([])
   const sampleRun = useRef(0)
+  const resultUrls = useRef(new Map<number, string>())
   const sessions = useRef<{ row: number; session: CutoutSession }[]>([]) // one decoded copy per sample, for the live slider
   const dropSamples = () => {
     sampleRun.current++
@@ -169,6 +170,7 @@ export function useImport(userId: string) {
     sampleUrls.current = []
     sessions.current.forEach((s) => s.session.close())
     sessions.current = []
+    resultUrls.current.clear()
   }
   useEffect(
     () => () => {
@@ -197,6 +199,7 @@ export function useImport(userId: string) {
           session.first.result ? bytesUrl(session.first.result) : null,
         ]
         sampleUrls.current.push(...urls.filter((u): u is string => !!u))
+        if (urls[1]) resultUrls.current.set(r.manifest.row, urls[1])
         const sample: Sample = {
           row: r.manifest.row,
           name: r.manifest.name || r.manifest.image,
@@ -223,7 +226,12 @@ export function useImport(userId: string) {
       void session.cut({ tolerance, enclosed }).then((cut) => {
         if (!cut || mine !== sampleRun.current) return
         const url = cut.result ? bytesUrl(cut.result) : null
-        if (url) sampleUrls.current.push(url)
+        if (url) {
+          const old = resultUrls.current.get(row)
+          if (old) URL.revokeObjectURL(old) // every tick would otherwise keep a picture alive
+          resultUrls.current.set(row, url)
+          sampleUrls.current.push(url)
+        }
         setState((p) => ({
           ...p,
           samples: p.samples.map((s) =>

@@ -20,6 +20,8 @@ const windowed = () =>
         ? [20, 40, 120, 255]
         : [255, 255, 255, 255],
   )
+/** A pale garment on a white wall: the far right of the slider removes the whole photo. */
+const pale = () => makePng(W, H, (x, y) => (inGarment(x, y) ? [235, 235, 235, 255] : [255, 255, 255, 255]))
 // positions as fractions of the picture
 const HALO_AT: [number, number] = [36 / W, 100 / H] // inside the halo, left of the garment
 const WINDOW_AT: [number, number] = [80 / W, 100 / H]
@@ -29,7 +31,14 @@ const alphaAt = (img: Locator, [fx, fy]: [number, number]) =>
   img.evaluate(
     async (el, [x, y]) => {
       const i = el as HTMLImageElement
-      await i.decode()
+      // a preview picture is released the moment the stored one replaces it: report "not readable" and let the poll retry
+      if (
+        !(await i.decode().then(
+          () => true,
+          () => false,
+        ))
+      )
+        return -1
       const c = document.createElement('canvas')
       c.width = i.naturalWidth
       c.height = i.naturalHeight
@@ -200,4 +209,103 @@ test('the import review moves one value for every row, shows it live on the samp
   )
   expect(ids).toHaveLength(2)
   for (const id of ids) await expectAlpha(page.locator(`[data-card-id="${id}"] img`), HALO_AT, 0)
+})
+
+test('dragging to the far right on a pale garment keeps the slider and a way back', async ({ page }) => {
+  test.setTimeout(120_000)
+  await member(page, 'tune-trap')
+  await page.goto('/clothes/new')
+  await pick(page, 'pale.png', pale())
+  await expect(page.getByTestId('background-choice')).toHaveAttribute('data-background', 'removed')
+  await expectAlpha(result(page), GARMENT_AT, 255) // the automatic value keeps the pale garment
+  await slider(page).fill('80')
+  // that value removes everything: nothing is cut, but the slider and the explanation stay
+  await expect(page.getByTestId('background-choice')).toHaveAttribute('data-background', 'unavailable', {
+    timeout: 20_000,
+  })
+  await expect(slider(page)).toBeVisible()
+  await expect(page.getByTestId('cutout-too-much')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to automatic' }).click()
+  await expect(page.getByTestId('background-choice')).toHaveAttribute('data-background', 'removed', {
+    timeout: 20_000,
+  })
+  await expect(page.getByTestId('cutout-too-much')).toHaveCount(0)
+  await expectAlpha(result(page), [0.02, 0.02], 0)
+})
+
+test('the preview follows the slider on its own: with page timers frozen the pause-commit cannot be the cause', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await member(page, 'tune-live')
+  await page.goto('/clothes/new')
+  await pick(page, 'halo.png', halo())
+  await expect(result(page)).toBeVisible()
+  await expectAlpha(result(page), HALO_AT, 255)
+  const t0 = new Date('2030-01-01T00:00:00Z')
+  await page.clock.install({ time: t0 })
+  await page.clock.pauseAt(new Date(t0.getTime() + 1000)) // from here no timer fires until the clock is run
+  await slider(page).fill('60')
+  await expectAlpha(result(page), HALO_AT, 0) // only the live session can have changed the picture
+  await page.clock.runFor(1000) // now the pause commits and the stored payload follows
+  await expect(slider(page)).toHaveValue('60')
+  await expectAlpha(result(page), HALO_AT, 0)
+})
+
+test('in a batch row the slider keeps keyboard focus through a commit', async ({ page }) => {
+  test.setTimeout(120_000)
+  await member(page, 'tune-focus')
+  await page.goto('/clothes/review')
+  await expect(page.getByLabel('Category for all').getByRole('option', { name: 'Tops' })).toBeAttached()
+  await page
+    .getByTestId('review-files')
+    .setInputFiles({ name: 'f-halo.png', mimeType: 'image/png', buffer: halo() })
+  const row = page.locator('[data-row="f-halo.png"]')
+  await row.getByTestId('cutout-adjust').click()
+  const s = row.getByTestId('cutout-slider')
+  await s.focus()
+  const before = Number(await s.inputValue())
+  await s.press('ArrowRight')
+  await expect(s).toHaveValue(String(before + 1))
+  await expect(row).toHaveAttribute('data-status', 'processing', { timeout: 10_000 }) // the pause commits
+  await expect(row).toHaveAttribute('data-status', 'ready', { timeout: 20_000 })
+  await expect(s).toBeFocused() // the panel was not torn down and rebuilt
+  await expect(s).toHaveValue(String(before + 1))
+})
+
+test('replacing an image offers the slider and stores the chosen value', async ({ page }) => {
+  test.setTimeout(150_000)
+  const { owner } = await member(page, 'tune-replace')
+  await page.goto('/clothes/new')
+  await pick(
+    page,
+    'first.png',
+    makePng(W, H, (x, y) => (inGarment(x, y) ? [30, 160, 90, 255] : [0, 0, 0, 0])),
+  )
+  await page.getByRole('combobox', { name: 'Category', exact: true }).selectOption({ label: 'Tops' })
+  await page.getByRole('button', { name: 'Upload', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Item added' })).toBeVisible()
+  await page.goto('/clothes')
+  await page
+    .getByRole('button', { name: /^Open / })
+    .first()
+    .click()
+  await page.getByRole('link', { name: 'Edit' }).click()
+  await page
+    .getByTestId('replace-file')
+    .setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: halo() })
+  await expect(result(page)).toBeVisible()
+  await expectAlpha(result(page), HALO_AT, 255)
+  await slider(page).fill('60')
+  await expectAlpha(result(page), HALO_AT, 0)
+  await expect(slider(page)).toHaveValue('60')
+  await page.waitForTimeout(1500) // the pause commits the value
+  await page.getByRole('button', { name: 'Replace', exact: true }).click()
+  await expect(page.getByText('Image replaced.')).toBeVisible()
+  const id = await withDb(
+    async (db) =>
+      (await db.query('select id from public.clothing_items where owner = $1', [owner])).rows[0].id as string,
+  )
+  await page.goto('/clothes')
+  await expectAlpha(page.locator(`[data-card-id="${id}"] img`), HALO_AT, 0)
 })

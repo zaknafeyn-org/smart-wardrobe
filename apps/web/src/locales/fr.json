@@ -620,7 +620,8 @@
       "enclosed": "Supprimer aussi la couleur du fond enfermée par le vêtement",
       "enclosedHint": "Désactivé : les zones fermées (boutons blancs, motifs) sont conservées. Activé : toutes les zones de la couleur du fond sont supprimées.",
       "adjust": "Régler la suppression du fond pour",
-      "adjustDone": "Fermer les réglages pour"
+      "adjustDone": "Fermer les réglages pour",
+      "tooMuch": "Cette valeur supprime toute la photo, rien n’a donc été découpé. Reculez le curseur ou choisissez « Revenir à l’automatique »."
     }
   },
   "import": {

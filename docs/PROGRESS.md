@@ -675,11 +675,12 @@ Removal used to keep the halo and soft shadow next to the garment, so it looked 
 
 Evidence (local stack, branch `change-cutout-slider`):
 
-- Unit: image-processing 59 tests (exact colour keeps a shadow band, the slider's right end removes it and keeps the garment, removing more never removes less, range clamped, enclosed on/off, old helpers unchanged); web 85 tests (operation key per tolerance and option, retry replays the same key).
-- E2E `cutout-slider.spec` on Chromium, WebKit and Firefox (15 runs): live preview follows the slider and the stored thumbnail matches; exact colour and reset to automatic; enclosed window kept by default and removed with the option, in preview and stored; batch rows independent with the panel closed holding no slider; import samples follow the slider and every stored row uses it. A mutation that dropped the tolerance in the import made the import test fail (restored).
+- Unit: image-processing 60 tests (exact colour keeps a shadow band, the slider's right end removes it and keeps the garment, removing more never removes less, range clamped, enclosed on/off, a value that would remove the whole photo is refused but still reports the wall, no wall gives no automatic value); web 85 tests (operation key per tolerance and option, retry replays the same key).
+- E2E `cutout-slider.spec` (9 tests on Chromium, WebKit and Firefox, 27 runs): live preview follows the slider and the stored thumbnail matches; exact colour and reset to automatic; enclosed window kept by default and removed with the option, in preview and stored; batch rows independent and a closed row holds no slider; the slider keeps keyboard focus through a commit in a batch row; replace stores the chosen value; import samples follow the slider and every stored row uses it; dragging to the far right on a pale garment (whole photo removed) keeps the slider, explains it, and "Back to automatic" restores the cut.
+- Two mutations: dropping the tolerance in the import made the import test fail; making the live `move` do nothing made the frozen-clock test fail (page timers paused, so the 500 ms pause-commit cannot be what changed the picture). Both restored.
 - Accessibility scan (axe) of the upload screen with the slider, the batch row with its panel open and the import review with the control.
-- Static gates: lint, typecheck, format, build, db types, spec validation (14).
-- Regression run of the specs this touches (cutout, cutout-slider, import-cutout, import, replace, review, upload, a11y on three browsers at once): 92 passed, 3 skipped, 6 failed under that load (a11y sweep, import "nine rows", replace on Chromium and WebKit, and two batch-upload tests that stalled at "waiting"). Each passed when rerun alone (batch tests twice). This matches the earlier pattern of load-sensitive specs; it is not proof that none of them has a rare race, and the full four-project run was not repeated for this change.
+- Static gates: lint, typecheck, format, build, db types, spec validation, unit coverage.
+- Regression of the specs this touches (cutout, cutout-slider, import-cutout, import, replace, review, upload, a11y), one browser at a time: Chromium 44 passed; Firefox 25 passed; WebKit 40 passed, 3 skipped by design, 1 failed (`cutout.spec` single upload never showed "Item added" within 5 s; 4 of 4 passes when rerun alone, so recorded as a slow upload under load, not explained). An earlier run of the same set on three browsers at once had 6 failures (a11y sweep, import "nine rows", replace on two browsers, two batch uploads); each passed alone. The full four-project run was not repeated for this change.
 
 ## Risks / not verified (cutout tolerance control)
 
@@ -688,7 +689,8 @@ Evidence (local stack, branch `change-cutout-slider`):
 - There is still no brush or magic wand; a stubborn halo needs the slider, not a manual edit.
 - Import: the three samples may not represent the archive; per-row results remain the truth, and there is no per-row value inside the import (use Replace image afterwards).
 - Batch rows: the panel keeps one decoded copy per open row; opening many panels at once holds many copies (about 9 MB RGBA each at the largest size).
-- Slider keyboard use commits after a 500 ms pause, so a fast series of arrow presses can briefly show the preview ahead of the stored picture.
+- Slider keyboard use commits after a 500 ms pause (a mouse or finger drag commits on release), so a fast series of arrow presses can briefly show the preview ahead of the stored picture.
+- A value that removes the whole photo stores nothing cut; the slider stays so the person can move back. Uploading in that state sends the photo with its background, as the "unavailable" outcome always has.
 
 ## Next task
 

@@ -47,8 +47,8 @@ export type CutResult = {
   image: Rgba | null
   /** The tolerance used (the automatic one when none was given), also when `image` is null. */
   tolerance: number
-  /** The automatic tolerance for this photo, the slider's starting point. */
-  auto: number
+  /** The automatic tolerance for this photo, the slider's starting point; null when the photo has no plain wall. */
+  auto: number | null
 }
 
 /** The wall colour (median of the opaque border) and how noisy the border is; null when the border is not one colour. */
@@ -105,7 +105,7 @@ export const autoTolerance = (img: Rgba): number | null => wall(img)?.auto ?? nu
 export function cutBackground(img: Rgba, opts: CutOptions = {}): CutResult {
   const { width: w, height: h, data } = img
   const found = wall(img)
-  if (!found) return { image: null, tolerance: opts.tolerance ?? MIN_TOLERANCE, auto: MIN_TOLERANCE }
+  if (!found) return { image: null, tolerance: opts.tolerance ?? MIN_TOLERANCE, auto: null }
   const { bg, auto } = found
   const tolerance = Math.max(0, Math.min(MAX_SLIDER_TOLERANCE, Math.round(opts.tolerance ?? auto)))
   const dist = (i: number): number =>

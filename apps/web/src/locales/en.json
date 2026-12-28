@@ -616,7 +616,8 @@
       "enclosed": "Also remove background colour enclosed by the garment",
       "enclosedHint": "Off keeps closed areas such as white buttons or prints. On removes every area of the background colour.",
       "adjust": "Adjust background removal for",
-      "adjustDone": "Close adjustments for"
+      "adjustDone": "Close adjustments for",
+      "tooMuch": "This value removes the whole photo, so nothing was cut. Move the slider back, or choose Back to automatic."
     }
   },
   "import": {
