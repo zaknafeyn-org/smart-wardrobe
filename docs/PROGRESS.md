@@ -33,7 +33,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
 | extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
 | 14 / release-rehearsals            | 88a1811..2d1dbc7 | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
-| 14 / backend-unavailable-notice    | (this commit)    | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
+| 14 / backend-unavailable-notice    | e3c0c35          | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
