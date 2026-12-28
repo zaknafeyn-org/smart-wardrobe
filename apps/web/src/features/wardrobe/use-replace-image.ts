@@ -28,7 +28,7 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   const opKey = useRef('')
   const run = useRef(0)
   const url = useRef<string | null>(null)
-  const original = useRef<string | null>(null)
+  const original = useRef<string | null>(null) // small before-picture from the worker, only while the cut is kept
   const file = useRef<File | null>(null)
   const drop = () => {
     if (url.current) URL.revokeObjectURL(url.current)
@@ -37,7 +37,6 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   const dropOriginal = () => {
     if (original.current) URL.revokeObjectURL(original.current)
     original.current = null
-    file.current = null
   }
   useEffect(
     () => () => {
@@ -56,6 +55,11 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
       prepared.current = out.prepared
       opKey.current = crypto.randomUUID() // a different payload needs a different operation
       drop()
+      dropOriginal()
+      if (out.prepared.originalPreview)
+        original.current = URL.createObjectURL(
+          new Blob([out.prepared.originalPreview as Uint8Array<ArrayBuffer>], { type: 'image/webp' }),
+        )
       url.current = URL.createObjectURL(
         new Blob([out.prepared.main.bytes as Uint8Array<ArrayBuffer>], { type: 'image/webp' }),
       )
@@ -79,9 +83,7 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
   /** Background removal is offered automatically; `setCutout(false)` undoes it and keeps the photo as it is. */
   const choose = useCallback(
     async (f: File) => {
-      dropOriginal()
       file.current = f
-      original.current = URL.createObjectURL(f)
       await prepare(f, true)
     },
     [prepare],
@@ -107,6 +109,7 @@ export function useReplaceImage(userId: string, itemId: string, onReplaced?: () 
       prepared.current = null
       drop()
       dropOriginal()
+      file.current = null
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['items', userId] }),
         qc.invalidateQueries({ queryKey: ['item', userId] }),

@@ -29,7 +29,8 @@ The image worker already decodes upright pixels, applies an ordered list of edit
 - A white garment on a white background loses edge detail or gets ragged edges. Undo and "upload with background" cover it; quality is judged on generated fixtures and then on the owner's real photos on a phone.
 - Gradient or shadowed studio backgrounds can leave a halo or a grey patch; tolerance is a single conservative default, no user slider in this change.
 - Photos with a drop shadow keep the shadow as a dark region. Accepted for the first version.
-- Large photos on low-memory phones: the step works on the already downscaled working copy and in the worker, adding one extra buffer. Verify on a real phone.
+- Large photos on low-memory phones: as first written this step ran on the full decoded image. As built it runs in the worker on a copy already downscaled to the stored size (at most 1536 px on the long side), so its extra buffers are bounded by that size, not by the source photo. The before-picture is a small WebP made by the worker, not the full file. Verify on a real phone.
+- As built, the border tolerance adapts to the photo (a tight bound for a clean wall so a pale garment survives, up to a loose bound for a noisy JPEG wall), instead of the single conservative default first described.
 - Previously uploaded garments keep their backgrounds; they are fixed through the existing replace-image flow.
 
 ## Open Questions

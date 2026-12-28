@@ -102,6 +102,19 @@ describe('removing a plain background', () => {
     expect(alphaAt(out, 50, 60)).toBe(255)
     expect(alphaAt(out, 5, 5)).toBe(0)
   })
+  it('keeps a pale garment on a clean white wall (tight tolerance for a clean border)', () => {
+    const out = removeBackground(photo(100, 120, WHITE, [232, 232, 232, 255]))!
+    expect(out).not.toBeNull()
+    expect(alphaAt(out, 50, 60)).toBe(255)
+    expect(alphaAt(out, 5, 5)).toBe(0)
+  })
+  it('still cuts a noisy (JPEG-like) wall by loosening the tolerance with the border noise', () => {
+    const out = removeBackground(photo(100, 120, WHITE, BLACK, { noise: 14 }))!
+    expect(out).not.toBeNull()
+    expect(alphaAt(out, 3, 3)).toBe(0)
+    expect(alphaAt(out, 97, 60)).toBe(0)
+    expect(alphaAt(out, 50, 60)).toBe(255)
+  })
   it('does not remove a white garment on a white background wholesale', () => {
     const out = removeBackground(photo(100, 120, WHITE, [250, 250, 250, 255]))
     expect(out).toBeNull() // garment is within tolerance of the background: nothing separable remains

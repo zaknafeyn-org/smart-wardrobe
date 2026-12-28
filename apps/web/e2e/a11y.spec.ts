@@ -29,7 +29,7 @@ test('signed-out screens: sign-in, public link and goodbye', async ({ page }) =>
 })
 
 test('signed-in screens in light and dark', async ({ page }) => {
-  test.setTimeout(150_000)
+  test.setTimeout(300_000) // 24 page scans; Firefox needs over a minute even alone
   const me = await newMember('a11y')
   await openWithItems(page, me, 6, {
     beforeReload: (owner) =>

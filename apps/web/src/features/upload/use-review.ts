@@ -90,10 +90,7 @@ export function useReview(userId: string, defaults: Defaults) {
       const take = chosen.slice(0, room(rowsRef.current))
       const added = take.map((f) => ({ id: `row-${++seq.current}`, file: f }))
       for (const a of added) files.current.set(a.id, a.file)
-      commit((rs) => [
-        ...rs,
-        ...added.map((a) => ({ ...newRow(a.id, a.file.name), originalUrl: URL.createObjectURL(a.file) })),
-      ])
+      commit((rs) => [...rs, ...added.map((a) => newRow(a.id, a.file.name))])
       // decode and encode strictly one after another: bounded memory, no flood of worker jobs
       for (const { id, file } of added) {
         chain.current = chain.current.then(async () => {
@@ -111,6 +108,7 @@ export function useReview(userId: string, defaults: Defaults) {
               opKey: crypto.randomUUID(),
               previewUrl: bytesUrl(out.prepared.thumb.bytes),
               background: out.prepared.background,
+              originalUrl: out.prepared.originalPreview ? bytesUrl(out.prepared.originalPreview) : null,
             })
           } catch (e) {
             patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })
@@ -134,13 +132,15 @@ export function useReview(userId: string, defaults: Defaults) {
           const out = await processInWorker(file, { ...NO_OPS, cutout: on })
           if (!files.current.has(id)) return // the row was removed meanwhile
           prepared.current.set(id, out.prepared)
-          const old = rowsRef.current.find((r) => r.id === id)?.previewUrl
-          if (old) URL.revokeObjectURL(old)
+          const old = rowsRef.current.find((r) => r.id === id)
+          if (old?.previewUrl) URL.revokeObjectURL(old.previewUrl)
+          if (old?.originalUrl) URL.revokeObjectURL(old.originalUrl)
           patch(id, {
             status: 'ready',
             opKey: crypto.randomUUID(),
             previewUrl: bytesUrl(out.prepared.thumb.bytes),
             background: out.prepared.background,
+            originalUrl: out.prepared.originalPreview ? bytesUrl(out.prepared.originalPreview) : null,
           })
         } catch (e) {
           patch(id, { status: 'failed', error: (e as { code?: LocalFailure }).code ?? 'undecodable' })

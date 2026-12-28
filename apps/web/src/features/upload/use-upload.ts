@@ -56,24 +56,13 @@ export function useUpload() {
   const opKey = useRef<string>('')
   const run = useRef(0) // discards results of superseded processing runs
   const urls = useRef<string[]>([])
-  const original = useRef<string | null>(null)
-  const dropOriginal = () => {
-    if (original.current) URL.revokeObjectURL(original.current)
-    original.current = null
-  }
 
   const track = (u: string) => (urls.current.push(u), u)
   const revokeAll = () => {
     urls.current.forEach((u) => URL.revokeObjectURL(u))
     urls.current = []
   }
-  useEffect(
-    () => () => {
-      revokeAll()
-      dropOriginal()
-    },
-    [],
-  )
+  useEffect(() => revokeAll, [])
 
   const process = useCallback(async (f: File, ops: EditOps) => {
     const mine = ++run.current
@@ -93,7 +82,7 @@ export function useUpload() {
         previewUrl: track(bytesUrl(out.prepared.main.bytes)),
         opaque: out.opaque,
         background: out.prepared.background,
-        originalUrl: original.current,
+        originalUrl: out.prepared.originalPreview ? track(bytesUrl(out.prepared.originalPreview)) : null,
         duplicates,
       })
     } catch (e) {
@@ -107,8 +96,6 @@ export function useUpload() {
   const choose = useCallback(
     (f: File) => {
       file.current = f
-      dropOriginal()
-      original.current = URL.createObjectURL(f)
       // Background removal is offered automatically; the person can undo it and still upload the photo as it is.
       void process(f, { ...NO_OPS, cutout: true })
     },
@@ -147,7 +134,6 @@ export function useUpload() {
         file.current = null // the source is no longer needed
         prepared.current = null
         revokeAll()
-        dropOriginal()
         setState({ ...INITIAL, status: 'done', thumbUrl: thumb ? track(URL.createObjectURL(thumb)) : null })
       } catch (e) {
         // 'reservation_expired' needs a fresh operation; everything else retries safely with the same key.
@@ -168,7 +154,6 @@ export function useUpload() {
     file.current = null
     prepared.current = null
     revokeAll()
-    dropOriginal()
     setState(INITIAL)
   }, [])
 

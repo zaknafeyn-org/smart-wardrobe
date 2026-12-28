@@ -6,8 +6,10 @@ import { make, type Rgba } from './pixels'
 export const TRANSPARENT_BORDER = 0.9
 /** Share of border pixels that must be close to one colour for the background to count as uniform. */
 const UNIFORM_BORDER = 0.85
-/** Largest per-channel difference from the background colour that still counts as background. */
-const TOLERANCE = 24
+/** Bounds of the per-channel difference from the background colour that still counts as background. A clean wall gets the
+ * tight bound (so a pale garment survives), a noisy one (JPEG) is allowed up to the loose bound. */
+const MIN_TOLERANCE = 6
+const MAX_TOLERANCE = 24
 /** Removing less than this share of the image, or more than the upper bound, is treated as a failed separation. */
 const MIN_REMOVED = 0.01
 const MAX_REMOVED = 0.99
@@ -36,7 +38,7 @@ const median = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1]!
  * the border is not one colour, or the result would remove almost nothing or almost everything.
  * Pixels not connected to the border (a print, a hole enclosed by the garment) are kept.
  */
-export function removeBackground(img: Rgba): Rgba | null {
+export function removeBackground(img: Rgba, fixedTolerance?: number): Rgba | null {
   const { width: w, height: h, data } = img
   if (w < 3 || h < 3) return null
   const border = borderIndexes(w, h)
@@ -57,7 +59,14 @@ export function removeBackground(img: Rgba): Rgba | null {
       Math.abs(data[i * 4 + 1]! - bg[1]),
       Math.abs(data[i * 4 + 2]! - bg[2]),
     )
-  const isBg = (i: number): boolean => data[i * 4 + 3]! === 255 && dist(i) <= TOLERANCE
+  // Adapt to the photo: the spread of its own border tells how noisy the wall is.
+  const spread: number[] = []
+  for (const i of border) if (data[i * 4 + 3]! === 255) spread.push(dist(i))
+  spread.sort((x, y) => x - y)
+  const d90 = spread[Math.floor(spread.length * 0.9)] ?? 0
+  const tolerance =
+    fixedTolerance ?? Math.max(MIN_TOLERANCE, Math.min(MAX_TOLERANCE, Math.round(d90 * 2) + MIN_TOLERANCE))
+  const isBg = (i: number): boolean => data[i * 4 + 3]! === 255 && dist(i) <= tolerance
   let near = 0
   for (const i of border) if (isBg(i)) near++
   if (near / border.length < UNIFORM_BORDER) return null
@@ -136,7 +145,7 @@ export function removeBackground(img: Rgba): Rgba | null {
         den += f * f
       }
       a = den > 0 ? Math.max(0, Math.min(1, num / den)) : 1
-    } else a = Math.min(1, dist(i) / (TOLERANCE * 4))
+    } else a = Math.min(1, dist(i) / (tolerance * 4))
     if (a >= 0.98) continue
     for (let k = 0; k < 3; k++) {
       const c = (data[i * 4 + k]! - (1 - a) * bg[k]!) / Math.max(a, 0.05)

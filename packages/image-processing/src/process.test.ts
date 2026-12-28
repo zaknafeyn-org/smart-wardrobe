@@ -106,3 +106,33 @@ describe('outfit preview encoding', () => {
     expect([parseWebp(main.bytes).width, parseWebp(main.bytes).height]).toEqual([120, 150])
   })
 })
+
+describe('background removal in the prepared payload', () => {
+  const wall = (w: number, h: number): Rgba => {
+    const img = make(w, h)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const inside = x > w / 4 && x < (w * 3) / 4 && y > h / 5 && y < (h * 4) / 5
+        img.data.set(inside ? [20, 40, 120, 255] : [255, 255, 255, 255], (y * w + x) * 4)
+      }
+    return img
+  }
+  it('stores a transparent WebP and returns a small before-picture only when the background was removed', async () => {
+    const cut = await prepareFromPixels(wall(300, 400), { ...NO_OPS, cutout: true }, HASH)
+    expect(cut.background).toBe('removed')
+    expect(cut.hasAlpha).toBe(true)
+    expect(cut.originalPreview).not.toBeNull()
+    expect(cut.originalPreview!.length).toBeLessThan(20_000)
+    expect(parseWebp(cut.originalPreview!)).not.toBeNull()
+    const kept = await prepareFromPixels(wall(300, 400), NO_OPS, HASH)
+    expect(kept.background).toBe('present')
+    expect(kept.hasAlpha).toBe(false)
+    expect(kept.originalPreview).toBeNull()
+  })
+  it('works on the copy that is stored (at most the main side), not on the full-size source', async () => {
+    const big = wall(2400, 3000)
+    const out = await prepareFromPixels(big, { ...NO_OPS, cutout: true }, HASH)
+    expect(out.background).toBe('removed')
+    expect(Math.max(out.main.width, out.main.height)).toBeLessThanOrEqual(LIMITS.mainSide)
+  })
+})
