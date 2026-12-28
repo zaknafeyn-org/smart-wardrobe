@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import pg from 'pg'
 import zlib from 'node:zlib'
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 export const PASSWORD = 'local-test-password-1'
 
@@ -33,6 +33,14 @@ export async function signIn(page: Page, who: { email: string; password: string 
   await page.getByRole('button', { name: /test sign in/i }).click()
 }
 
+/** Built app only: waits until the service worker is installed and controls the page. */
+export async function controlled(page: Page) {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload() // a first visit is not controlled until it reloads
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+}
+
 /** Direct DB access for fixtures the app cannot create yet (garments arrive in phase 5/6). Local stack only. */
 export async function withDb<T>(f: (db: pg.Client) => Promise<T>): Promise<T> {
   const db = new pg.Client({ connectionString: process.env.SUPABASE_DB_URL })
@@ -48,6 +56,26 @@ export const userId = (email: string) =>
     async (db) =>
       (await db.query('select id from auth.users where email = $1', [email])).rows[0].id as string,
   )
+
+/**
+ * Waits until the draft with this title is stored. After an edit to an already saved outfit the save status can still read
+ * "clean" for a moment, so the status alone does not prove that the edit was saved.
+ */
+export const draftStored = (owner: string, title: string) =>
+  expect
+    .poll(
+      () =>
+        withDb(async (db) =>
+          (
+            await db.query(
+              "select v.title from public.outfits o join public.outfit_versions v on v.outfit = o.id and v.kind = 'draft' where o.owner = $1",
+              [owner],
+            )
+          ).rows.map((r) => r.title as string | null),
+        ),
+      { timeout: 20_000 },
+    )
+    .toContain(title)
 
 /** Minimal RGBA PNG writer so fixtures are generated at test time (no photographs are committed). */
 export function makePng(

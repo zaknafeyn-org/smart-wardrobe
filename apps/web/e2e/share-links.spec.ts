@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { wardrobe } from './backup-helpers'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
-import { withDb } from './helpers'
+import { draftStored, withDb } from './helpers'
 
 const FN = () => `${process.env.VITE_SUPABASE_URL}/functions/v1/resolve-share`
 const secretOf = (url: string) => url.split('#')[1]!
@@ -142,6 +142,7 @@ test('an unpublished outfit has no share panel, and republishing keeps its links
   expect(JSON.parse(first.text).name).toBe('First name')
 
   await page.getByRole('textbox', { name: 'Name' }).fill('Second name')
+  await draftStored(owner, 'Second name')
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'clean', { timeout: 15_000 })
   expect(JSON.parse((await rawMeta(browser, secretOf(url))).text).name).toBe('First name') // a draft is not public
   await page.getByRole('button', { name: 'Publish changes' }).click()

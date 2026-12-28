@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
-import { newMember, openWithItems, withDb } from './helpers'
+import { controlled, newMember, openWithItems, withDb } from './helpers'
 
 test('after sign-out, Back shows nothing private and makes no private request', async ({ page }) => {
   test.setTimeout(90_000)
@@ -42,11 +42,9 @@ test('a save interrupted by losing the connection is kept on screen and complete
   context,
 }, testInfo) => {
   test.setTimeout(120_000)
+  // the installed-app case: the service worker is controlling the page while the save is interrupted
+  if (testInfo.project.name === 'pwa') await controlled(page)
   const { owner } = await withGarments(page, 'conn-save')
-  if (testInfo.project.name === 'pwa') {
-    // the installed-app case: the service worker is controlling the page while the save is interrupted
-    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
-  }
   const rows = () =>
     withDb(
       async (db) =>

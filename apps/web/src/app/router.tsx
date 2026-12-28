@@ -1,4 +1,3 @@
-import { AdminScreen } from '../features/admin'
 import { DeleteAccountScreen, GoodbyePage } from '../features/account'
 import { lazy, Suspense } from 'react'
 import {
@@ -14,10 +13,7 @@ import { OutfitsScreen } from '../features/outfits'
 import { ProfileScreen, useApplyPreferences } from '../features/profile'
 import { CategoriesScreen } from '../features/categories'
 import { DictionariesScreen } from '../features/dictionaries'
-import { ExportScreen } from '../features/backup'
-import { RestoreScreen } from '../features/restore'
 import { SharePage } from '../features/sharing'
-import { ImportScreen } from '../features/import'
 import { ReviewScreen, UploadScreen } from '../features/upload'
 import { ClothesScreen, ItemEditScreen, isUuid } from '../features/wardrobe'
 import { CollectionsScreen } from './CollectionsScreen'
@@ -78,6 +74,19 @@ const NewOutfit = lazy(() =>
 )
 const EditOutfit = lazy(() =>
   import('../features/outfits/EditorRoutes').then((m) => ({ default: m.EditOutfit })),
+)
+// Occasional profile screens load when opened, so their code (zod, CSV parsing) stays out of the start-up script.
+const ImportScreen = lazy(() =>
+  import('../features/import/ImportScreen').then((m) => ({ default: m.ImportScreen })),
+)
+const ExportScreen = lazy(() =>
+  import('../features/backup/ExportScreen').then((m) => ({ default: m.ExportScreen })),
+)
+const RestoreScreen = lazy(() =>
+  import('../features/restore/RestoreScreen').then((m) => ({ default: m.RestoreScreen })),
+)
+const AdminScreen = lazy(() =>
+  import('../features/admin/AdminScreen').then((m) => ({ default: m.AdminScreen })),
 )
 const outfitNew = createRoute({
   getParentRoute: () => root,
@@ -161,21 +170,45 @@ const importRoute = createRoute({
   getParentRoute: () => root,
   path: '/profile/import',
   component: function ImportRoute() {
-    return <AuthGate>{(auth) => <ImportScreen auth={auth} />}</AuthGate>
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <ImportScreen auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
   },
 })
 const exportRoute = createRoute({
   getParentRoute: () => root,
   path: '/profile/export',
   component: function ExportRoute() {
-    return <AuthGate>{(auth) => <ExportScreen auth={auth} />}</AuthGate>
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <ExportScreen auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
   },
 })
 const restoreRoute = createRoute({
   getParentRoute: () => root,
   path: '/profile/restore',
   component: function RestoreRoute() {
-    return <AuthGate>{(auth) => <RestoreScreen auth={auth} />}</AuthGate>
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <RestoreScreen auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
   },
 })
 const deleteRoute = createRoute({
@@ -194,7 +227,15 @@ const adminRoute = createRoute({
   getParentRoute: () => root,
   path: '/profile/admin',
   component: function AdminRoute() {
-    return <AuthGate>{(auth) => <AdminScreen auth={auth} />}</AuthGate>
+    return (
+      <AuthGate>
+        {(auth) => (
+          <Suspense fallback={null}>
+            <AdminScreen auth={auth} />
+          </Suspense>
+        )}
+      </AuthGate>
+    )
   },
 })
 const dictionaries = createRoute({

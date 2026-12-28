@@ -751,6 +751,26 @@ An experimental on-device cutout, **off by default**. Full write-up, numbers and
 - No deployment step ships the model: a deployed build offers the experiment only if the operator adds the model to `public/models`. The weight licence is unresolved.
 - The model is worse than the plain-wall method on plain walls. The plan's acceptance (flag off: no download; flag on: no image sent to an inference service) is met locally; the product value is not shown.
 
+## CI browser test races (fix-ci-e2e-races)
+
+`main` was red in `pnpm test:e2e` only (run 52298696757, 3 of 304). Causes and fixes:
+
+- Product bug: pressing Select within 300 ms of typing in the clothes search was undone, because the late search text resets selection mode. Select now applies the pending text first. A unit test in `ClothesScreen.test.tsx` failed before the change and passes after it.
+- Test race: after an edit to an already saved outfit the save status can still read "clean", so the backup fixture could leave before the draft was stored. The fixture and two similar places now wait for the stored draft (`draftStored`).
+- Test race: the installed-app save test assumed the service worker already controlled the page. It now waits for that first (`controlled`), as does the update test.
+- Test race seen in an earlier run: the export guide check read the canvas once, before its render. It now polls.
+- Not explained: `import-cutout.spec.ts` "a row whose upload committed" failed once on Firefox (run 52296260337) and is unchanged.
+- CI on the pull request: 296 passed, 8 skipped. The full suite also ran locally on Linux with rootless Podman (`DOCKER_HOST` pointing at the Podman socket): 296 passed, 5 skipped, and only the 3 screenshot tests in `visual.spec.ts` failed; their baselines are macOS-rendered and CI skips them.
+
+## Bundle budget correction
+
+The first Vercel preview build failed the size check (entry 324,281 and scripts 503,662 bytes gzip). The Phase 14 budgets were measured without `VITE_SUPABASE_URL`; the client constructor then always throws, so the minifier dropped the Supabase client (about 53 KB gzip) and local and CI sizes were too low.
+
+- Import, export, restore and admin screens now load when opened: entry 324 KB to 275 KB, budget unchanged at 320 KB.
+- The total is 507 KB with the client included, so the scripts budget moved from 500 KB to 560 KB.
+- CI and the release job build with a placeholder local address, and the check fails a build that has no client.
+- Open: zod and papaparse ship twice (page and transfer worker). Moving backup validation into the worker would remove one copy.
+
 ## Next task
 
 Phase 15 (local cutouts, branch `phase15-local-cutouts`, a pull request for the owner to review) is done locally as an off-by-default experiment; its recommendation is not to enable it, and a phone check of the download, speed and memory is pending. Phase 14 was merged by the owner and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. This is the last phase in the plan; the background removal and tolerance slider that shipped earlier are extras outside it. Also open, none of it possible on this machine:

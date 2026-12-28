@@ -147,22 +147,19 @@ test.describe('download path (no native sharing)', () => {
     const sy = b.y + at.c.y
     const tx = b.x + at.v.x + 400 * at.v.scale + 2
     const ty = b.y + at.v.y + 500 * at.v.scale + 2
+    // polled: the canvas draws the guide on the render after the move
+    const guides = () =>
+      page.evaluate(() =>
+        (window as never as { __editor: { guidesVisible(): boolean } }).__editor.guidesVisible(),
+      )
     await touch(page, [{ type: 'down', id: 1, x: sx, y: sy }])
     for (const f of [0.5, 1])
       await touch(page, [{ type: 'move', id: 1, x: sx + (tx - sx) * f, y: sy + (ty - sy) * f }])
-    expect(
-      await page.evaluate(() =>
-        (window as never as { __editor: { guidesVisible(): boolean } }).__editor.guidesVisible(),
-      ),
-    ).toBe(true)
+    await expect.poll(guides).toBe(true)
     await prepare(page, 'PNG')
     const during = await bytesOf(await downloadNow(page))
     await touch(page, [{ type: 'up', id: 1, x: tx, y: ty }])
-    expect(
-      await page.evaluate(() =>
-        (window as never as { __editor: { guidesVisible(): boolean } }).__editor.guidesVisible(),
-      ),
-    ).toBe(false)
+    await expect.poll(guides).toBe(false)
     await prepare(page, 'PNG')
     const after = await bytesOf(await downloadNow(page))
     const hash = (x: Buffer) => createHash('sha256').update(x).digest('hex')

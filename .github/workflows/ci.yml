@@ -30,7 +30,11 @@ jobs:
       - run: pnpm db:types:check
       - run: pnpm db:test
       - run: pnpm test:integration
+      # An address is required: without one the minifier drops the Supabase client and the size check is wrong.
       - run: pnpm build
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: local-placeholder
       - run: pnpm release:bundle
       - run: pnpm --filter @smart-wardrobe/web exec playwright install --with-deps chromium webkit firefox
       # The experimental on-device cutout is served from our own origin; the flag-on tests need the pinned model.

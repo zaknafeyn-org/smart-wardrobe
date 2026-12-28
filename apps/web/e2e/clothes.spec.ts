@@ -388,7 +388,7 @@ test('identity hygiene: another member signing in sees none of the previous filt
   await page.getByRole('button', { name: 'Filters' }).click()
   await page.getByLabel('Spring').check()
   await page.getByRole('button', { name: 'Show results' }).click()
-  await expect(cards(page)).toHaveCount(2) // the search pause and the filter have both been applied before selecting
+  await expect(cards(page)).toHaveCount(2) // the filter is applied; Select applies the search text if its pause is still running
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   await cards(page).first().click()
   await expect(page.getByTestId('bulk-bar').getByRole('status')).toHaveText('1 selected')

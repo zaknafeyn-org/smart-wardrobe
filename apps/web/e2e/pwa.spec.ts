@@ -1,16 +1,9 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { NAMES, openEditor, pickAll, withGarments } from './editor-helpers'
-import { newMember, openWithItems, signIn } from './helpers'
+import { controlled, newMember, openWithItems, signIn } from './helpers'
 
 // Runs against the BUILT bundle served by `vite preview` (see the `pwa` project): the dev server never registers a worker.
-
-async function controlled(page: import('@playwright/test').Page) {
-  await page.goto('/')
-  await page.evaluate(() => navigator.serviceWorker.ready)
-  await page.reload() // a first visit is not controlled until it reloads
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
-}
 
 test('the manifest and icons make the app installable', async ({ page }) => {
   await page.goto('/')
@@ -82,6 +75,7 @@ test('a new version waits behind a notice and never reloads the editor under uns
   page,
 }) => {
   test.setTimeout(120_000)
+  await controlled(page)
   await withGarments(page, 'pwa-update')
   await openEditor(page)
   await pickAll(page, [NAMES[0]!])
