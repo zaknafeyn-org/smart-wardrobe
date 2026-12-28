@@ -29,7 +29,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 12b / delete-account            | 705eb8e          | See "Phase 12b evidence"                              | Google re-authentication on a real device; scheduled cleanup not wired on a host                              |
 | 13a / installable-shell         | 4325593          | See "Phase 13a evidence"                              | Installing on a real iPhone and Android phone; the hosted headers; a real update prompt on a deployed version |
 | 13b / accessibility-pass        | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
-| 14 / remove-garment-backgrounds | (this commit)    | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
+| 14 / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
