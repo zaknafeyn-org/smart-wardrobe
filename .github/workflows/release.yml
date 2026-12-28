@@ -1,0 +1,111 @@
+name: release
+# Manual only. Nothing here runs on push, pull request or schedule, and nothing is promoted without approval.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40 character commit SHA to release (must have passed CI)
+        required: true
+      previous:
+        description: Commit SHA or tag of the previous release (blank for the first release)
+        required: false
+      backup_reference:
+        description: Operator backup reference (database and storage objects) taken before this release
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  verify:
+    # No secrets: local Docker Supabase only. Produces the release record.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - id: pin
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.sha }}" || { echo "the input is not a full commit SHA"; exit 1; }
+          git merge-base --is-ancestor "${{ inputs.sha }}" origin/main || { echo "the commit is not on main"; exit 1; }
+          echo "sha=${{ inputs.sha }}" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm spec:validate
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+      - run: pnpm release:test
+      - run: pnpm exec supabase start
+      - run: pnpm exec supabase db reset
+      - run: pnpm db:types:check
+      - run: pnpm db:test
+      - run: pnpm test:integration
+      - run: pnpm build
+      - run: pnpm release:bundle
+      - run: node scripts/release/upgrade-rehearsal.mjs
+      - run: node scripts/release/restore-rehearsal.mjs
+      - run: pnpm --filter @smart-wardrobe/web exec playwright install --with-deps chromium webkit
+      - run: pnpm test:e2e
+      - name: Record the release
+        run: |
+          node scripts/release/record.mjs \
+            --sha="${{ inputs.sha }}" \
+            --previous="${{ inputs.previous }}" \
+            --backup="${{ inputs.backup_reference }}" \
+            --results="unit:passed,database:passed,integration:passed,bundle:passed,upgrade:passed,restore:passed,e2e:passed" \
+            > release-record.json
+          cat release-record.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-record-${{ inputs.sha }}
+          path: release-record.json
+  promote:
+    # Waits for approval of the `production` environment (configure required reviewers in repository settings).
+    # These steps are the operator-controlled production changes; see docs/RELEASE.md for the order and rollback.
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Confirm free capacity and the backup before touching production
+        run: |
+          echo "Operator confirms in the approval: free capacity checked, backup '${{ inputs.backup_reference }}' restorable."
+      - name: Apply compatible migrations
+        run: pnpm exec supabase db push --linked
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_SUPABASE_REF }}
+      - name: Publish edge functions
+        run: pnpm exec supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_SUPABASE_REF }}
+      - name: Promote the web build
+        run: |
+          npm install --global vercel@latest
+          vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

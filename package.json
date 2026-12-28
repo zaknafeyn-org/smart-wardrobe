@@ -21,7 +21,10 @@
     "db:types:check": "node scripts/db-types-check.mjs",
     "db:test": "supabase test db",
     "test:integration": "pnpm --filter @smart-wardrobe/database test:integration",
-    "test:e2e": "pnpm --filter @smart-wardrobe/web test:e2e"
+    "test:e2e": "pnpm --filter @smart-wardrobe/web test:e2e",
+    "release:test": "node --test scripts/release/release.test.mjs",
+    "release:guard": "node scripts/release/guard-env.mjs",
+    "release:bundle": "node scripts/release/bundle-check.mjs apps/web/dist"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

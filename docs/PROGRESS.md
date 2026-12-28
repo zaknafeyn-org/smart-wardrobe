@@ -32,6 +32,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
 | extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
 | extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
+| 14 / release-rehearsals            | (this commit)    | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -691,6 +692,23 @@ Evidence (local stack, branch `change-cutout-slider`):
 - Batch rows: the panel keeps one decoded copy per open row; opening many panels at once holds many copies (about 9 MB RGBA each at the largest size).
 - Slider keyboard use commits after a 500 ms pause (a mouse or finger drag commits on release), so a fast series of arrow presses can briefly show the preview ahead of the stored picture.
 - A value that removes the whole photo stores nothing cut; the slider stays so the person can move back. Uploading in that state sends the photo with its background, as the "unavailable" outcome always has.
+
+## Phase 14 evidence (release-rehearsals)
+
+Nothing was deployed, no hosted project exists, and no production credential was used.
+
+- `scripts/release/`: `guard-env` (a build fails when a browser variable looks like or holds a service or secret key, when a preview resolves to the production reference, when a hosted build has no or a local backend, or when production is not https with a real key and a matching reference; wired into `vercel.json`'s build command); `bundle-check` (scans the build for secret keys, service-role tokens and, for production, the local backend address; gzip budgets entry 320 KB, scripts 500 KB, styles 20 KB; measured now: entry 271 KB, scripts 451 KB, styles 4.9 KB); `record` (release record with commit, migration state, check results, operator backup reference, changelog from conventional commits and the rollback steps; it refuses an incomplete record); `upgrade-rehearsal` and `restore-rehearsal` (local Docker only, each refuses a non-local backend).
+- Evidence (local stack): `release:test` 13 tests pass. Upgrade rehearsal: fresh install applies all 18 migrations; reset to `20270103000000` (8 migrations), activate a synthetic member and add a custom category, apply the remaining 10, rows and digest identical, and the upgraded `public` and `private` schema dump equals the fresh install (dump checked to be real, over 20,000 characters). Restore rehearsal: a synthetic member, category and a stored object backed up (public and auth rows by `pg_dump`, object bytes by API), the stack reset, rows and object restored, digests equal. A first version of the restore script failed its own digest check because `pg_dump -t` overrides `-n` and skipped the public schema, which shows the check can fail. Bundle check passes on the current build. `pnpm db:test`, typecheck, build, lint, format and spec validation pass on the final tree.
+- Workflow `.github/workflows/release.yml`: `workflow_dispatch` only, inputs commit, previous release and the operator's backup reference. Job `verify` has no secrets, requires the commit to be a full SHA on `main`, re-runs every check including both rehearsals and the browser journeys, and uploads the record. Job `promote` uses the protected `production` environment so it waits for approval, then applies migrations, publishes functions and deploys the web build. CI also runs `release:test` and the bundle check.
+- `docs/RELEASE.md`: one-time production settings (Auth redirect allow-list, hook, functions, schedule, first admin, Vercel and GitHub settings), the release order, rollback, and what to do when the hosted project is paused.
+
+## Risks / not verified (phase 14)
+
+- The `promote` job and `verify` job have never run on GitHub: the YAML was formatted and reviewed but not executed, `vercel deploy` and `supabase db push --linked` need project linking the operator must set up, and the approval gate depends on repository settings I cannot see. Expect a first real run to need adjustments.
+- Restore was rehearsed on the local stack with a synthetic member, taxonomy rows and one object. Hosted backups, a large wardrobe, image assets and outfits in the restore, and the time a real restore takes were not exercised. Upgrade used one older version with little data.
+- Performance is a bundle budget only. No load, query-plan or device frame-time measurements were made for this phase; the Phase 0 iPhone benchmark remains the only device performance evidence.
+- Gap: the app has an offline notice but no dedicated "service paused or unreachable" screen; the plan asks for a useful unavailable state. Operator recovery is documented, the screen is not built.
+- Not exercised: hosting limits, the Google round trip on the production origin, deep-link rewrites and OAuth return on the deployed site, PWA update from two deployed versions, and every physical-device item listed under Next task.
 
 ## Next task
 
