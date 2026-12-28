@@ -86,20 +86,46 @@ test('switching the removal off imports every photo as it is', async ({ page }) 
   await expect(page.getByTestId('import-progress')).not.toContainText('background removed')
 })
 
-test('a failed row is retried with the same choice and no item is duplicated', async ({ page }) => {
+test('a row whose upload committed but whose answer was lost is retried with the same choice and is not duplicated', async ({
+  page,
+  browserName,
+}) => {
   test.setTimeout(150_000)
   const { owner } = await openArchive(page, 'imp-retry')
   let calls = 0
+  const assetsOf = () =>
+    withDb(async (db) =>
+      Object.fromEntries(
+        (
+          await db.query('select name, image_id from public.clothing_items where owner = $1', [owner])
+        ).rows.map((r) => [r.name as string, r.image_id as string]),
+      ),
+    )
+  let before: Record<string, string> = {}
   await page.route('**/functions/v1/upload-image', async (route) => {
     calls++
-    if (calls === 2) return route.fulfill({ status: 500, body: '{}' })
-    return route.continue()
+    if (calls !== 2) return route.continue()
+    // Chromium only (WebKit cannot re-send a multipart body): the server commits the row, the client is told it failed.
+    if (browserName === 'chromium') await route.fetch()
+    return route.fulfill({ status: 500, body: '{}' })
   })
   await page.getByTestId('import-start').click()
   await expect(page.getByTestId('import-retry')).toBeVisible({ timeout: 90_000 })
+  if (browserName === 'chromium') {
+    // the lost-answer row is already stored (the committed upload), though the screen shows it as failed
+    before = await assetsOf()
+    expect(Object.keys(before)).toHaveLength(3)
+  }
   await page.getByTestId('import-retry').click()
   await expect(page.getByTestId('import-result')).toContainText('3 imported, 0 failed', { timeout: 90_000 })
   const got = await alphaByName(owner)
   expect(Object.keys(got).sort()).toEqual(['Busy top', 'Clear tee', 'Wall shirt'])
   expect(got['Wall shirt']).toBe(true)
+  const items = await withDb(
+    async (db) =>
+      (await db.query('select count(*)::int n from public.clothing_items where owner = $1', [owner])).rows[0]
+        .n as number,
+  )
+  expect(items).toBe(3) // no second item for the replayed row
+  if (browserName === 'chromium') expect(await assetsOf()).toEqual(before) // every row kept the asset its first attempt stored: the replay stored nothing new
 })
