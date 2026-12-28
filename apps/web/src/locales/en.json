@@ -617,7 +617,17 @@
       "enclosedHint": "Off keeps closed areas such as white buttons or prints. On removes every area of the background colour.",
       "adjust": "Adjust background removal for",
       "adjustDone": "Close adjustments for",
-      "tooMuch": "This value removes the whole photo, so nothing was cut. Move the slider back, or choose Back to automatic."
+      "tooMuch": "This value removes the whole photo, so nothing was cut. Move the slider back, or choose Back to automatic.",
+      "smartOffer": "Try the smart cutout on this device",
+      "smartHint": "Experimental. It runs on your device and downloads about 20 MB once. The photo never leaves it.",
+      "smartWorking": "Cutting out on this device…",
+      "smartCancel": "Cancel and keep the photo as it is",
+      "smartError": {
+        "model_unavailable": "The cutout model is not available. The photo is kept as it is.",
+        "model_mismatch": "The cutout model did not match its checksum and was not used. The photo is kept as it is.",
+        "failed": "The smart cutout did not work on this device. The photo is kept as it is.",
+        "undecodable": "The photo could not be read for the smart cutout. It is kept as it is."
+      }
     }
   },
   "import": {

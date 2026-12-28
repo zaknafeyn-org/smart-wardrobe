@@ -37,4 +37,6 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: local-placeholder
       - run: pnpm release:bundle
       - run: pnpm --filter @smart-wardrobe/web exec playwright install --with-deps chromium webkit firefox
+      # The experimental on-device cutout is served from our own origin; the flag-on tests need the pinned model.
+      - run: node scripts/models/fetch-model.mjs
       - run: pnpm test:e2e

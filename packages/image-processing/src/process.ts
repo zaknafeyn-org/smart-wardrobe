@@ -1,4 +1,5 @@
 import { autoTolerance, cutBackground, hasTransparentBackground, type Background } from './background'
+import { applyMask, type Mask } from './mask'
 import { encodeVariants, encodeWebp, LIMITS, type Encoded } from './encode'
 import {
   crop,
@@ -22,6 +23,8 @@ export type EditOps = {
   tolerance?: number
   /** Also remove background-coloured areas enclosed by the garment. */
   enclosed?: boolean
+  /** A segmentation mask from the experimental on-device model, used instead of the colour method. */
+  mask?: Mask
 }
 export const NO_OPS: EditOps = { turns: 0, flip: false, trim: false, crop: null }
 
@@ -48,15 +51,26 @@ export function applyOpsDetailed(
   tolerance: number | null
   auto: number | null
 } {
-  let cur = img
-  if (ops.crop) cur = crop(cur, ops.crop)
-  cur = rotateQuarter(cur, ops.turns)
-  if (ops.flip) cur = flipHorizontal(cur)
+  const shape = (x: Rgba): Rgba => {
+    let c = x
+    if (ops.crop) c = crop(c, ops.crop)
+    c = rotateQuarter(c, ops.turns)
+    return ops.flip ? flipHorizontal(c) : c
+  }
+  let cur = shape(img)
   let background: Background = hasTransparentBackground(cur) ? 'transparent' : 'present'
   let before: Rgba | null = null
   let tolerance: number | null = null
   let auto: number | null = null
-  if (ops.cutout && background === 'present') {
+  if (ops.mask && background === 'present') {
+    // The mask covers the whole decoded picture, so it is applied before the crop, turns and flip carry it along.
+    const masked = applyMask(img, ops.mask)
+    if (masked.removed >= 0.01 && masked.removed <= 0.99) {
+      before = fitWithin(cur, LIMITS.mainSide)
+      cur = shape(masked.image)
+      background = 'removed'
+    } else background = 'unavailable'
+  } else if (ops.cutout && background === 'present') {
     // Work on the copy that will be stored anyway: bounded memory, and the cut matches what is uploaded.
     const work = fitWithin(cur, LIMITS.mainSide)
     const cut = cutBackground(work, { tolerance: ops.tolerance, enclosed: ops.enclosed })

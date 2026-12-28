@@ -34,6 +34,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | extra / cutout-tolerance-control   | 48d16b2..8078095 | See "Cutout tolerance control evidence"               | Slider and enclosed-areas option with live preview on upload, batch rows, replace and import                  |
 | 14 / release-rehearsals            | 88a1811..2d1dbc7 | See "Phase 14 evidence"                               | Release checks, rehearsals, manual workflow and runbook; nothing deployed                                     |
 | 14 / backend-unavailable-notice    | e3c0c35          | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
+| 15 / local-cutouts                 | 16f9c23..8b1ff19 | See "Phase 15 evidence"                               | Download, speed and memory of the experiment on a real phone; weight licence                                  |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
@@ -731,6 +732,25 @@ An online device whose requests to the service fail (no answer, or a 5xx) now se
 - Any 5xx from one failing function shows the notice until the next success, even if the rest of the service works.
 - Retry refetches active queries only; an upload or save that failed is not retried by it (the editor and upload keep their own retry).
 
+## Phase 15 evidence (local-cutouts)
+
+An experimental on-device cutout, **off by default**. Full write-up, numbers and recommendation: `docs/LOCAL_CUTOUTS.md`. Nothing was deployed.
+
+- Main CI first: the run for the Phase 14 merge (`c9a7eaf`) was **red** on 3 of 296 e2e tests, in three unrelated specs (chromium selection filters, installed-app reconnect save, WebKit backup). Every earlier step passed, so the Firefox install and timeout fixes worked. The three pass when run alone locally, so they look load-related; CI now retries a failed test once (`retries: 1` on CI) and Playwright still reports retried tests as flaky. That is a mitigation, not a root cause.
+- Evaluation (desktop, Node, models run off-repo on the owner's photos; **not phone evidence**): U²-Netp 4.6 MB, median about 190 ms; U²-Net 176 MB, about 0.8 s; ISNet 178.6 MB, about 2 s. Mean IoU against the plain-wall cut on 24 photos: 0.753, 0.769, 0.743. That measures disagreement with a rough reference, not accuracy, and the plain-wall cut is the better one on plain walls. U²-Netp leaves a wide halo (a threshold sweep moved the mean by under 0.01) and does not fully fix the one photo with a non-plain border. Licences read from upstream: code Apache-2.0 or MIT; no separate weight licence is stated (unresolved).
+- Built: `packages/local-cutout` (onnxruntime-web 1.31.1, single thread, own worker, SHA-256 verified before use, terminate = cancel); `EditOps.mask` in image-processing (applied before crop, turns and flip; an all-or-nothing mask counts as unavailable); runtime flag `localStorage` `sw.experiment.localCutout` = `on`; the offer on the single-upload screen only after the plain-wall method reports unavailable; en, uk, fr strings. Lint boundaries: only `use-smart-cutout.ts` may import the package (tested).
+- Isolation, measured: entry 272.7 KB gzip (budget 320 KB; was about 271), experiment files 34.8 KB gzip under their own 60 KB budget and outside the shell total. The generated `sw.js` lists none of `local-cutout-*`, `ort-wasm-*` or the model (inspected), and `release:bundle` now fails if it does. First-use download measured in a browser test: about 8.1 MB on the wire from the production preview server, about 19.9 MB uncompressed from the dev server, desktop Chromium.
+- Tests: image-processing 68 pass (mask tests added), `local-cutout` 4, config boundaries 11, `release:test` 15, `spec:validate` 14. `local-cutout.spec.ts` on Chromium and the installed-app project: flag off requests nothing (context level, so the service worker's install is included) and Cache Storage holds none of it; flag on runs on a generated fixture with no cross-origin or body-carrying request, a preview that Undo reverses and an upload with alpha; cancel keeps and uploads the original; a 404 and wrong bytes each leave the original with a message; an accessibility scan of the offer, preview and failure message. Mutation check: a flag that is always on makes the flag-off test fail.
+- Whole suite, local stack: `pnpm test:e2e` 315 passed, 0 failed, 0 flaky (Chromium, installed-app, Firefox, WebKit). `pnpm audit --prod --audit-level=high`: no known vulnerabilities with `onnxruntime-web` added. Content check of the build: the ONNX runtime appears only in the `local-cutout-*` file, and `release:bundle` now fails on it anywhere else (16 release tests).
+
+## Risks / not verified (phase 15)
+
+- CI on the branch has not run yet: the model fetch step on the runner, the new spec on Linux headless Chromium and whether the retry turns `main` green are all untested until it does.
+- No physical device: download over mobile data, speed and memory on a phone are unmeasured. WebKit, Firefox and iOS were not run for this experiment (the spec runs on Chromium and the installed-app project only).
+- The browser tests use a generated fixture; quality on real busy-backdrop photos was judged only in the off-repo desktop evaluation.
+- No deployment step ships the model: a deployed build offers the experiment only if the operator adds the model to `public/models`. The weight licence is unresolved.
+- The model is worse than the plain-wall method on plain walls. The plan's acceptance (flag off: no download; flag on: no image sent to an inference service) is met locally; the product value is not shown.
+
 ## CI browser test races (fix-ci-e2e-races)
 
 `main` was red in `pnpm test:e2e` only (run 52298696757, 3 of 304). Causes and fixes:
@@ -753,7 +773,7 @@ The first Vercel preview build failed the size check (entry 324,281 and scripts 
 
 ## Next task
 
-Phase 14 is done locally on branch `phase14-release-rehearsals` and is not merged, and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. Phase 15 (an on-device model for hard backgrounds, behind a disabled flag) depends on Phase 14 and is pending; the background removal and tolerance slider already shipped are extras outside the plan, not Phase 15. Also open, none of it possible on this machine:
+Phase 15 (local cutouts, branch `phase15-local-cutouts`, a pull request for the owner to review) is done locally as an off-by-default experiment; its recommendation is not to enable it, and a phone check of the download, speed and memory is pending. Phase 14 was merged by the owner and its acceptance criterion is not met: the release and rollback have never been run, since that needs hosted projects, GitHub environment approvals and a first real deployment, all operator actions. The next useful steps are the operator's: create the hosted projects, set the production settings in `docs/RELEASE.md`, run the `release` workflow on a tested commit and fix what the first real run shows, and run a rollback once. This is the last phase in the plan; the background removal and tolerance slider that shipped earlier are extras outside it. Also open, none of it possible on this machine:
 
 - Install on a real iPhone and Android phone; check safe-area spacing, the status bar, launching online and offline, and a real update prompt from two deployed versions.
 - Deploy (not done on purpose) and confirm the `vercel.json` headers, edge functions, scheduled cleanup, the Auth redirect allow-list and Google re-authentication.

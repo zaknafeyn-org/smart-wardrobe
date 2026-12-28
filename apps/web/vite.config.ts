@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+/** `assets/local-cutout-<hash>.js` for anything built from the experimental package, the usual name otherwise. */
+const experimentName = (chunk: { name: string; moduleIds?: string[]; facadeModuleId?: string | null }) =>
+  (chunk.facadeModuleId ?? chunk.moduleIds?.[0] ?? '').includes('local-cutout')
+    ? 'assets/local-cutout-[hash].js'
+    : 'assets/[name]-[hash].js'
+
 export default defineConfig(({ mode }) => {
   // The password test login and sample fixtures must never reach a production bundle.
   if (mode === 'production' && process.env.VITE_TEST_LOGIN) {
@@ -37,6 +43,9 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // The shell only: build output. Nothing from the data, storage or function services is ever stored.
           globPatterns: ['**/*.{js,css,html,wasm,png,webmanifest}'],
+          // The experimental on-device cutout (its code, the ONNX runtime and the model) is never part of an install:
+          // it downloads only when someone turns the flag on and asks for it.
+          globIgnores: ['**/local-cutout-*', '**/ort-wasm-*', '**/models/**'],
           maximumFileSizeToCacheInBytes: 3_000_000,
           runtimeCaching: [],
           navigateFallback: '/index.html',
@@ -48,7 +57,9 @@ export default defineConfig(({ mode }) => {
     server: { port: 5173 },
     // The WebP codec locates its .wasm next to itself via import.meta.url, so it must not be pre-bundled.
     optimizeDeps: { exclude: ['@jsquash/webp'] },
-    worker: { format: 'es' as const },
+    // Files of the experimental cutout get a recognisable name so the service worker can leave them out.
+    build: { rollupOptions: { output: { chunkFileNames: experimentName } } },
+    worker: { format: 'es' as const, rollupOptions: { output: { entryFileNames: experimentName } } },
     test: {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],

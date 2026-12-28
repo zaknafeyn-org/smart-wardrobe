@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { cutBackground, hasTransparentBackground, type Background } from './background'
 import { decodeFile } from './decode'
+import { modelInput } from './mask'
 import { encodePreview, encodeWebp, LIMITS, type Encoded } from './encode'
 import { fitWithin, type Rgba } from './pixels'
 import { applyOps, ImageError, prepareFromPixels, sha256Hex, type EditOps, type Prepared } from './process'
@@ -18,11 +19,13 @@ const PREVIEW_SIDE = 512
 export type WorkerRequest =
   | { file: File; ops: EditOps }
   | { preview: Rgba }
+  | { modelInput: File; size: number }
   | { session: 'open'; file: File; ops: EditOps }
   | { session: 'cut'; id: number; tolerance?: number; enclosed?: boolean }
 export type WorkerReply =
   | { ok: true; prepared: Prepared; opaque: boolean }
   | { ok: true; preview: { main: Encoded; thumb: Encoded } }
+  | { ok: true; modelInput: Uint8Array }
   | { ok: true; session: 'opened'; original: Uint8Array | null; first: CutPreview }
   | { ok: true; session: 'cut'; id: number; cut: CutPreview }
   | { ok: false; code: string }
@@ -57,6 +60,14 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
         const cut = await cutPreview(e.data.tolerance, e.data.enclosed)
         post({ ok: true, session: 'cut', id: e.data.id, cut })
       }
+      return
+    }
+    if ('modelInput' in e.data) {
+      const img = await decodeFile(e.data.modelInput)
+      ;(self as unknown as Worker).postMessage({
+        ok: true,
+        modelInput: modelInput(img, e.data.size),
+      } satisfies WorkerReply)
       return
     }
     if ('preview' in e.data) {

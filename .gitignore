@@ -19,3 +19,4 @@ supabase/.branches
 *.tsbuildinfo
 test-results
 playwright-report
+apps/web/public/models

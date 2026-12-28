@@ -15,6 +15,7 @@
     "@smart-wardrobe/database": "workspace:*",
     "@smart-wardrobe/domain": "workspace:*",
     "@smart-wardrobe/image-processing": "workspace:*",
+    "@smart-wardrobe/local-cutout": "workspace:*",
     "@smart-wardrobe/outfit-editor": "workspace:*",
     "@smart-wardrobe/transfer": "workspace:*",
     "@smart-wardrobe/ui": "workspace:*",

@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
+  // CI shares one slow machine across three browsers; a test that only passes on a second try is reported as flaky.
+  retries: process.env.CI ? 1 : 0,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   // Screenshot baselines are macOS-rendered; CI (Linux) skips them until Linux baselines exist.
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
@@ -38,7 +40,7 @@ export default defineConfig({
     {
       name: 'pwa',
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5175' },
-      testMatch: /(pwa|connectivity)\.spec\.ts/, // the acceptance flows also run with the worker in the fetch path
+      testMatch: /(pwa|connectivity|local-cutout)\.spec\.ts/, // the acceptance flows also run with the worker in the fetch path
     },
     // docs/TESTING.md matrix: the shell, accessibility and connectivity specs plus the user flows, on Gecko too.
     {

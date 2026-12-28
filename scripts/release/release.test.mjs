@@ -86,6 +86,33 @@ test('a bundle over budget, or with no entry, fails', () => {
   assert.ok(checkBundle(dist({ 'assets/other.js': '1' })).problems.some((p) => /no entry/.test(p)))
 })
 
+test('the experimental cutout has its own budget and may not be precached', () => {
+  const files = { 'assets/index-a.js': 'u="auth/v1"', 'assets/local-cutout-x.js': 'x'.repeat(2000) }
+  const r = checkBundle(dist(files))
+  assert.deepEqual(r.problems, [])
+  assert.ok(r.sizes.experiment > 0)
+  assert.ok(r.sizes.scripts < r.sizes.experiment + r.sizes.entry + 1) // not double counted in the shell budget
+  const over = checkBundle(dist(files), { budget: { entry: 1e6, scripts: 1e6, css: 1e6, experiment: 5 } })
+  assert.ok(over.problems.some((p) => /experiment is/.test(p)))
+  const cached = checkBundle(dist({ ...files, 'sw.js': 'precache("assets/local-cutout-x.js")' }))
+  assert.ok(cached.problems.some((p) => /precaches/.test(p)))
+  const model = checkBundle(dist({ ...files, 'sw.js': 'url:"models/u2netp.onnx"' }))
+  assert.ok(model.problems.some((p) => /precaches/.test(p)))
+})
+
+test('the ONNX runtime may not sit in a generically named script', () => {
+  const r = checkBundle(
+    dist({ 'assets/index-a.js': 'console.log(1)', 'assets/worker-x.js': 'new InferenceSession()' }),
+  )
+  assert.ok(r.problems.some((p) => /outside the experiment/.test(p)))
+  assert.deepEqual(
+    checkBundle(
+      dist({ 'assets/index-a.js': 'u="auth/v1"', 'assets/local-cutout-x.js': 'new InferenceSession()' }),
+    ).problems,
+    [],
+  )
+})
+
 test('the changelog groups conventional subjects', () => {
   const c = changelog(['feat(images): a', 'fix: b', 'docs(progress): c', 'random words'])
   assert.deepEqual(c, { feat: ['images: a'], fix: ['b'], docs: ['progress: c'], other: ['random words'] })

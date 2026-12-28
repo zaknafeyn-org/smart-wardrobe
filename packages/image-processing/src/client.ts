@@ -23,6 +23,23 @@ export function processInWorker(file: File, ops: EditOps): Promise<Processed> {
   })
 }
 
+/** The decoded (upright) photo averaged down to size × size RGB, for an on-device segmentation model. */
+export function modelInputInWorker(file: File, size: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    w.onmessage = (e: MessageEvent<WorkerReply>) => {
+      w.terminate()
+      if (e.data.ok && 'modelInput' in e.data) resolve(e.data.modelInput)
+      else reject(Object.assign(new Error('undecodable'), { code: 'undecodable' as ProcessError }))
+    }
+    w.onerror = () => {
+      w.terminate()
+      reject(Object.assign(new Error('undecodable'), { code: 'undecodable' as ProcessError }))
+    }
+    w.postMessage({ modelInput: file, size })
+  })
+}
+
 /** Encodes a rendered outfit into the preview pair off the main thread. */
 export function previewInWorker(img: Rgba): Promise<{ main: Encoded; thumb: Encoded }> {
   return new Promise((resolve, reject) => {

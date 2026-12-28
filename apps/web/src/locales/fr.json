@@ -621,7 +621,17 @@
       "enclosedHint": "Désactivé : les zones fermées (boutons blancs, motifs) sont conservées. Activé : toutes les zones de la couleur du fond sont supprimées.",
       "adjust": "Régler la suppression du fond pour",
       "adjustDone": "Fermer les réglages pour",
-      "tooMuch": "Cette valeur supprime toute la photo, rien n’a donc été découpé. Reculez le curseur ou choisissez « Revenir à l’automatique »."
+      "tooMuch": "Cette valeur supprime toute la photo, rien n’a donc été découpé. Reculez le curseur ou choisissez « Revenir à l’automatique ».",
+      "smartOffer": "Essayer le détourage intelligent sur cet appareil",
+      "smartHint": "Expérimental. Il s’exécute sur votre appareil et télécharge environ 20 Mo une seule fois. La photo ne le quitte pas.",
+      "smartWorking": "Détourage en cours sur cet appareil…",
+      "smartCancel": "Annuler et garder la photo telle quelle",
+      "smartError": {
+        "model_unavailable": "Le modèle de détourage n’est pas disponible. La photo est conservée telle quelle.",
+        "model_mismatch": "Le modèle de détourage ne correspondait pas à son empreinte et n’a pas été utilisé. La photo est conservée telle quelle.",
+        "failed": "Le détourage intelligent n’a pas fonctionné sur cet appareil. La photo est conservée telle quelle.",
+        "undecodable": "La photo n’a pas pu être lue pour le détourage intelligent. Elle est conservée telle quelle."
+      }
     }
   },
   "import": {

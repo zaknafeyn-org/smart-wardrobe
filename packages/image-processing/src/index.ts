@@ -5,5 +5,6 @@ export { NO_OPS, ImageError, type EditOps, type Prepared, type ProcessError } fr
 export { LIMITS } from './encode'
 export { encodePreview, type Encoded } from './encode'
 export type { Rgba } from './pixels'
-export { openCutoutSession, type CutoutSession } from './client'
+export { modelInputInWorker, openCutoutSession, type CutoutSession } from './client'
 export type { CutPreview } from './worker'
+export { modelInput, type Mask } from './mask'

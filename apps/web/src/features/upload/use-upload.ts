@@ -14,6 +14,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getClient } from '../../shared/supabase'
+import { useSmartCutout } from './use-smart-cutout'
 
 /** Stable reasons the screen translates. Nothing here consumes capacity: they happen before any request. */
 export type LocalFailure = 'too_large' | 'undecodable' | 'empty_image' | 'too_complex'
@@ -61,6 +62,8 @@ export function useUpload() {
   const opKey = useRef<string>('')
   const run = useRef(0) // discards results of superseded processing runs
   const urls = useRef<string[]>([])
+  const smart = useSmartCutout()
+  const { start: startSmart, cancel: cancelSmart } = smart
 
   const track = (u: string) => (urls.current.push(u), u)
   const revokeAll = () => {
@@ -103,10 +106,11 @@ export function useUpload() {
   const choose = useCallback(
     (f: File) => {
       file.current = f
+      cancelSmart()
       // Background removal is offered automatically; the person can undo it and still upload the photo as it is.
       void process(f, { ...NO_OPS, cutout: true })
     },
-    [process],
+    [process, cancelSmart],
   )
   const edit = useCallback(
     (patch: Partial<EditOps>) => {
@@ -114,7 +118,15 @@ export function useUpload() {
     },
     [process, state.ops],
   )
-  const setCutout = useCallback((on: boolean) => edit({ cutout: on }), [edit])
+  // Turning the removal off (or asking for the colour method again) also drops any on-device mask.
+  const setCutout = useCallback((on: boolean) => edit({ cutout: on, mask: undefined }), [edit])
+  /** Offers the on-device model for a photo the colour method could not separate; the result is previewed like any cut. */
+  const smartCut = useCallback(async () => {
+    const f = file.current
+    if (!f) return
+    const mask = await startSmart(f)
+    if (mask && file.current === f) edit({ cutout: true, mask })
+  }, [edit, startSmart])
   const turn = useCallback(
     (d: 1 | -1) => edit({ turns: (state.ops.turns + d + 4) % 4 }),
     [edit, state.ops.turns],
@@ -160,9 +172,22 @@ export function useUpload() {
     run.current++
     file.current = null
     prepared.current = null
+    cancelSmart()
     revokeAll()
     setState(INITIAL)
-  }, [])
+  }, [cancelSmart])
 
-  return { state, file: file.current, choose, edit, turn, setCutout, submit, reset }
+  return {
+    state,
+    file: file.current,
+    choose,
+    edit,
+    turn,
+    setCutout,
+    smart,
+    smartCut,
+    cancelSmart,
+    submit,
+    reset,
+  }
 }

@@ -42,7 +42,8 @@ function Tool({
 
 export function UploadScreen({ auth }: { auth: ActiveAuth }) {
   const { t } = useTranslation()
-  const { state, file, choose, edit, turn, setCutout, submit, reset } = useUpload()
+  const { state, file, choose, edit, turn, setCutout, smart, smartCut, cancelSmart, submit, reset } =
+    useUpload()
   const tuning = useTuning({
     file,
     ops: state.ops,
@@ -183,6 +184,16 @@ export function UploadScreen({ auth }: { auth: ActiveAuth }) {
             busy={busy}
             onChange={setCutout}
             tuning={tuning}
+            smart={
+              smart.enabled
+                ? {
+                    state: smart.state,
+                    error: smart.error,
+                    onStart: () => void smartCut(),
+                    onCancel: cancelSmart,
+                  }
+                : undefined
+            }
           />
           {state.opaque && state.background !== 'removed' ? (
             <p
