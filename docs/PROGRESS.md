@@ -30,7 +30,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 13a / installable-shell            | 4325593          | See "Phase 13a evidence"                              | Installing on a real iPhone and Android phone; the hosted headers; a real update prompt on a deployed version |
 | 13b / accessibility-pass           | 683dc59          | See "Phase 13b evidence"                              | VoiceOver and TalkBack passes; low-memory phones; Safari keyboard navigation on a device                      |
 | extra / remove-garment-backgrounds | 5d3e45d          | See "Background removal evidence"                     | Quality on the owner's real photos on a phone; memory with large photos on a low-memory phone                 |
-| extra / import-background-removal  | (this commit)    | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
+| extra / import-background-removal  | e5660fe          | See "Import background removal evidence"              | Importing a large archive of the owner's photos on a phone (time, memory)                                     |
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
