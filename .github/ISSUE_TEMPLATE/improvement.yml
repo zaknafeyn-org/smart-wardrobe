@@ -1,0 +1,24 @@
+name: Improvement
+description: Improve an existing capability
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Do not include secrets, account data, private photos, or backups.
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behavior
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+    validations:
+      required: true
+  - type: textarea
+    id: measure
+    attributes:
+      label: Success measure
+    validations:
+      required: true

@@ -1,0 +1,24 @@
+name: Change Request
+description: Change an existing behavior or contract
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Do not include secrets, account data, private photos, or backups.
+  - type: textarea
+    id: current
+    attributes:
+      label: Existing behavior or spec
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and migration impact
+    validations:
+      required: true

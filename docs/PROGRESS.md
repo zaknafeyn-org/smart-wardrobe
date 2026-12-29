@@ -36,6 +36,26 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 | 14 / backend-unavailable-notice    | e3c0c35          | See "Backend unavailable notice evidence"             | Notice with Retry when an online device cannot reach the service                                              |
 | 15 / local-cutouts                 | 16f9c23..8b1ff19 | See "Phase 15 evidence"                               | Download, speed and memory of the experiment on a real phone; weight licence                                  |
 
+## Factory dry-run intake evidence
+
+- Eight factory tests passed on project Node 22.18.0, covering submissions, restart persistence, read-only snapshot reconciliation, approval, dry-run boundaries, preflight, and poll overlap. Five GitHub Issue Forms parsed as YAML and passed required-field checks; no form grants authorization.
+- `systemd-analyze --user verify` accepted the service and timer templates, with a warning from the host's unrelated `spice-vdagent` unit. Calendar verification showed ten-minute spacing. A transient user service opened disposable SQLite state and launched Pi 1.11.0 using separate Node 26.15.0; only the GitHub read probe failed because no factory token was configured.
+- Live service, 2026-12-29 (CET): the token and maintainer allowlist are provisioned and `doctor` passed, including the Pi 1.11.0 launch and the GitHub read. Two successive timer runs succeeded at 01:40:00 and 01:50:00, 600 s apart, each with `outcome: "ok"` and `stale: false` right after the second. Zero open issues were observed. The timer remains enabled.
+- `configure-factory-polling.sh` repeats this setup (preflight, one poll, enable the timer); `--verify` checks two scheduled polls, `--status` shows the state and `--disable` turns the timer off.
+- Maintainer approval, 2026-12-29 (CET), temporary issue #5, one manually started service poll per step, all `outcome: "ok"`: no label at 09:44:23, `eligible: false`; `factory:ready` applied by the allowlisted `zaknafeyn`, 09:44:32, `eligible: true`; unchanged repeat poll at 09:44:33, still one record; label removed, 09:44:41, `eligible: false`; issue closed, 09:44:50, `closed` and `eligible: false`. A live label from a non-allowlisted account was not tried; the fixture tests cover it.
+- The eight factory tests passed again on Node 22.18.0. The factory made no GitHub writes and started no model dispatch, agent jobs or production actions; the test issue and label changes were made separately with `gh`.
+
+## Factory draft PR pilot evidence
+
+`factory-draft-pr-pilot`, 2026-12-29: tasks 1.1–3.2 done, **4.1 pending**. Code in `scripts/factory/pilot/`, runbook in `docs/FACTORY.md`. Nothing committed, published or merged.
+
+- Factory suite on Node 22.18.0: 39 pass, 0 skipped, including real Pi 1.11.0 (Node 26.15.0) in the sandbox with a scripted provider: profile path, symlink escape and shell calls refused; turn cap enforced.
+- Sandbox on this host: home directory, token file, sockets and environment not visible; no network; runner reaches only allowlisted provider hosts.
+- Real provider path with a deliberately invalid Anthropic key: 401 through the proxy, one Claude Code fallback in the same sandbox ("Not logged in"). OpenAI without login failed with no fallback.
+- The five acceptance profiles (format, lint, typecheck, unit, spec) passed in the no-network sandbox on a fresh checkout of `origin/main` (edc2c06), after a `--prefer-offline` frozen install.
+- Policy, authorization, recovery, broker and evidence behavior are tested with fakes only. The live intake database is still schema 1 and scheduled polls stayed `ok`.
+- **Blocked for 4.1:** no model logins in the factory profile; no publisher token file; `main` has no rulesets (the broker refuses to publish); no live approval yet. Unverified: a successful model run through either CLI (including Claude Code using the MCP tools and OpenAI transport through the proxy), a real draft, and real CI evidence.
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.
