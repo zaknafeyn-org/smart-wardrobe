@@ -22,4 +22,4 @@
 
 ## 5. Review findings
 
-- [ ] 5.1 Stop draft publication from starting Vercel builds: turn off `factory/**` in `vercel.json`, refuse to publish a commit without that rule, and correct the runbook and progress log. Verify with the fixture tests, then publish a new draft after the rule is on `main` and confirm its head has no Vercel status.
+- [x] 5.1 Stop draft publication from starting Vercel builds: turn off `factory/**` in `vercel.json`, refuse to publish a commit without that rule, and correct the runbook and progress log. Verify with the fixture tests, then publish a new draft after the rule is on `main` and confirm its head has no Vercel status.
