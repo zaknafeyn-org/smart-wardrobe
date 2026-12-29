@@ -1,0 +1,30 @@
+name: Infrastructure
+description: Request a tooling or infrastructure change
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Do not include secrets, account data, private photos, or backups.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Affected environment
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Intended outcome
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Permissions or cost impact
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and rollback
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+[Unit]
+Description=Smart Wardrobe factory read-only intake
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/smart-wardrobe-factory/service.env
+ExecStart=/usr/bin/env ${FACTORY_NODE} ${FACTORY_CLI} tick
+TimeoutStartSec=60s
+UMask=0077
+NoNewPrivileges=yes

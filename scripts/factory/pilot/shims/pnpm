@@ -1,0 +1,3 @@
+#!/bin/sh
+# pnpm inside the check sandbox: the pinned corepack copy, mounted read-only.
+exec /opt/node/bin/node /opt/pnpm/bin/pnpm.cjs "$@"

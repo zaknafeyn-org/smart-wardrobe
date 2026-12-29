@@ -1,0 +1,30 @@
+name: Feature
+description: Request a new capability
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Do not include secrets, account data, private photos, or backups.
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Out of scope
+    validations:
+      required: true
