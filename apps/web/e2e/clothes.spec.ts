@@ -243,6 +243,8 @@ test('edit: tags, size, seasons and a stale save that explains itself', async ({
   await page.getByLabel('Size').fill('M')
   await page.getByLabel('Brand').fill('Acme')
   await page.getByLabel('Winter').check()
+  // Common colors are swatches: the name is the tooltip and accessible name, not visible text.
+  await expect(page.getByTitle('Blue', { exact: true })).toBeVisible()
   await page.getByLabel('Blue', { exact: true }).check()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/clothes$/)

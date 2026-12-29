@@ -65,7 +65,8 @@ export function CheckGroup<T extends string>({
   empty,
 }: {
   legend: string
-  options: { value: T; label: string; swatch?: string | null }[]
+  /** `swatchOnly` hides the label visually; it stays the accessible name and hover tooltip. */
+  options: { value: T; label: string; swatch?: string | null; swatchOnly?: boolean; round?: boolean }[]
   value: readonly T[]
   onToggle: (v: T) => void
   empty?: string
@@ -78,17 +79,20 @@ export function CheckGroup<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
+            title={o.swatchOnly ? o.label : undefined}
             className="inline-flex min-h-11 items-center gap-2 rounded-card border border-line px-3 text-sm"
           >
             <input type="checkbox" checked={value.includes(o.value)} onChange={() => onToggle(o.value)} />
             {o.swatch ? (
               <span
                 aria-hidden
-                className="inline-block size-3 rounded-full border border-line"
+                className={`inline-block border border-line ${
+                  o.swatchOnly ? `size-5 ${o.round ? 'rounded-full' : 'rounded-sm'}` : 'size-3 rounded-full'
+                }`}
                 style={{ background: o.swatch }}
               />
             ) : null}
-            {o.label}
+            {o.swatchOnly ? <span className="sr-only">{o.label}</span> : o.label}
           </label>
         ))}
       </div>
