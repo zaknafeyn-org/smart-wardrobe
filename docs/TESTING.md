@@ -2,7 +2,7 @@
 
 ## Pipeline contract
 
-Create root scripts during phase 1. On a clean runner use pinned Node and pnpm, Docker and a pinned Supabase CLI. Run the following in order. Implement real checks before marking a script green.
+Create root scripts during phase 1. On a clean runner use pinned Node and pnpm, Docker and a pinned Supabase CLI. Node 22.18.0 is the version used to run tests. Run the following in order. Implement real checks before marking a script green.
 
 ```sh
 pnpm install --frozen-lockfile
