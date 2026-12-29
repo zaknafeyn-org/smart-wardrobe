@@ -47,17 +47,20 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 ## Factory draft PR pilot evidence
 
-`factory-draft-pr-pilot`, 2026-12-29: tasks 1.1–3.2 done, **4.1 pending**. Code in `scripts/factory/pilot/`, runbook in `docs/FACTORY.md`. Nothing committed, published or merged.
+`factory-draft-pr-pilot`, 2026-12-29: all tasks done, including the live pilot (4.1). Code in `scripts/factory/pilot/`, runbook in `docs/FACTORY.md`. The first items below were recorded before the live pilot.
 
 - Factory suite on Node 22.18.0: 39 pass, 0 skipped, including real Pi 1.11.0 (Node 26.15.0) in the sandbox with a scripted provider: profile path, symlink escape and shell calls refused; turn cap enforced.
 - Sandbox on this host: home directory, token file, sockets and environment not visible; no network; runner reaches only allowlisted provider hosts.
 - Real provider path with a deliberately invalid Anthropic key: 401 through the proxy, one Claude Code fallback in the same sandbox ("Not logged in"). OpenAI without login failed with no fallback.
 - The five acceptance profiles (format, lint, typecheck, unit, spec) passed in the no-network sandbox on a fresh checkout of `origin/main` (edc2c06), after a `--prefer-offline` frozen install.
-- Policy, authorization, recovery, broker and evidence behavior are tested with fakes only. The live intake database is still schema 1 and scheduled polls stayed `ok`.
-- **Blocked for 4.1:** no model logins in the factory profile; no publisher token file; `main` has no rulesets (the broker refuses to publish); no live approval yet. Unverified: a successful model run through either CLI (including Claude Code using the MCP tools and OpenAI transport through the proxy), a real draft, and real CI evidence.
-
-- First live run (issue #8, run 425e0eb1-f4d4), 2026-12-29: OpenAI implemented through Pi; the Anthropic review through Claude Code failed as malformed. Replaying the review twice gave one bare JSON answer and one with prose before a fenced JSON block, which the parser refused. It now accepts prose only before one final fenced block. Factory suite: 41 pass, 0 skipped. 4.1 is still pending.
-- Run B (manual, run 915d885f-af00), 2026-12-29: Anthropic made the requested edit through Pi, but answered with prose and then unfenced JSON, which was refused. Reproduced in 4 of 5 replays. One final JSON object is now accepted after prose, fenced or not; several objects or trailing text are still refused. 4.1 is still pending.
+- Policy, authorization, recovery, broker and evidence behavior are tested with fakes only. At that point the live intake database was still schema 1 and scheduled polls stayed `ok`.
+- First live run (issue #8, run 425e0eb1-f4d4), 2026-12-29: OpenAI implemented through Pi; the Anthropic review through Claude Code failed as malformed. Replaying the review twice gave one bare JSON answer and one with prose before a fenced JSON block, which the parser refused. It now accepts prose only before one final fenced block. Fixed in #9.
+- Run B (manual, run 915d885f-af00), 2026-12-29: Anthropic made the requested edit through Pi, but answered with prose and then unfenced JSON, which was refused. Reproduced in 4 of 5 replays. One final JSON object is now accepted after prose, fenced or not; several objects or trailing text are still refused. Fixed in #11.
+- Live pilot, 2026-12-29: preflight ready; test suite 41 pass, 0 skipped; strict OpenSpec validation passed. `main` is protected by the `protect-main` ruleset with an empty bypass list.
+- Run A 425e0eb1-f4d4: issue #8, openai -> anthropic review (claude), head b1fcdd140255ddd772649a9e87ed30c2c0571575, PR #10, verify verified, ci https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52504281804.
+- Run B 915d885f-af00: manual, anthropic -> openai review (pi), head b3cbd68300648186ccc4e50c175113900a867920, PR #12, verify verified, ci https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52523847636.
+- Intake: polls ok, status `dry-run`, service has no publisher access. Nothing merged by the factory; PRs #10 and #12 are open drafts.
+- Blockers or surprises: no open blockers. Preflight first refused the ruleset because organization admins could bypass it (bypass list emptied), and both runs first failed on result parsing (#9, #11) and were completed with `pilot recover`.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
