@@ -1,0 +1,10 @@
+[Unit]
+Description=Smart Wardrobe factory dispatch (one approved issue to a draft PR)
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/smart-wardrobe-factory/pilot.env
+ExecStart=/usr/bin/env ${FACTORY_NODE} ${FACTORY_DISPATCH_CHECKOUT}/scripts/factory/pilot/cli.mjs dispatch
+TimeoutStartSec=2h
+UMask=0077
+NoNewPrivileges=yes

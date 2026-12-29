@@ -68,6 +68,14 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 2026-12-29: the maintainer chose to keep automatic deployment. Evidence: `smart-wardrobe-sigma.vercel.app` served code first committed in edc2c06 while the `release` workflow had no runs and GitHub had no `production` environment or secrets; Vercel reported the #16 merge deployed while its CI was still running. Maintainer-reported dashboard settings the same day: Supabase "Deploy to production" on, branch `main`, directory `.`; Vercel production deployment from `main` at 2165508 (#17), "Auto-assign Custom Production Domains" on. The `protect-main` ruleset now requires `checks` (GitHub Actions) on an up-to-date branch, with no bypass (verified through the API). `adopt-automatic-deployment` archived.
 
+## Factory scheduled dispatch evidence
+
+`factory-scheduled-dispatch`, 2026-12-29: tasks 1.1–2.3 done, **3.1 (live) pending**. Nothing installed, enabled or published.
+
+- Factory suite on Node 22.18.0: 51 pass, 0 skipped. Selection, limits, pause, publication refusals and the trust guard run against a fake GitHub with scripted models; no model calls.
+- On this host: bwrap and a user scope work in a oneshot service with `NoNewPrivileges=yes`; `pilot preflight` is ready inside such a service; the HTTPS trust check passed on a fresh clone at e9d1e4f; `systemd-analyze` accepted the units.
+- Not yet shown: a real dispatch from the dedicated checkout, a full model run inside the service, and the timer.
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.

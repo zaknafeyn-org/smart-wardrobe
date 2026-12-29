@@ -22,3 +22,10 @@ body:
       label: Compatibility and migration impact
     validations:
       required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files the change may touch
+      description: Optional. One repository path per line. The factory picks the issue up automatically only if this is filled in.
+    validations:
+      required: false

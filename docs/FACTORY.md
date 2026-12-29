@@ -1,6 +1,6 @@
 # Factory runbook
 
-The first part covers the read-only dry run. The [draft PR pilot](#draft-pr-pilot) is separate and operator-started.
+The first part covers the read-only dry run. The [draft PR pilot](#draft-pr-pilot) is separate and operator-started. [Scheduled dispatch](#scheduled-dispatch) is an opt-in layer that runs the pilot for approved issues.
 
 ## Dry run
 
@@ -49,7 +49,7 @@ To pause, run `systemctl --user disable --now smart-wardrobe-factory.timer` and 
 
 ## Draft PR pilot
 
-One maintainer-selected work item at a time: implement, independent review by the other provider, checks on a fresh checkout, then a draft PR after a separate confirmation. Nothing schedules it, `tick` never starts it, and it cannot merge, mark a PR ready, deploy or change repository settings.
+One maintainer-selected work item at a time: implement, independent review by the other provider, checks on a fresh checkout, then a draft PR after a separate confirmation. Only [scheduled dispatch](#scheduled-dispatch), when you enable it, starts it by itself; `tick` never does. It cannot merge, mark a PR ready, deploy or change repository settings.
 
 ### Host requirements
 
@@ -130,3 +130,64 @@ FACTORY_PI_NODE=... FACTORY_PI_ENTRY=... node --test scripts/factory/*.test.mjs 
 ```
 
 With the two Pi variables set, the suite also runs the real Pi CLI in the sandbox with a scripted provider (no model calls).
+
+## Scheduled dispatch
+
+Every ten minutes, when enabled, dispatch takes the **oldest approved issue that was never attempted**, runs the pilot on it and publishes a draft. Adding `factory:ready` is your authority to publish: agent output becomes public before you have read it. You decide on the draft; merging it deploys to production ([ADR 0013](adr/0013-automatic-deployment-on-merge.md)). Local submissions are never dispatched.
+
+### What an issue needs
+
+The form field **Files the change may touch**, one repository path per line, for example `docs/TESTING.md`. The label approves those paths with the rest of the text. An issue without the field, or refused by the pilot policy, is skipped without any model call and listed in `dispatch-status`. The change-request and infrastructure forms are always refused by the policy.
+
+Each approved revision is attempted once, whatever happened: published, blocked, failed or cancelled. To try again, edit the issue and add `factory:ready` again.
+
+### Limits and pause
+
+| Setting in `pilot.env`          | Default | Effect                                          |
+| ------------------------------- | ------- | ----------------------------------------------- |
+| `FACTORY_DISPATCH_MAX_PER_DAY`  | 12      | scheduled runs in any 24 hours                  |
+| `FACTORY_DISPATCH_MAX_DRAFTS`   | 3       | open factory drafts, including manual ones      |
+| `FACTORY_DISPATCH_MAX_FAILURES` | 2       | consecutive failed runs before it pauses itself |
+
+It also pauses after any authentication failure, and skips an issue whose paths overlap an open draft. One run at a time: while a run is active or interrupted, dispatch starts nothing and never recovers it for you.
+
+`pilot pause` stops new runs and publication, including a run in progress: that run finishes its checks, stays `ready` and is published after `pilot resume`. A publication refused for another reason (ruleset, host build, GitHub error) is not retried; fix the cause and use `pilot publish`.
+
+After you merge one draft, the others are behind `main` and the ruleset asks you to update them. The new head is not covered by the factory's review, so `verify` reports `incomplete`; read what the update brought in before merging.
+
+### Install
+
+Dispatch runs from its own checkout, so it never executes your unfinished work. This guards against accidents, not against malicious code.
+
+```sh
+CHECKOUT="$HOME/.local/share/smart-wardrobe-factory/checkout"
+git clone https://github.com/zaknafeyn-org/smart-wardrobe.git "$CHECKOUT"
+cat >> "$HOME/.config/smart-wardrobe-factory/pilot.env" <<EOF
+FACTORY_NODE=$HOME/.local/share/mise/installs/node/22.18.0/bin/node
+FACTORY_DISPATCH_CHECKOUT=$CHECKOUT
+EOF
+cp "$CHECKOUT"/scripts/factory/systemd/smart-wardrobe-factory-dispatch.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+pilot pause 'first start'
+systemctl --user start smart-wardrobe-factory-dispatch.service
+journalctl --user -u smart-wardrobe-factory-dispatch.service -n 20 --no-pager   # expect "outcome": "paused"
+pilot resume
+systemctl --user start smart-wardrobe-factory-dispatch.service                  # one real wake
+pilot dispatch-status
+systemctl --user enable --now smart-wardrobe-factory-dispatch.timer             # only after that looks right
+```
+
+The first wake while paused checks only that the service starts; the trust check, credentials and sandbox are exercised by the first real wake. A real wake with an eligible issue spends model usage and publishes without asking.
+
+### Operate
+
+```sh
+pilot dispatch-status      # paused, limits, last outcome and why issues were skipped
+pilot status               # runs; scheduled ones are marked
+pilot pause 'reason'
+pilot resume
+git -C "$CHECKOUT" pull --ff-only   # update the code dispatch runs; copy units again if they changed
+systemctl --user disable --now smart-wardrobe-factory-dispatch.timer   # turn it off
+```
+
+`pilot` here can run from either checkout; both use the same state directory. The base of each run is always the current `main`, even before you update the dispatch checkout.

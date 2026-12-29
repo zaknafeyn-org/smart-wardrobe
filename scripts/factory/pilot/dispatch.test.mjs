@@ -1,0 +1,303 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { main } from './cli.mjs'
+import { publishDraft } from './broker.mjs'
+import { declaredPaths, overlaps, trustedBase } from './dispatch.mjs'
+import { implemented, passed } from './fixtures/answers.mjs'
+import { git } from './git.mjs'
+import { execute } from './orchestrate.mjs'
+import { RunnerError } from './runner.mjs'
+import { createRun, openRuns } from './runs.mjs'
+
+const body = (...paths) => `Wrong word.\n\n### Files the change may touch\n\n${paths.join('\n')}`
+
+test('takes paths only from one clear section of the approved text', () => {
+  assert.deepEqual(declaredPaths(`T\n\n${body('- `README.md`', 'docs/', 'README.md')}\n### Impact\nsrc`), [
+    'README.md',
+    'docs',
+  ])
+  assert.deepEqual(declaredPaths(body('README.md').replace(/\n/g, '\r\n')), ['README.md'])
+  for (const [text, reason] of [
+    ['T\n\nREADME.md', /No "/],
+    [body('_No response_'), /empty/],
+    [body(''), /empty/],
+    [`${body('README.md')}\n\n### Files the change may touch\n\ndocs`, /More than one/],
+    [body('please change the README'), /Not a repository path/],
+    [body('../secrets'), /Not a repository path/],
+  ]) {
+    assert.throws(() => declaredPaths(text), reason, text)
+  }
+  assert.ok(overlaps(['docs'], ['docs/A.md']) && overlaps(['docs/A.md'], ['docs']))
+  assert.ok(!overlaps(['docs/A.md'], ['docs/AB.md', 'README.md']))
+})
+
+/** A repository, a fake GitHub with several issues and pull requests, and a scripted pilot. */
+function world(t, issues) {
+  const dir = mkdtempSync(join(tmpdir(), 'factory-dispatch-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const source = join(dir, 'source')
+  git(['init', '--quiet', '--initial-branch=main', source])
+  writeFileSync(join(source, 'README.md'), 'Wardobe\n')
+  git(['-C', source, 'add', '.'])
+  git(['-C', source, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base'])
+  const baseSha = git(['-C', source, 'rev-parse', 'HEAD']).trim()
+  writeFileSync(join(dir, 'token'), 'secret-fixture', { mode: 0o600 })
+  const env = {
+    FACTORY_STATE_DIR: join(dir, 'state'),
+    FACTORY_GITHUB_TOKEN: 'fixture',
+    FACTORY_MAINTAINERS: 'maintainer',
+    FACTORY_PUBLISH_TOKEN_FILE: join(dir, 'token'),
+  }
+  const w = {
+    env,
+    source,
+    baseSha,
+    issues: new Map(Object.entries(issues).map(([n, issue]) => [Number(n), issue])),
+    pulls: new Map(),
+    models: [],
+    failure: null,
+    protected: true,
+    checksPass: true,
+    hostConfig: '{"git":{"deploymentEnabled":{"factory/**":false}}}',
+    during: () => {},
+  }
+  const meta = (number) => {
+    const issue = w.issues.get(number)
+    return {
+      number,
+      state: issue.state ?? 'OPEN',
+      createdAt: '2025-01-01T00:00:00Z',
+      lastEditedAt: issue.editedAt ?? null,
+      labels: {
+        nodes: issue.ready === false ? [] : [{ name: 'factory:ready' }],
+        pageInfo: { hasNextPage: false },
+      },
+    }
+  }
+  const fetcher = async (_, options) => {
+    const { query, variables } = JSON.parse(options.body)
+    assert.match(query, /^query\(/)
+    const reply = (repository) => Response.json({ data: { repository } })
+    if (query.includes('states:OPEN')) {
+      const nodes = [...w.issues.keys()].filter((n) => meta(n).state === 'OPEN').map(meta)
+      return reply({ issues: { nodes, pageInfo: { hasNextPage: false } } })
+    }
+    const issue = w.issues.get(variables.number)
+    if (query.includes('title body')) {
+      return reply({ issue: { ...meta(variables.number), title: 'Fix a typo', body: issue.body } })
+    }
+    const event = {
+      __typename: 'LabeledEvent',
+      actor: { login: 'maintainer' },
+      label: { name: 'factory:ready' },
+      createdAt: '2026-01-01T00:00:00Z',
+    }
+    const timelineItems = { nodes: [event], pageInfo: { hasPreviousPage: false } }
+    return reply({ issue: { ...meta(variables.number), timelineItems } })
+  }
+  const api = () => async (method, path, data) => {
+    if (path === '/rules/branches/main') {
+      const types = w.protected ? ['pull_request', 'non_fast_forward', 'deletion'] : []
+      return types.map((type) => ({ type, ruleset_id: 1 }))
+    }
+    if (path === '/rulesets/1') return { enforcement: 'active', current_user_can_bypass: 'never' }
+    if (path.startsWith('/deployments')) return []
+    if (path.startsWith('/git/ref/')) return null
+    if (path.startsWith('/pulls?')) return []
+    if (path.startsWith('/actions/')) return { workflow_runs: [] }
+    if (method === 'GET') return w.pulls.get(Number(path.split('/').at(-1)))
+    const number = 100 + w.pulls.size
+    w.pulls.set(number, { number, state: 'open', draft: data.draft, head: { sha: w.head } })
+    return w.pulls.get(number)
+  }
+  const role = async (request) => {
+    w.models.push(request.role)
+    w.during(request)
+    if (w.failure) throw w.failure
+    const answer = request.role === 'reviewer' ? passed : implemented({ 'README.md': `${Math.random()}\n` })
+    for (const [path, content] of Object.entries(answer.files ?? {})) {
+      // Stay inside whatever this run declared.
+      const declared = request.prompt.match(/change nothing else\): ([^\n,]+)/)[1]
+      const target = join(request.workspace, declared === 'README.md' ? path : declared)
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, content)
+    }
+    return { result: answer.result, record: { role: request.role, cli: 'pi' } }
+  }
+  const deps = {
+    source,
+    host: () => {},
+    fetcher,
+    api,
+    trusted: () => w.baseSha,
+    ready: async () => ({ ready: true, problems: [] }),
+    run: (context) => execute(context, { role, checks: async () => [{ name: 'lint', ok: w.checksPass }] }),
+    publish: (options) =>
+      publishDraft({
+        ...options,
+        push: () => (w.head = options.run.head),
+        readConfig: () => w.hostConfig,
+      }),
+  }
+  w.cli = (...args) => main(args, env, deps)
+  w.wake = () => w.cli('dispatch')
+  w.close = (pull) => (w.pulls.get(pull).state = 'closed')
+  return w
+}
+
+const docs = (name) => ({ body: body(`docs/${name}.md`) })
+
+test('takes the oldest approved issue to one draft and never attempts it twice', async (t) => {
+  const w = world(t, {
+    9: { body: body('README.md') },
+    3: { body: 'No paths.' },
+    5: { body: body('supabase/migrations') },
+    4: { ready: false, body: body('README.md') },
+  })
+  const first = await w.wake()
+  assert.deepEqual([first.outcome, first.pull], ['published', 100])
+  assert.deepEqual(
+    first.skipped.map((s) => s.issue),
+    [3, 5],
+  )
+  assert.deepEqual(w.models, ['implementer', 'reviewer'])
+  assert.equal(w.pulls.get(100).draft, true)
+
+  const second = await w.wake()
+  assert.equal(second.outcome, 'idle')
+  assert.match(second.skipped.at(-1).reason, /open factory draft/)
+  w.close(100)
+  assert.match((await w.wake()).skipped.at(-1).reason, /already attempted/)
+  // A manual-style edit and re-approval is a new attempt.
+  w.issues.get(9).editedAt = '2025-06-01T00:00:00Z'
+  assert.equal((await w.wake()).outcome, 'published')
+})
+
+test('a cancelled run is not restarted, and another run holds the slot', async (t) => {
+  const w = world(t, { 1: { body: body('README.md') } })
+  let cancelled
+  w.during = () => {
+    if (cancelled) return
+    cancelled = true
+    const db = openRuns(w.env.FACTORY_STATE_DIR)
+    db.prepare("UPDATE runs SET cancel = 1 WHERE status = 'active'").run()
+    db.close()
+  }
+  assert.equal((await w.wake()).outcome, 'cancelled')
+  assert.equal((await w.wake()).outcome, 'idle')
+
+  const db = openRuns(w.env.FACTORY_STATE_DIR)
+  createRun(db, 'local:x', 'other', { paths: [] })
+  db.prepare("UPDATE runs SET pid = 999999999 WHERE status = 'active'").run()
+  db.close()
+  const busy = await w.wake()
+  assert.deepEqual([busy.outcome, busy.interrupted], ['busy', true])
+})
+
+test('enforces the draft, daily and overlap limits', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: docs('A'), 3: docs('B'), 4: docs('C'), 5: docs('D') })
+  assert.equal((await w.wake()).pull, 100)
+  const next = await w.wake()
+  assert.equal(next.pull, 101)
+  assert.match(next.skipped.find((s) => s.issue === 2).reason, /overlap/)
+  assert.equal((await w.wake()).pull, 102)
+  assert.deepEqual([(await w.wake()).limit, w.models.length], ['open drafts', 6])
+  w.close(100)
+  assert.equal((await w.wake()).outcome, 'published')
+  w.env.FACTORY_DISPATCH_MAX_PER_DAY = '4'
+  w.close(101)
+  assert.equal((await w.wake()).limit, 'runs per 24 hours')
+  w.env.FACTORY_DISPATCH_MAX_DRAFTS = '0'
+  await assert.rejects(w.wake(), /positive integer/)
+})
+
+test('pausing stops publication and new work; resume publishes the waiting run', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: docs('B') })
+  w.during = (request) => request.role === 'reviewer' && w.cli('pause', 'stop now')
+  const held = await w.wake()
+  assert.deepEqual([held.outcome, w.pulls.size], ['paused', 0])
+  assert.deepEqual([(await w.wake()).reason, w.models.length], ['stop now', 2])
+  w.during = () => {}
+  await w.cli('resume')
+  const published = await w.wake()
+  assert.deepEqual([published.outcome, published.run, w.models.length], ['published', held.run, 2])
+})
+
+test('pauses itself after an authentication failure or two failed runs', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: docs('B'), 3: docs('C'), 4: docs('D') })
+  w.failure = new RunnerError('auth', 'Pi could not authenticate with the provider.')
+  assert.equal((await w.wake()).outcome, 'failed')
+  assert.match((await w.cli('dispatch-status')).paused.reason, /authentication/)
+
+  await w.cli('resume')
+  w.failure = new RunnerError('model', 'The model run failed.')
+  await w.wake()
+  assert.equal((await w.cli('dispatch-status')).paused, null)
+  await w.wake()
+  assert.match((await w.cli('dispatch-status')).paused.reason, /2 consecutive/)
+  assert.equal((await w.wake()).outcome, 'paused')
+})
+
+test('publishes nothing after revocation or without protection, and keeps manual confirmation', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: docs('B') })
+  w.during = (request) => request.role === 'reviewer' && (w.issues.get(1).ready = false)
+  const revoked = await w.wake()
+  assert.deepEqual([revoked.outcome, w.pulls.size], ['publish-refused', 0])
+  assert.equal((await w.cli('status', revoked.run)).status, 'needs-maintainer')
+
+  w.during = () => {}
+  w.protected = false
+  const refused = await w.wake()
+  assert.match(refused.reason, /not protected/)
+  await assert.rejects(w.cli('publish', refused.run), /--confirm/)
+  assert.equal(w.pulls.size, 0)
+})
+
+test('refuses an untrusted runtime before reading the publisher token', async (t) => {
+  const w = world(t, { 1: docs('A') })
+  const env = { FACTORY_DISPATCH_CHECKOUT: w.source }
+  const upstream = `${w.source}-upstream`
+  git(['clone', '--quiet', '--bare', w.source, upstream])
+  t.after(() => rmSync(upstream, { recursive: true, force: true }))
+  assert.equal(trustedBase(w.source, env, upstream), w.baseSha)
+  assert.throws(() => trustedBase(w.source, {}, upstream), /FACTORY_DISPATCH_CHECKOUT/)
+  assert.throws(() => trustedBase(w.source, { FACTORY_DISPATCH_CHECKOUT: tmpdir() }, upstream), /only from/)
+  writeFileSync(join(w.source, 'new.txt'), 'x')
+  assert.throws(() => trustedBase(w.source, env, upstream), /local changes/)
+  git(['-C', w.source, 'add', '.'])
+  git(['-C', w.source, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'local'])
+  assert.throws(() => trustedBase(w.source, env, upstream), /not on the default branch/)
+
+  // The real guard, wired through the CLI: a missing token file is never reached.
+  writeFileSync(join(w.source, 'untracked.txt'), 'x')
+  const settings = { ...w.env, FACTORY_DISPATCH_CHECKOUT: w.source, FACTORY_PUBLISH_TOKEN_FILE: '/absent' }
+  await assert.rejects(main(['dispatch'], settings, { source: w.source }), (error) => {
+    assert.match(error.message, /local changes/)
+    return true
+  })
+})
+
+test('failing checks or a buildable commit publish nothing, and open drafts get evidence', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: docs('B'), 3: docs('C') })
+  w.checksPass = false
+  assert.equal((await w.wake()).outcome, 'blocked')
+  assert.equal(w.pulls.size, 0)
+
+  w.checksPass = true
+  w.hostConfig = '{}'
+  const refused = await w.wake()
+  assert.match(refused.reason, /host builds/)
+  assert.equal(w.pulls.size, 0)
+
+  // Two failures in a row only count runs that failed; a blocked run is not one.
+  assert.equal((await w.cli('dispatch-status')).paused, null)
+  w.hostConfig = '{"git":{"deploymentEnabled":{"factory/**":false}}}'
+  const published = await w.wake()
+  await w.wake()
+  const run = await w.cli('status', published.run)
+  assert.equal(run.evidence.status, 'incomplete')
+  assert.match(run.evidence.reasons.join(), /ci/)
+})
