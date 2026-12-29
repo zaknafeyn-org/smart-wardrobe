@@ -80,6 +80,10 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 - Controls: a second wake did not repeat #20; a paused wake did nothing; temporary limits of 1 stopped it for open drafts and for runs per 24 hours. Automatic pause after failures is covered by tests only.
 - Timer enabled; its first wake at 17:35 CET was `idle`.
 
+## Common color swatches (#23)
+
+`show-color-swatches-on-edit`, 2026-12-29: the edit page shows common colors as swatches. Lint, format, type check, unit tests, build and strict validation passed; the real component was rendered in Chromium at 390 px. The extended browser test runs in CI. Pending: tooltip with a real pointer and the page on a real phone (touch has no hover, so names are not visible there).
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.

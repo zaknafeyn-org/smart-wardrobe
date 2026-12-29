@@ -8,6 +8,7 @@ import { useDictionary } from '../dictionaries'
 import { diffPatch, toForm, type EditForm } from './edit-form'
 import { CategorySelects, CheckGroup } from './ItemFields'
 import { toggleIn } from './filters'
+import { paletteSwatches } from './palette-swatches'
 import { BackgroundChoice, uploadErrorKey, useTuning } from '../upload'
 import { useReplaceImage } from './use-replace-image'
 import { PALETTE, SEASONS, isUuid, useImageUrl, useItem, useItemActions, type Item } from './use-items'
@@ -174,7 +175,13 @@ function EditForm({
       </fieldset>
       <CheckGroup
         legend={t('clothes.fields.palette')}
-        options={PALETTE.map((p) => ({ value: p, label: t(`clothes.palette.${p}`) }))}
+        options={PALETTE.map((p) => ({
+          value: p,
+          label: t(`clothes.palette.${p}`),
+          swatch: paletteSwatches[p],
+          swatchOnly: true,
+          round: p === 'multicolor',
+        }))}
         value={form.palette}
         onToggle={(p) => set({ palette: toggleIn(form.palette, p) })}
       />
