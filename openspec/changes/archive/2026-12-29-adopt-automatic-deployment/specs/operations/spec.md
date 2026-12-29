@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Release record
-An operator-started release SHALL be started manually for a chosen commit and SHALL produce a record of the commit, the migration state, the check results, the backup reference supplied by the operator, the changelog since the previous release and the rollback steps. Production changes made by that release SHALL wait for explicit approval after the record exists. Automatic web deployment on merge is governed by the merge requirements.
+An operator-started release SHALL be started manually for a chosen commit and SHALL produce a record of the commit, the migration state, the check results, the backup reference supplied by the operator, the changelog since the previous release and the rollback steps. Production changes made by that release SHALL wait for explicit approval after the record exists. Automatic deployment on merge is governed by the merge requirements.
 
 #### Scenario: A release is requested for a commit
 - **WHEN** an operator starts the release for a commit

@@ -19,7 +19,7 @@ None.
 
 ### Modified Capabilities
 
-- `operations`: release approval now distinguishes merges from operator-started releases.
+- `operations`: release approval now distinguishes merges, which also apply database migrations and deploy functions, from operator-started releases.
 
 ## Impact
 

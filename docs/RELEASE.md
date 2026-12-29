@@ -1,6 +1,6 @@
 # Releasing the MVP
 
-**Merging to `main` deploys the web app to production** through Vercel ([ADR 0013](adr/0013-automatic-deployment-on-merge.md)). Merge only with a passing `ci` check, and only code that works with the schema and functions already in production. Supabase's GitHub integration may also apply changes on merge; that setting is not yet verified.
+**Merging to `main` deploys the web app to production** through Vercel ([ADR 0013](adr/0013-automatic-deployment-on-merge.md)). Merge only with a passing `ci` check, and only code that works with the schema and functions already in production. Supabase's GitHub integration (Deploy to production **on**, branch `main`, directory `.`) also applies new migrations and deploys the declared Edge Functions on merge. **Back up the database by hand before merging a migration**; nothing else does.
 
 The `release` workflow, for database migrations, functions and the release record, is started by hand, proves the chosen commit, writes a record, and waits for explicit approval before its production changes. It cannot run until the one-time setup below is done. Never put production credentials in local or preview builds.
 

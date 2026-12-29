@@ -8,12 +8,13 @@ ADR 0012 chose a manual, tested-SHA release over automatic production deployment
 
 ## Decision
 
-Keep automatic deployment. A merge to `main` is a production release of the web app and is treated as one.
+Keep automatic deployment. A merge to `main` is a production release of the web app, database migrations and Edge Functions, and is treated as one.
 
 - `main` changes only through a pull request whose required `ci` check passed on an up-to-date head. The pull request check is the release gate, because nothing checks between merge and deployment.
 - A maintainer decides each merge. That decision is the release approval.
 - Merged code must work with the schema and functions already in production. Ship database changes as expand then contract: apply the compatible change first, merge the code that needs it afterwards.
-- The `release` workflow remains available for database migrations, functions and the release record. It is no longer the only route for the web app.
+- Supabase's GitHub integration deploys to production from `main` (directory `.`): a merge applies new migrations and deploys the Edge Functions declared in `supabase/config.jsonc`. Vercel and Supabase act on the same merge with no ordering between them, so expand and contract need separate merges.
+- The `release` workflow remains available for a proven, recorded release. It is no longer the only route for the web app, the database or functions.
 - Factory draft branches still build nothing (`git.deploymentEnabled` is `false` for `factory/**`).
 
 ## Unattended merging
@@ -30,6 +31,7 @@ Software agents, including the factory, do not merge on their own. Allowing it n
 ## Consequences and review
 
 - Releases are quick and frequent, but there is no approval step after merging. A bad merge reaches users at once.
-- Web rollback: promote the previous deployment in Vercel, then revert on `main`. Database changes need a corrective migration.
-- Not yet verified: whether Supabase's GitHub integration applies migrations or functions to production on merge. Until a maintainer records the setting, assume a merge containing `supabase/` changes can modify production, and review it that way.
+- Web rollback: promote the previous deployment in Vercel, then revert on `main`. Database changes need a corrective migration; reverting the commit does not undo an applied one.
+- No backup is taken before a merge applies a migration. Take one by hand before merging a change to `supabase/migrations`.
+- The `protect-main` ruleset enforces the `checks` status on an up-to-date head, with no bypass (verified 2026-12-29).
 - Revisit when accounts beyond the personal circle depend on the service, or after a merge causes an outage or data problem.

@@ -66,7 +66,7 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 ## Deployment decision (ADR 0013)
 
-2026-12-29: the maintainer chose to keep automatic deployment. Evidence: `smart-wardrobe-sigma.vercel.app` served code first committed in edc2c06 while the `release` workflow had no runs and GitHub had no `production` environment or secrets; Vercel reported the #16 merge deployed while its CI was still running. The Vercel dashboard was not inspected. Pending (maintainer): required `checks` status on `main`, Supabase "Deploy to production" setting, deployment source in Vercel.
+2026-12-29: the maintainer chose to keep automatic deployment. Evidence: `smart-wardrobe-sigma.vercel.app` served code first committed in edc2c06 while the `release` workflow had no runs and GitHub had no `production` environment or secrets; Vercel reported the #16 merge deployed while its CI was still running. Maintainer-reported dashboard settings the same day: Supabase "Deploy to production" on, branch `main`, directory `.`; Vercel production deployment from `main` at 2165508 (#17), "Auto-assign Custom Production Domains" on. The `protect-main` ruleset now requires `checks` (GitHub Actions) on an up-to-date branch, with no bypass (verified through the API). `adopt-automatic-deployment` archived.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
