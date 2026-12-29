@@ -14,4 +14,4 @@
 
 ## 3. Live evidence
 
-- [ ] 3.1 After the code is on `main`, dispatch one approved low-risk issue from the service with maintainer approval to enable it; confirm one draft, no Vercel build, limits and pause working, and record the evidence in `docs/PROGRESS.md`. Do not merge the draft.
+- [x] 3.1 After the code is on `main`, dispatch one approved low-risk issue from the service with maintainer approval to enable it; confirm one draft, no Vercel build, limits and pause working, and record the evidence in `docs/PROGRESS.md`. Do not merge the draft.
