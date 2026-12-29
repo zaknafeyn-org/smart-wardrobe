@@ -56,6 +56,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 - Policy, authorization, recovery, broker and evidence behavior are tested with fakes only. The live intake database is still schema 1 and scheduled polls stayed `ok`.
 - **Blocked for 4.1:** no model logins in the factory profile; no publisher token file; `main` has no rulesets (the broker refuses to publish); no live approval yet. Unverified: a successful model run through either CLI (including Claude Code using the MCP tools and OpenAI transport through the proxy), a real draft, and real CI evidence.
 
+- First live run (issue #8, run 425e0eb1-f4d4), 2026-12-29: OpenAI implemented through Pi; the Anthropic review through Claude Code failed as malformed. Replaying the review twice gave one bare JSON answer and one with prose before a fenced JSON block, which the parser refused. It now accepts prose only before one final fenced block. Factory suite: 41 pass, 0 skipped. 4.1 is still pending.
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.
