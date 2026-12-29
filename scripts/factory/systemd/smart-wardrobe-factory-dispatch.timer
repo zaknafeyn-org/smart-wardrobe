@@ -1,0 +1,9 @@
+[Unit]
+Description=Wake Smart Wardrobe factory dispatch every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:05/10:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
