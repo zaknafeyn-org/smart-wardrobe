@@ -1,10 +1,12 @@
 /**
  * The only code that holds the publisher credential. It can read what it needs, create one
- * run branch and open one draft PR. There is no merge, ready-for-review, update or release call.
+ * run branch, open one draft PR and keep a status comment and status labels on an issue. There is
+ * no merge, ready-for-review, issue edit or release call, and it cannot add the approval label.
  */
 import { repository } from '../github.mjs'
 import { git } from './git.mjs'
 import { other } from './roles.mjs'
+import { marker, statusLabels } from './status.mjs'
 
 export class PublishError extends Error {}
 
@@ -18,11 +20,20 @@ const allowed = [
   ['GET', /^\/pulls\/\d+$/],
   ['GET', /^\/actions\/workflows\/ci\.yml\/runs\?event=pull_request&head_sha=[0-9a-f]{40}$/],
   ['POST', /^\/pulls$/],
+  ['GET', /^\/issues\/\d+\/comments\?per_page=100&page=\d+$/],
+  ['GET', /^\/issues\/\d+\/labels$/],
+  ['GET', new RegExp(`^/labels/(${statusLabels.map(encodeURIComponent).join('|')})$`)],
+  ['DELETE', new RegExp(`^/issues/\\d+/labels/(${statusLabels.map(encodeURIComponent).join('|')})$`)],
+  ['POST', /^\/issues\/\d+\/labels$/, (body) => body?.labels?.every((name) => statusLabels.includes(name))],
+  ['POST', /^\/issues\/\d+\/comments$/, (body) => body?.body?.startsWith(marker)],
+  ['PATCH', /^\/issues\/comments\/\d+$/, (body) => body?.body?.startsWith(marker)],
 ]
 
 export function githubApi(token, fetcher = fetch) {
   return async (method, path, body) => {
-    if (!allowed.some(([verb, pattern]) => verb === method && pattern.test(path))) {
+    const permitted = ([verb, pattern, accepts]) =>
+      verb === method && pattern.test(path) && (!accepts || accepts(body))
+    if (!allowed.some(permitted)) {
       throw new PublishError(`The broker does not allow ${method} ${path}.`)
     }
     let response
@@ -135,7 +146,7 @@ export function describe(run) {
   const findings = run.review.findings.map((f) => `- ${f.severity}: ${f.message.replace(/[@<>#]/g, ' ')}`)
   return [
     `Factory pilot run \`${run.id}\`. Draft only; a maintainer decides what happens next.`,
-    issue ? `Refs #${issue[1]}` : 'Source: local maintainer submission.',
+    issue ? `Closes #${issue[1]}` : 'Source: local maintainer submission.',
     `Base \`${run.baseSha}\`, head \`${run.head}\`.`,
     `Implementer: ${run.implementer}. Independent review: ${run.review.provider} ${run.review.model} via ${run.review.cli}, ${run.review.verdict}.`,
     findings.join('\n') || 'No review findings.',

@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import { github } from '../github.mjs'
 import { checkHostBuilds, checkProtection, githubApi, publishable, publishDraft } from './broker.mjs'
 import { dispatch, lastReport, limitsFrom, pause, paused, resume, trustedBase } from './dispatch.mjs'
 import { verify } from './evidence.mjs'
@@ -13,6 +14,7 @@ import { providers } from './roles.mjs'
 import { cancel, createRun, events, finish, getRun, listRuns, openRuns, recover, update } from './runs.mjs'
 import { checkHost } from './sandbox.mjs'
 import { assertCurrent, bindScope, readScope, ScopeError } from './scope.mjs'
+import { createReporter, issueNumber, outcome, statusWarnings } from './status.mjs'
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -42,8 +44,13 @@ function publisherToken(env) {
   return token
 }
 
-export async function preflight(env, hostRef = 'refs/remotes/origin/main') {
+export async function preflight(
+  env,
+  hostRef = 'refs/remotes/origin/main',
+  { api = githubApi, fetcher } = {},
+) {
   const problems = []
+  let warnings
   const attempt = async (name, work) => {
     try {
       await work()
@@ -72,10 +79,18 @@ export async function preflight(env, hostRef = 'refs/remotes/origin/main') {
   await attempt('host builds', () =>
     checkHostBuilds(git(['-C', repositoryRoot, 'show', `${hostRef}:vercel.json`])),
   )
+  // Status reporting never blocks a run, so what is wrong with it is only a warning.
+  try {
+    const open = await github(env.FACTORY_GITHUB_TOKEN, { fetcher }).list()
+    warnings = await statusWarnings(api(publisherToken(env)), open.keys().next().value)
+  } catch (error) {
+    warnings = [`issue status could not be checked: ${error.message}`]
+  }
   return {
     ready: problems.length === 0,
     claudeFallback: Boolean(env.FACTORY_CLAUDE_BIN && env.FACTORY_CLAUDE_PROFILE),
     problems,
+    warnings,
   }
 }
 
@@ -136,7 +151,24 @@ export async function main(argv, env, deps = {}) {
     join(env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'smart-wardrobe-factory')
   const db = openRuns(directory)
   const context = { db, env, source, fetcher }
+  // Manual issue runs report on the issue too, when a publisher token is configured.
+  const reporter = () => {
+    try {
+      return createReporter({ api: api(publisherToken(env)), directory })
+    } catch {
+      return null
+    }
+  }
   const drives = (id) => drive({ db, id, directory, source, env })
+  const driveAndShow = async (id) => {
+    const status = issueNumber(getRun(db, id).selection) ? reporter() : null
+    await outcome(status, getRun(db, id))
+    try {
+      return await drives(id)
+    } finally {
+      await outcome(status, getRun(db, id))
+    }
+  }
   try {
     if (command === 'pause') {
       pause(directory, subject || 'paused by operator')
@@ -168,13 +200,18 @@ export async function main(argv, env, deps = {}) {
       if (!subject) return listRuns(db).map(summary)
       return { ...summary(getRun(db, subject)), events: events(db, subject).map((event) => ({ ...event })) }
     }
-    if (command === 'cancel') return { id: subject, result: cancel(db, subject) }
+    if (command === 'cancel') {
+      const result = cancel(db, subject)
+      const run = getRun(db, subject)
+      if (run.status === 'cancelled' && issueNumber(run.selection)) await outcome(reporter(), run)
+      return { id: subject, result }
+    }
     if (command === 'start') {
       host()
       const baseSha = base(source)
       const bound = await bindScope(subject, values.path ?? [], { ...context, baseSha })
       const { id } = createRun(db, subject, bound.scopeHash, { ...bound, implementer: values.implementer })
-      return summary(await drives(id))
+      return summary(await driveAndShow(id))
     }
     if (command === 'recover') {
       host()
@@ -186,7 +223,7 @@ export async function main(argv, env, deps = {}) {
         finish(db, subject, error instanceof ScopeError ? 'needs-maintainer' : 'failed', error.message)
         throw error
       }
-      return summary(await drives(subject))
+      return summary(await driveAndShow(subject))
     }
     const run = getRun(db, subject)
     if (command === 'publish') {
@@ -202,6 +239,7 @@ export async function main(argv, env, deps = {}) {
       })
       update(db, run.id, { patch: { pull } })
       finish(db, run.id, 'published', 'draft published; not verified until verify succeeds')
+      if (issueNumber(run.selection)) await outcome(reporter(), getRun(db, run.id))
       return summary(getRun(db, run.id))
     }
     const evidence = await verify(run, api(publisherToken(env)))
