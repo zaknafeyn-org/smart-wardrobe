@@ -138,7 +138,7 @@ Dependencies refer to phase numbers. Split each phase into reviewable vertical c
 **Depends on** 13
 
 - [ ] Run security, migration, performance and restore rehearsals. Prepare production settings and manually triggered release workflow.
-- [ ] Record build SHA, migration state, test results, backup reference and rollback steps. Keep deployment operator-controlled.
+- [ ] Record build SHA, migration state, test results, backup reference and rollback steps. Keep database and function releases operator-controlled (web deployment: ADR 0013).
 - [ ] **Acceptance** — Fresh-install and upgrade rehearsals pass. Operator can reproduce a release and rollback without production data in previews.
 
 ### 15. Experiment with local cutouts
@@ -153,7 +153,7 @@ Dependencies refer to phase numbers. Split each phase into reviewable vertical c
 
 Each change must include positive and failure tests, translations for new UI, migration and access policies where applicable, a verified recovery path and an OpenSpec update for behavioral changes. Record the commands, outcomes and remaining uncertainties. Never count a simulated device test as physical-device evidence.
 
-Use conventional commits. Run strict spec validation, formatting, lint, type checks, tests, migration reset, RLS tests, build and critical browser journeys in CI. Keep production credentials outside local and preview builds. Deploy only through a manual release. Stop for unresolved product decisions, significant architectural departures or destructive actions. Continue independent work when one check requires external access.
+Use conventional commits. Run strict spec validation, formatting, lint, type checks, tests, migration reset, RLS tests, build and critical browser journeys in CI. Keep production credentials outside local and preview builds. Merging to `main` deploys the web app (ADR 0013), so merge only checked changes on a maintainer's decision. Stop for unresolved product decisions, significant architectural departures or destructive actions. Continue independent work when one check requires external access.
 
 ## Proposed defaults for unspecified details
 

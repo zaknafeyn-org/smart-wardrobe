@@ -1,6 +1,6 @@
 # ADR 0012 · Verification and releases
 
-Accepted for implementation · 2026-12-27
+Accepted for implementation · 2026-12-27 · Manual web promotion superseded by [ADR 0013](0013-automatic-deployment-on-merge.md)
 
 ## Context
 

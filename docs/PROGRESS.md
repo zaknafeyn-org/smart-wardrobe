@@ -64,6 +64,10 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 - Task 5.1 live check, 2026-12-29, after the rule reached `main` (#14, c3c2bb7): preflight ready; run 5188c092-23cd, manual, openai -> anthropic review (pi), head fdd74ff64b4fc0224cc3431ff1fc2502505b2fd6, draft PR #15, verify verified, ci https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52531050550. About 18 minutes after publishing, the head had no Vercel status, check run, deployment or PR comment; the Vercel dashboard itself was not inspected. Intake polls stayed ok; nothing merged by the factory.
 - Blockers or surprises: no other open blockers. Preflight first refused the ruleset because organization admins could bypass it (bypass list emptied), and both runs first failed on result parsing (#9, #11) and were completed with `pilot recover`.
 
+## Deployment decision (ADR 0013)
+
+2026-12-29: the maintainer chose to keep automatic deployment. Evidence: `smart-wardrobe-sigma.vercel.app` served code first committed in edc2c06 while the `release` workflow had no runs and GitHub had no `production` environment or secrets; Vercel reported the #16 merge deployed while its CI was still running. The Vercel dashboard was not inspected. Pending (maintainer): required `checks` status on `main`, Supabase "Deploy to production" setting, deployment source in Vercel.
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.
