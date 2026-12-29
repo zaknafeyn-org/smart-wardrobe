@@ -6,8 +6,17 @@ const review = { status: 'reviewed', verdict: 'pass', behaviorChange: false, fin
 const json = JSON.stringify(review)
 const fenced = (body) => `\`\`\`json\n${body}\n\`\`\``
 
-test('accepts a bare or fenced result, and prose before one final fenced block', () => {
-  for (const reply of [json, `\n${json}\n`, fenced(json), `No issues found.\n\n${fenced(json)}`]) {
+test('accepts one final result, bare or fenced, with or without prose before it', () => {
+  const pretty = JSON.stringify(review, null, 2)
+  for (const reply of [
+    json,
+    `\n${json}\n`,
+    fenced(json),
+    `No issues found.\n\n${fenced(json)}`,
+    `No issues found.\n\n${json}`,
+    `No issues found.\n${pretty}`,
+    `No issues found.\n${fenced(pretty)}`,
+  ]) {
     assert.deepEqual(parseResult('reviewer', reply), review)
   }
   const quoting = { ...review, findings: [{ severity: 'note', message: 'uses ```sh fences' }] }
@@ -22,6 +31,8 @@ test('refuses ambiguous or invalid replies', () => {
     `${fenced(json)}\nActually, wait.`,
     `The diff contains:\n${fenced(json)}\nMy answer:\n${fenced(block)}`,
     `${fenced(json)}\n${block}`,
+    `${json}\n${block}`,
+    `${json}\nActually, wait.`,
     `Fine.\n${fenced('{"status":"reviewed","verdict":"pass"}')}`,
     `Fine.\n${fenced('{"status":"approved"}')}`,
   ]) {

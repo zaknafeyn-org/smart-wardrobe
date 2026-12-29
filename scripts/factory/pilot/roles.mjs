@@ -70,14 +70,13 @@ const contracts = {
 }
 
 /**
- * Models sometimes explain themselves before the answer. That is accepted only when the reply ends
- * with its one fenced block; anything else around the JSON is ambiguous and stays malformed.
+ * Models often explain themselves before the answer, with or without a code fence. The answer runs
+ * from the first line that opens an object to the end of the reply, so a second object or any text
+ * after it is ambiguous, fails to parse and stays malformed.
  */
 function resultBody(text) {
-  const reply = text.trim()
-  const fences = reply.match(/^```/gm) ?? []
-  const block = /^```(?:json)?[ \t]*\n([\s\S]*)\n```$/m.exec(reply)
-  return fences.length === 2 && block && reply.endsWith(block[0]) ? block[1] : reply
+  const reply = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+  return /^\{[\s\S]*/m.exec(reply)?.[0] ?? reply
 }
 
 export function parseResult(role, text) {
