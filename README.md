@@ -78,6 +78,8 @@ Open the printed address (Vite's default is `http://localhost:5173`). Google sig
 
 ## 5. Check everything
 
+See the [testing guide](docs/TESTING.md) for more details.
+
 Fast checks that need no backend:
 
 ```sh
