@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { checkProtection, githubApi, publishDraft } from './broker.mjs'
+import { readFileSync } from 'node:fs'
+import { checkHostBuilds, checkProtection, githubApi, publishDraft } from './broker.mjs'
 
 const head = 'a'.repeat(40)
+const quiet = JSON.stringify({ git: { deploymentEnabled: { 'factory/**': false } } })
 const run = {
   id: 'run-1',
   status: 'ready',
@@ -51,6 +53,7 @@ function remote({
       token: 'secret-fixture',
       api,
       authorize: async () => {},
+      readConfig: () => quiet,
       push: () => {
         state.pushes++
         state.ref = head
@@ -106,6 +109,26 @@ test('refuses weak protection, deployments, divergent branches and unexpected PR
   assert.equal(diverged.state.pushes, 0)
   const ready = remote({ ref: head, pulls: [{ state: 'open', draft: false, head: { sha: head } }] })
   await assert.rejects(ready.publish(), /unexpected pull request/)
+})
+
+test('refuses to push a commit whose host config would build the branch', async () => {
+  const rules = (deploymentEnabled) => JSON.stringify({ git: { deploymentEnabled } })
+  for (const config of [
+    '',
+    '{}',
+    'not json',
+    rules(true),
+    rules({ 'factory/**': true }),
+    rules({ main: false }),
+    rules({ 'factory/**': false, '*/**': true }),
+  ]) {
+    const { state, publish } = remote()
+    await assert.rejects(publish({ readConfig: () => config }), /host builds/)
+    assert.deepEqual([state.pushes, state.calls.length], [0, 0])
+  }
+  checkHostBuilds(rules(false))
+  // The repository's own configuration must satisfy the rule.
+  checkHostBuilds(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'))
 })
 
 test('reconciles ambiguous push and create results', async () => {

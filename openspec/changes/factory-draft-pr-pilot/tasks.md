@@ -19,3 +19,7 @@
 ## 4. Pilot evidence
 
 - [x] 4.1 Run the full fixture suite and strict OpenSpec validation; verify isolated runners and both provider directions on approved low-risk work, including one GitHub issue and one manual submission. Publish only after explicit live approval, record the draft/CI evidence or blockers in `docs/PROGRESS.md`, and verify intake remains read-only. Do not merge.
+
+## 5. Review findings
+
+- [ ] 5.1 Stop draft publication from starting Vercel builds: turn off `factory/**` in `vercel.json`, refuse to publish a commit without that rule, and correct the runbook and progress log. Verify with the fixture tests, then publish a new draft after the rule is on `main` and confirm its head has no Vercel status.

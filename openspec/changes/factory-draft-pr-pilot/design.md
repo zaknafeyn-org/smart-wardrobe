@@ -21,6 +21,8 @@
 
 ## Risks / Trade-offs
 
+- Hosting integrations build pushed branches without creating GitHub deployments. Turn off `factory/**` builds in `vercel.json` and check that rule in the pushed commit; detecting builds afterwards would be too late.
+
 - A GitHub draft writer is not inherently limited to drafts; use the broker boundary and verify repository protections before live access.
 - Model access and sandbox behavior may differ between CLI versions. Verify both with fixtures and an explicitly authorized smoke run without assuming billing or authentication access.
 - A stale snapshot can outlive an issue edit. Re-fetch the scope and authorization at publication and record precisely what the broker verified.

@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "git": {
+    "deploymentEnabled": {
+      "factory/**": false
+    }
+  },
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "node scripts/release/guard-env.mjs && pnpm run build && node scripts/release/bundle-check.mjs apps/web/dist",
   "outputDirectory": "apps/web/dist",

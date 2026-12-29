@@ -66,6 +66,31 @@ export async function checkProtection(api) {
   }
 }
 
+/** The only accepted rule. Any extra `true` rule could re-enable a factory branch, so none may exist. */
+export function checkHostBuilds(vercelJson) {
+  let rules
+  try {
+    rules = JSON.parse(vercelJson).git.deploymentEnabled
+  } catch {
+    rules = null
+  }
+  const off = rules === false || (rules?.['factory/**'] === false && !Object.values(rules).includes(true))
+  if (!off) {
+    throw new PublishError(
+      'vercel.json at this commit does not turn off host builds for factory/** branches.',
+    )
+  }
+}
+
+/** vercel.json as the host will read it: from the commit being pushed. */
+export function hostConfig(repoDirectory, commit) {
+  try {
+    return git([`--git-dir=${repoDirectory}`, 'show', `${commit}:vercel.json`])
+  } catch {
+    return ''
+  }
+}
+
 export function pushBranch(repoDirectory, head, branch, token) {
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
   // Creates the branch only: the empty lease rejects the push if the ref already exists.
@@ -128,8 +153,10 @@ export async function publishDraft({
   api,
   authorize,
   push = pushBranch,
+  readConfig = hostConfig,
 }) {
   publishable(run, confirm)
+  checkHostBuilds(readConfig(repoDirectory, run.head))
   await authorize()
   await checkProtection(api)
   const branch = branchName(run)

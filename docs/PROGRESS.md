@@ -60,7 +60,8 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 - Run A 425e0eb1-f4d4: issue #8, openai -> anthropic review (claude), head b1fcdd140255ddd772649a9e87ed30c2c0571575, PR #10, verify verified, ci https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52504281804.
 - Run B 915d885f-af00: manual, anthropic -> openai review (pi), head b3cbd68300648186ccc4e50c175113900a867920, PR #12, verify verified, ci https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52523847636.
 - Intake: polls ok, status `dry-run`, service has no publisher access. Nothing merged by the factory; PRs #10 and #12 are open drafts.
-- Blockers or surprises: no open blockers. Preflight first refused the ruleset because organization admins could bypass it (bypass list emptied), and both runs first failed on result parsing (#9, #11) and were completed with `pilot recover`.
+- **Correction (review, 2026-12-29):** publishing did trigger deployments. Vercel built both factory branches (#10, #12), because the broker only checked GitHub's deployments list, which Vercel does not use. `vercel.json` now turns off builds for `factory/**` and the broker refuses to publish a commit without that rule. Not yet confirmed live. Vercel also builds pushes to `main`; whether those are production deployments is unchecked.
+- Blockers or surprises: no other open blockers. Preflight first refused the ruleset because organization admins could bypass it (bypass list emptied), and both runs first failed on result parsing (#9, #11) and were completed with `pilot recover`.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
