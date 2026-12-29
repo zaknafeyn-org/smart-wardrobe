@@ -48,6 +48,10 @@ The pilot SHALL require review by the other provider, plus acceptance and truste
 ### Requirement: Draft-only publication
 Only the coordinator SHALL publish, and only after explicit operator confirmation tied to one reviewed commit. It SHALL reconcile existing branches and drafts before retrying and SHALL NOT mark a PR ready, merge, or trigger deployment.
 
+#### Scenario: Branch push would start a host build
+- **WHEN** the commit to publish does not turn off hosting builds for factory branches
+- **THEN** the coordinator refuses before pushing anything.
+
 #### Scenario: Publisher retries after an ambiguous response
 - **WHEN** a push or draft creation may already have succeeded
 - **THEN** the coordinator checks the remote state before retrying and does not create a duplicate draft or overwrite an unexpected head.

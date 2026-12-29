@@ -4,9 +4,9 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { checkProtection, githubApi, publishable, publishDraft } from './broker.mjs'
+import { checkHostBuilds, checkProtection, githubApi, publishable, publishDraft } from './broker.mjs'
 import { verify } from './evidence.mjs'
-import { fetchBase } from './git.mjs'
+import { fetchBase, git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
 import { providers } from './roles.mjs'
 import { cancel, createRun, events, finish, getRun, listRuns, openRuns, recover, update } from './runs.mjs'
@@ -59,6 +59,9 @@ async function preflight(env) {
     if (absent.length) throw new Error(`no login for ${absent.join(' and ')} in the factory profile`)
   })
   await attempt('publisher', () => checkProtection(githubApi(publisherToken(env))))
+  await attempt('host builds', () =>
+    checkHostBuilds(git(['-C', repositoryRoot, 'show', 'refs/remotes/origin/main:vercel.json'])),
+  )
   return {
     ready: problems.length === 0,
     claudeFallback: Boolean(env.FACTORY_CLAUDE_BIN && env.FACTORY_CLAUDE_PROFILE),

@@ -86,6 +86,8 @@ Role models (`scripts/factory/pilot/roles.mjs`): implementer and reviewer are GP
 
 Contents write can do more than open a draft, so publishing is refused unless `main` has active rulesets requiring a pull request and blocking force pushes and deletion, the token's identity can never bypass them, and the repository records no deployments. Classic branch protection is not accepted because its bypass list cannot be read this way. Creating the ruleset and token is a maintainer action; the pilot never does it.
 
+Pushing a branch can also start a host build. Vercel reports these as commit statuses, not GitHub deployments, so the deployments check cannot see them. `vercel.json` therefore sets `git.deploymentEnabled` to `false` for `factory/**`, and `publish` refuses unless the commit being pushed carries that rule and no `true` rule. Vercel reads the file from the pushed commit, so a run whose base predates the rule cannot be published; start a new one. This covers Vercel only: check any other integration that builds on push before installing it. After the first publish following a change here, confirm that `gh api repos/zaknafeyn-org/smart-wardrobe/commits/<head>/status` lists no Vercel build.
+
 ### Commands
 
 ```sh
