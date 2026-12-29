@@ -69,9 +69,19 @@ const contracts = {
   architect: { advice: (v) => string(v.advice), escalate: (v) => string(v.reason) },
 }
 
+/**
+ * Models sometimes explain themselves before the answer. That is accepted only when the reply ends
+ * with its one fenced block; anything else around the JSON is ambiguous and stays malformed.
+ */
+function resultBody(text) {
+  const reply = text.trim()
+  const fences = reply.match(/^```/gm) ?? []
+  const block = /^```(?:json)?[ \t]*\n([\s\S]*)\n```$/m.exec(reply)
+  return fences.length === 2 && block && reply.endsWith(block[0]) ? block[1] : reply
+}
+
 export function parseResult(role, text) {
-  const body = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
-  const value = JSON.parse(body)
+  const value = JSON.parse(resultBody(text))
   if (!Object.hasOwn(contracts[role], value?.status) || !contracts[role][value.status](value)) {
     throw new Error(`Result does not match the ${role} contract.`)
   }
