@@ -34,7 +34,7 @@ Advice is non-binding and recorded. A reviewer files its initial findings before
 
 - **Intake:** GitHub Issues remain primary. Ship Bug, Feature, Improvement, Change Request, and Infrastructure forms. The factory can triage open issues, but only maintainer-approved `factory:ready` issues enter implementation. Direct requests and OpenSpec submissions use the same queue and gates.
 - **Verification:** Keep GitHub CI required. Run focused local tests first, use OpenSpec for behavioral changes, and record physical-device or hosted checks separately. Review and QA evidence must match the exact PR head.
-- **Merge:** After a draft-only pilot, let the coordinator’s bot identity squash-merge approved low-risk PRs. Agents do not hold merge credentials. Sensitive changes still require human approval; production releases stay manual.
+- **Merge:** A merge deploys to production, so the factory does not merge on its own. Unattended merging of low-risk PRs waits for the gates and new decision in [ADR 0013](docs/adr/0013-automatic-deployment-on-merge.md). Agents do not hold merge credentials.
 - **Portability:** Version the role definitions, runner adapters, scheduler templates, and runbook. Keep credentials and state outside Git. To move hosts, pause and drain, transfer state, re-provision credentials, run preflight, reconcile open PRs, and start the new timer.
 
 **First implementation slice:** Create the dry-run OpenSpec change, add the five Issue Forms, and prove that the 10-minute poll and Pi preflight work under `systemd`. Then test the Claude Code fallback and both cross-provider review directions on draft PRs before granting merge access.

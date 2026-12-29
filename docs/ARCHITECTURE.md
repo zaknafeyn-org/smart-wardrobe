@@ -13,7 +13,7 @@
 | packages/config           | Shared TS, ESLint and Prettier configuration                                                              |
 | supabase                  | Migrations, local config, synthetic seed, pgTAP and Edge Functions                                        |
 | e2e                       | Playwright journeys, synthetic fixture generator and screenshots                                          |
-| .github/workflows         | PR checks and manual releases                                                                             |
+| .github/workflows         | PR checks and the manual release workflow; merges deploy the web app                                      |
 
 Use pnpm workspaces and Turborepo. In apps/web/src use app, routes, shared, locales/{en,uk,fr} and features/{auth,wardrobe,categories,outfits,composer,sharing,import-export,profile,administration}. Import features via public exports. Domain imports no framework. Components call feature hooks, which call repositories. Query keys include owner, filters and sort. Cancel requests and clear caches on identity changes. Zustand owns transient interaction state. Do not copy entire Query collections into Zustand. Lazy-load composer, fflate/Papa Parse and any experimental models. Use dnd-kit for taxonomy ordering.
 
