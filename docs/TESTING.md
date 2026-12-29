@@ -4,6 +4,8 @@
 
 Create root scripts during phase 1. On a clean runner use pinned Node and pnpm, Docker and a pinned Supabase CLI. Run the following in order. Implement real checks before marking a script green.
 
+Run the test commands from the repository root.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec openspec validate --all --strict --no-interactive
