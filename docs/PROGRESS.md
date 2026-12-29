@@ -70,11 +70,15 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 ## Factory scheduled dispatch evidence
 
-`factory-scheduled-dispatch`, 2026-12-29: tasks 1.1–2.3 done, **3.1 (live) pending**. Nothing installed, enabled or published.
+`factory-scheduled-dispatch`, 2026-12-29: all tasks done, including the live run (3.1); archived. The dispatch timer is enabled.
 
 - Factory suite on Node 22.18.0: 51 pass, 0 skipped. Selection, limits, pause, publication refusals and the trust guard run against a fake GitHub with scripted models; no model calls.
 - On this host: bwrap and a user scope work in a oneshot service with `NoNewPrivileges=yes`; `pilot preflight` is ready inside such a service; the HTTPS trust check passed on a fresh clone at e9d1e4f; `systemd-analyze` accepted the units.
-- Not yet shown: a real dispatch from the dedicated checkout, a full model run inside the service, and the timer.
+- Live run, 2026-12-29, after #19 (b0fc363): dedicated checkout and units installed; a paused start reported `paused`; an unpaused wake with no eligible issue was `idle` and ran no model.
+- Issue #20, `factory:ready` by `zaknafeyn` at 16:05:57Z: run 4e998adc-8103 from the service, OpenAI implemented, Anthropic review (pi) passed, five checks passed, draft #21 published in about 97 s (1.2 GB memory peak). Only `README.md` changed.
+- #21: CI passed (https://github.com/zaknafeyn-org/smart-wardrobe/actions/runs/52560132037), the dispatcher marked it `verified`, and 23 minutes after publishing the head had no Vercel status, deployment or comment. Not merged.
+- Controls: a second wake did not repeat #20; a paused wake did nothing; temporary limits of 1 stopped it for open drafts and for runs per 24 hours. Automatic pause after failures is covered by tests only.
+- Timer enabled; its first wake at 17:35 CET was `idle`.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 
