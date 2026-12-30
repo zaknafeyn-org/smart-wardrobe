@@ -6,7 +6,17 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { github } from '../github.mjs'
 import { checkHostBuilds, checkProtection, githubApi, publishable, publishDraft } from './broker.mjs'
-import { dispatch, lastReport, limitsFrom, pause, paused, resume, trustedBase } from './dispatch.mjs'
+import {
+  assertInferredAvailable,
+  dispatch,
+  lastReport,
+  limitsFrom,
+  pause,
+  paused,
+  prepareInferred,
+  resume,
+  trustedBase,
+} from './dispatch.mjs'
 import { verify } from './evidence.mjs'
 import { fetchBase, git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
@@ -102,6 +112,8 @@ const summary = (run) => ({
   reason: run.reason || undefined,
   implementer: run.implementer,
   baseSha: run.baseSha,
+  paths: run.paths,
+  inferred: run.inferred,
   head: run.head,
   review: run.review,
   checks: run.checks?.results.map(({ name, ok, detail }) => ({ name, ok, detail: detail || undefined })),
@@ -122,6 +134,7 @@ export async function main(argv, env, deps = {}) {
     fetcher,
     trusted = trustedBase,
     ready = preflight,
+    scout,
   } = deps
   const { positionals, values } = parseArgs({
     args: argv,
@@ -193,6 +206,7 @@ export async function main(argv, env, deps = {}) {
           publish,
           verify,
           read: readScope,
+          scout,
         },
       )
     }
@@ -215,7 +229,17 @@ export async function main(argv, env, deps = {}) {
     }
     if (command === 'recover') {
       host()
-      recover(db, subject)
+      const run = recover(db, subject)
+      if (run.inferred) {
+        const proceed = await prepareInferred({ ...context, directory }, subject, {
+          scout,
+          api: (...args) => api(publisherToken(env))(...args),
+        })
+        if (proceed) return summary(await driveAndShow(subject))
+        const stopped = getRun(db, subject)
+        await outcome(reporter(), stopped)
+        return summary(stopped)
+      }
       try {
         await assertCurrent(getRun(db, subject), context)
       } catch (error) {
@@ -229,13 +253,17 @@ export async function main(argv, env, deps = {}) {
     if (command === 'publish') {
       publishable(run, values.confirm)
       const token = publisherToken(env)
+      const connection = api(token)
       const pull = await publish({
         run,
         confirm: values.confirm,
         token,
-        api: api(token),
+        api: connection,
         repoDirectory: join(directory, 'pilot', 'runs', run.id, 'implement', 'repo.git'),
-        authorize: () => assertCurrent(run, context),
+        authorize: async () => {
+          await assertCurrent(run, context)
+          if (run.inferred) await assertInferredAvailable({ ...context, directory }, run, connection)
+        },
       })
       update(db, run.id, { patch: { pull } })
       finish(db, run.id, 'published', 'draft published; not verified until verify succeeds')

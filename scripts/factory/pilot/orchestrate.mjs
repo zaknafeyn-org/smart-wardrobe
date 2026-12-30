@@ -58,6 +58,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
 
   async function implement() {
     const run = checkpoint(db, id, 'implementing')
+    if (!run.paths?.length) throw new Escalate('No edit scope has been resolved.')
     const tree = checkout(source, run.baseSha, join(runDirectory, 'implement'))
     const restore = () => {
       tree.at('reset', '--quiet', '--hard', run.baseSha)
@@ -69,7 +70,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     const subject = `${run.paths.every((path) => /^(docs|README)/.test(path)) ? 'docs' : 'fix'}: factory pilot run ${id}`
     const head = commit(tree, subject)
     const diff = changes(tree.at, run.baseSha, head)
-    const reasons = classifyDiff(diff, run.paths)
+    const reasons = classifyDiff(diff, run.paths, { exact: run.inferred })
     checkpoint(db, id, 'implemented', { summary: answer.result.summary, files: diff.map((c) => c.path) })
     if (reasons.length) throw new Escalate(`The change is not low risk: ${reasons.join('; ')}`)
     if (answer.result.behaviorChange && !run.change) {

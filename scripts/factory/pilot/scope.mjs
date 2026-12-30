@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { github, repository } from '../github.mjs'
 import { git } from './git.mjs'
-import { classifyPlan } from './policy.mjs'
+import { classifyPlan, classifyRequest } from './policy.mjs'
 
 export class ScopeError extends Error {}
 
@@ -55,21 +55,36 @@ export async function readScope(selection, { db, env, source, baseSha, fetcher }
   }
 }
 
-/** Binds a selection to text, paths, repository and base, or refuses with the reasons. */
-export async function bindScope(selection, paths, context) {
-  const scope = await readScope(selection, context)
-  const reasons = classifyPlan(scope.text, paths)
+// Strip only the exact fixed change-request form heading from the body for policy.
+// The raw title and body still bind approval and go to the model.
+function policyText(selection, text) {
+  if (!selection.startsWith('issue:')) return text
+  const [title, ...body] = text.split('\n')
+  return [title, ...body.filter((line) => line.trimEnd() !== '### Compatibility and migration impact')].join(
+    '\n',
+  )
+}
+
+/** Binds an already-read snapshot; null is reserved for pending scheduled discovery. */
+export function bindSnapshot(selection, paths, scope, baseSha) {
+  const text = policyText(selection, scope.text)
+  const reasons = paths === null ? classifyRequest(text) : classifyPlan(text, paths)
   if (reasons.length) throw new ScopeError(`Refer to a maintainer: ${reasons.join('; ')}`)
   return {
     selection,
     repository,
     paths,
-    baseSha: context.baseSha,
+    baseSha,
     text: scope.text,
     change: scope.change ?? null,
     revision: scope.revision,
     scopeHash: hash(repository, selection, scope.revision, scope.text, paths),
   }
+}
+
+/** Manual runs require a nonempty explicit scope. */
+export async function bindScope(selection, paths, context) {
+  return bindSnapshot(selection, paths ?? [], await readScope(selection, context), context.baseSha)
 }
 
 /** Rechecks authorization and content against what the run was bound to. */

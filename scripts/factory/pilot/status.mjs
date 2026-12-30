@@ -105,6 +105,14 @@ export function outcome(reporter, run, { waiting = false } = {}) {
   switch (run.status) {
     case 'active':
       return reporter.show(issue, 'in-progress', `Run \`${run.id}\` is working on this.`)
+    case 'waiting-scope':
+      return reporter.show(
+        issue,
+        'in-progress',
+        run.reason === 'Dispatch is paused.'
+          ? 'Waiting to start implementation: the factory is paused.'
+          : 'Waiting to start implementation: its files overlap an open factory draft.',
+      )
     case 'ready':
       return reporter.show(
         issue,

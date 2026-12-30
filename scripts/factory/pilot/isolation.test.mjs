@@ -22,6 +22,13 @@ test('Pi in the sandbox reaches only the confined file tools', { skip }, async (
   symlinkSync('/profile', join(workspace, 'escape'))
   const env = { ...process.env, FACTORY_PI_PROFILE: profile }
   delete env.FACTORY_CLAUDE_BIN
+  const scoped = await runRole(
+    { role: 'discovery', provider: 'openai', prompt: 'go', workspace, runDirectory: join(dir, 'discovery') },
+    { env, extensions: ['/opt/factory/fixtures/provider.mjs'] },
+  )
+  assert.deepEqual(scoped.result, { status: 'scoped', paths: ['README.md'] })
+  assert.ok(!existsSync(join(workspace, 'docs/note.md')))
+
   const { result, record } = await runRole(
     { role: 'implementer', provider: 'openai', prompt: 'go', workspace, runDirectory: join(dir, 'run') },
     { env, extensions: ['/opt/factory/fixtures/provider.mjs'] },

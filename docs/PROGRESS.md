@@ -88,6 +88,12 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 `factory-issue-status`, 2026-12-29: tasks 1.1–1.3 done, **2.1 (live) pending**. Fixture tests cover the broker refusals, one comment and label per issue, no repeats, closed drafts and status failures. Live: `preflight` with the token before Issues write reported the five missing labels and HTTP 403 on the no-op permission probe, and stayed ready. Nothing was written to any issue.
 
+## Factory optional issue paths
+
+`factory-infer-issue-paths`, 2026-12-30: implemented locally. Factory suite on Node 22.18.0: 69 passed, 0 skipped. The scripted dispatch fixture took a pathless issue through a read-only discovery pass, implementation, independent review and a draft; separate cases checked exact diff scope, pause, draft overlap, recovery, approval changes and usage limits. The real Pi sandbox with a scripted provider also verified that discovery can read tracked workspace files but cannot write. Strict OpenSpec validation and changed-file formatting checks passed.
+
+No live issue, model provider, publisher or service was exercised. Next: review the change and, after maintainer-approved integration, update the dedicated checkout and verify a deliberately approved pathless issue. #26 also needs the separate behavior-change workflow; file discovery alone does not lift that gate.
+
 ## Phase 0 evidence (prototypes/mobile-editor)
 
 Commands run from `prototypes/mobile-editor`, pnpm 10.12.1 via corepack, Node 22.18, Konva + react-konva.
