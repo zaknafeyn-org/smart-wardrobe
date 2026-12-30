@@ -109,12 +109,18 @@ test('common color filters use named swatches and still combine with seasons', a
     beforeReload: (owner) =>
       withDb(async (db) => {
         await db.query(
-          `update public.clothing_items as item
-           set palette_key = fixture.color, seasons = array[fixture.season]
-           from (values ('Item 001', 'blue', 'spring'), ('Item 002', 'multicolor', 'spring'),
-                        ('Item 003', 'blue', 'summer'), ('Item 004', 'red', 'spring'))
-             as fixture(name, color, season)
-           where item.owner = $1 and item.name = fixture.name`,
+          `with fixture(name, color, season) as (
+             values ('Item 001', 'blue', 'spring'), ('Item 002', 'multicolor', 'spring'),
+                    ('Item 003', 'blue', 'summer'), ('Item 004', 'red', 'spring')
+           ), updated as (
+             update public.clothing_items as item
+             set seasons = array[fixture.season]
+             from fixture
+             where item.owner = $1 and item.name = fixture.name
+             returning item.owner, item.id, fixture.color
+           )
+           insert into public.clothing_colors (owner, item_id, palette_key)
+           select owner, id, color from updated`,
           [owner],
         )
       }),
@@ -133,7 +139,7 @@ test('common color filters use named swatches and still combine with seasons', a
     await expect(checkbox).toBeVisible()
     await expect(checkbox).not.toBeChecked()
     await expect(option.getByRole('checkbox', { name, exact: true })).toBeVisible()
-    await expect(option.getByText(name, { exact: true })).toHaveCSS('clip', 'rect(0px, 0px, 0px, 0px)')
+    await expect(option.getByText(name, { exact: true })).toHaveCSS('clip-path', /^inset\(50%/)
     await expect(swatch).toBeVisible()
     const swatchBox = (await swatch.boundingBox())!
     const checkboxBox = (await checkbox.boundingBox())!
