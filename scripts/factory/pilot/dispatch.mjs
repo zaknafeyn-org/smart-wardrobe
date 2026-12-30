@@ -5,9 +5,10 @@
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { github, repository } from '../github.mjs'
+import { discover, exactPaths } from './discovery.mjs'
 import { git } from './git.mjs'
-import { createRun, finish, getRun, listRuns, update } from './runs.mjs'
-import { assertCurrent, bindScope, ScopeError } from './scope.mjs'
+import { checkpoint, claimWaitingScope, createRun, finish, getRun, listRuns, update } from './runs.mjs'
+import { assertCurrent, bindSnapshot, ScopeError } from './scope.mjs'
 import { createReporter, issueNumber, outcome as showOutcome, skipped as showSkipped } from './status.mjs'
 
 export const pathsHeading = 'Files the change may touch'
@@ -15,14 +16,14 @@ export const defaults = { perDay: 12, openDrafts: 3, failures: 2 }
 const remote = `https://github.com/${repository}.git`
 const day = 24 * 60 * 60 * 1000
 
-/** Paths from the single declared section of the approved text. Anything unclear yields a refusal. */
+/** Null means omitted; malformed explicit paths are never a discovery request. */
 export function declaredPaths(text) {
   const lines = text.split(/\r?\n/)
   const starts = lines.flatMap((line, i) => (line.trim() === `### ${pathsHeading}` ? [i] : []))
-  if (!starts.length) throw new ScopeError(`No "${pathsHeading}" section.`)
+  if (!starts.length) return null
   if (starts.length > 1) throw new ScopeError(`More than one "${pathsHeading}" section.`)
   const rest = lines.slice(starts[0] + 1)
-  const end = rest.findIndex((line) => line.startsWith('#'))
+  const end = rest.findIndex((line) => /^ {0,3}#{1,6}\s/.test(line))
   const paths = (end < 0 ? rest : rest.slice(0, end))
     .map((line) =>
       line
@@ -30,9 +31,9 @@ export function declaredPaths(text) {
         .replace(/^[-*] /, '')
         .replace(/^`(.*)`$/, '$1'),
     )
-    .filter((line) => line && line !== '_No response_')
-  if (!paths.length) throw new ScopeError(`The "${pathsHeading}" section is empty.`)
-  const invalid = paths.find((path) => !/^[\w@-][\w./@-]*$/.test(path))
+    .filter(Boolean)
+  if (!paths.length || (paths.length === 1 && paths[0] === '_No response_')) return null
+  const invalid = paths.find((path) => path === '_No response_' || !/^[\w@-][\w./@-]*$/.test(path))
   if (invalid) throw new ScopeError(`Not a repository path: ${invalid.slice(0, 80)}`)
   return [...new Set(paths.map((path) => path.replace(/\/+$/, '')))]
 }
@@ -149,19 +150,22 @@ async function select({ context, drafts, skipped }) {
     }
     let bound
     try {
-      const paths = declaredPaths((await context.read(selection)).text)
-      bound = await bindScope(selection, paths, context)
+      const scope = await context.read(selection)
+      const paths = declaredPaths(scope.text.split('\n').slice(1).join('\n'))
+      bound = bindSnapshot(selection, paths, scope, context.baseSha)
     } catch (error) {
       // Only a refusal of this issue is skipped; an unreadable source stops the wake.
       if (!(error instanceof ScopeError)) throw error
       skip(error.message)
       continue
     }
-    if (runs.some((run) => run.selection === selection && run.revision === bound.revision)) {
-      skip('this approved revision was already attempted', { tell: false })
+    const attempted = runs.find((run) => run.selection === selection && run.revision === bound.revision)
+    if (attempted) {
+      if (attempted.status !== 'waiting-scope')
+        skip('this approved revision was already attempted', { tell: false })
       continue
     }
-    if (drafts.some((run) => overlaps(run.paths, bound.paths))) {
+    if (bound.paths && drafts.some((run) => overlaps(run.paths, bound.paths))) {
       skip('its paths overlap an open factory draft', { waiting: true })
       continue
     }
@@ -170,12 +174,72 @@ async function select({ context, drafts, skipped }) {
   return null
 }
 
+class ScopeWait extends Error {}
+
+const draftOverlap = (draft, run) =>
+  draft.id !== run.id &&
+  (draft.selection === run.selection || (run.paths && overlaps(draft.paths, run.paths)))
+
+/** Recheck just before editing or publishing, including drafts opened since the wake. */
+export async function assertInferredAvailable({ db, directory }, run, api) {
+  if (paused(directory)) throw new ScopeWait('Dispatch is paused.')
+  for (const draft of listRuns(db)) {
+    if (draft.status !== 'published' || draft.pullClosed || !draftOverlap(draft, run)) continue
+    const pull = await api('GET', `/pulls/${draft.pull.number}`)
+    if (!pull || pull.state === 'open') throw new ScopeWait('Its paths overlap an open factory draft.')
+  }
+  if (paused(directory)) throw new ScopeWait('Dispatch is paused.')
+}
+
+/** Freezes scope before any write role can run. Never submit the same discovery twice. */
+export async function prepareInferred(context, id, { scout = discover, api }) {
+  const { db } = context
+  try {
+    let run = getRun(db, id)
+    await assertCurrent(run, context)
+    if (!run.paths) {
+      if (run.stage === 'discovering') {
+        throw new ScopeError('File discovery did not finish. Edit and reapprove the issue to try again.')
+      }
+      await assertInferredAvailable(context, run, api)
+      run = checkpoint(db, id, 'discovering')
+      const answer = await scout({ ...context, run })
+      const records = [...(run.records ?? []), answer.record]
+      checkpoint(db, id, 'discovering', { records })
+      if (answer.result.status === 'escalate')
+        throw new ScopeError('Discovery could not identify a safe scope.')
+      const paths = exactPaths(answer.result.paths, { source: context.source, baseSha: run.baseSha })
+      const bound = bindSnapshot(run.selection, paths, run, run.baseSha)
+      // The SQL claim key stays tied to the pending revision; the saved hash binds the resolved list.
+      run = checkpoint(db, id, 'scope-resolved', bound)
+      await assertCurrent(run, context)
+    }
+    await assertInferredAvailable(context, run, api)
+    checkpoint(db, id, run.stage)
+    return true
+  } catch (error) {
+    const run = getRun(db, id)
+    if (run.status === 'cancelled') return false
+    if (run.cancel) {
+      finish(db, id, 'cancelled', 'cancelled by operator')
+      return false
+    }
+    if (error instanceof ScopeWait) {
+      finish(db, id, 'waiting-scope', error.message)
+      return false
+    }
+    const result = error instanceof ScopeError || error.kind === 'output' ? 'needs-maintainer' : 'failed'
+    finish(db, id, result, `${error.kind ? `${error.kind}: ` : ''}${error.message}`.slice(0, 500))
+    return false
+  }
+}
+
 /**
  * One wake. `deps.base` proves the runtime is trusted and must run first; the publisher token is
  * read only afterwards.
  */
 export async function dispatch({ db, directory, source, env, fetcher }, deps) {
-  const { base, token, api: connect, preflight, drive, publish, verify, read, now = Date.now } = deps
+  const { base, token, api: connect, preflight, drive, publish, verify, read, scout, now = Date.now } = deps
   const skipped = []
   let reporter
   const report = (outcome, extra = {}) => {
@@ -196,7 +260,15 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   const baseSha = base(source, env)
   const publisher = token(env)
   const api = connect(publisher)
-  const context = { db, env, source, fetcher, baseSha, read: (selection) => read(selection, context) }
+  const context = {
+    db,
+    directory,
+    env,
+    source,
+    fetcher,
+    baseSha,
+    read: (selection) => read(selection, context),
+  }
   reporter = createReporter({ api, directory })
   const drafts = await openDrafts(db, api, verify, reporter)
 
@@ -204,7 +276,10 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   const stopAfter = (run) => {
     const since = readJson(file(directory, 'resumed'))?.at ?? 0
     const recent = scheduled()
-      .filter((item) => claimedAt(db, item.id) >= since && !['cancelled', 'active'].includes(item.status))
+      .filter(
+        (item) =>
+          claimedAt(db, item.id) >= since && !['cancelled', 'active', 'waiting-scope'].includes(item.status),
+      )
       .slice(-limits.failures)
     const auth = /^auth:|HTTP 401/.test(run.publishError ?? (run.status === 'failed' ? run.reason : ''))
     if (auth) pause(directory, `authentication failure in run ${run.id}`, now())
@@ -225,6 +300,7 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
         authorize: async () => {
           if (paused(directory)) throw new Error('Dispatch is paused.')
           await assertCurrent(run, context)
+          if (run.inferred) await assertInferredAvailable(context, run, api)
         },
       })
       // The PR number is saved first: a published run without one could not be checked again.
@@ -238,12 +314,31 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
         await showOutcome(reporter, getRun(db, id), { waiting: true })
         return report('paused', { run: id })
       }
+      if (error instanceof ScopeWait) return report('waiting-scope', { run: id, reason: error.message })
       if (error instanceof ScopeError) finish(db, id, 'needs-maintainer', error.message)
       else update(db, id, { patch: { publishError: error.message } })
       stopAfter(getRun(db, id))
       await showOutcome(reporter, getRun(db, id))
       return report('publish-refused', { run: id, reason: error.message })
     }
+  }
+
+  async function runClaimed(id) {
+    const run = getRun(db, id)
+    await showOutcome(reporter, run)
+    try {
+      if (!run.inferred || (await prepareInferred(context, id, { scout, api }))) {
+        await drive({ db, id, directory, source, env })
+      }
+    } catch (error) {
+      // The operator cancelled it; anything else leaves the run for recovery.
+      if (getRun(db, id).status !== 'cancelled') throw error
+    }
+    const result = getRun(db, id)
+    if (result.status === 'ready') return deliver(id)
+    stopAfter(result)
+    await showOutcome(reporter, result)
+    return report(result.status, { run: id, reason: result.reason })
   }
 
   const holder = listRuns(db).find((run) => run.status === 'active')
@@ -263,9 +358,25 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
 
   // A run that passed its checks but was not published, because of a pause or a killed service.
   const waiting = scheduled().find(
-    (run) => run.status === 'ready' && !run.publishError && !drafts.some((d) => overlaps(d.paths, run.paths)),
+    (run) => run.status === 'ready' && !run.publishError && !drafts.some((d) => draftOverlap(d, run)),
   )
   if (waiting) return deliver(waiting.id)
+
+  const held = scheduled().filter((run) => run.status === 'waiting-scope')
+  for (const run of held) {
+    if (drafts.some((draft) => draftOverlap(draft, run))) {
+      skipped.push({
+        issue: issueNumber(run.selection),
+        reason: 'its paths overlap an open factory draft',
+        tell: false,
+      })
+      continue
+    }
+    const check = await preflight(env, run.baseSha)
+    if (!check.ready) return report('not-ready', { problems: check.problems })
+    if (paused(directory)) return report('paused')
+    if (claimWaitingScope(db, run.id)) return runClaimed(run.id)
+  }
 
   const today = scheduled().filter((run) => claimedAt(db, run.id) > now() - day)
   if (today.length >= limits.perDay)
@@ -285,17 +396,7 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     ...bound,
     implementer: 'openai',
     scheduled: true,
+    inferred: bound.paths === null,
   })
-  await showOutcome(reporter, getRun(db, id))
-  try {
-    await drive({ db, id, directory, source, env })
-  } catch (error) {
-    // The operator cancelled it; anything else leaves the run for recovery.
-    if (getRun(db, id).status !== 'cancelled') throw error
-  }
-  const run = getRun(db, id)
-  if (run.status === 'ready') return deliver(id)
-  stopAfter(run)
-  await showOutcome(reporter, run)
-  return report(run.status, { run: id, reason: run.reason })
+  return runClaimed(id)
 }

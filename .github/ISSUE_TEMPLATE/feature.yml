@@ -32,6 +32,6 @@ body:
     id: files
     attributes:
       label: Files the change may touch
-      description: Optional. One repository path per line. The factory picks the issue up automatically only if this is filled in.
+      description: Optional. Enter one repository path per line, or leave this blank so the factory can identify files for an approved issue.
     validations:
       required: false

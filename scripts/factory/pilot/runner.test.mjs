@@ -30,9 +30,9 @@ function harness(t, ...outputs) {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const calls = []
   let restored = 0
-  const run = (provider) =>
+  const run = (provider, role = 'implementer') =>
     runRole(
-      { role: 'implementer', provider, prompt: 'task', workspace: dir, runDirectory: dir },
+      { role, provider, prompt: 'task', workspace: dir, runDirectory: dir },
       {
         env,
         restore: () => restored++,
@@ -57,6 +57,18 @@ test('pins provider, model, tools and mounts for a Pi run', async (t) => {
   assert.ok(options.timeoutMs > 0)
   assert.equal(spec.env.FACTORY_TOOL_MODE, 'write')
   assert.ok(!JSON.stringify(spec).includes('TOKEN'))
+})
+
+test('discovery has a bounded, read-only workspace and a strict result contract', async (t) => {
+  const result = { status: 'scoped', paths: ['README.md'] }
+  const { calls, run } = harness(t, answered(JSON.stringify(result)))
+  assert.deepEqual((await run('openai', 'discovery')).result, result)
+  const [{ spec, options }] = calls
+  assert.equal(spec.env.FACTORY_TOOL_MODE, 'read')
+  assert.ok(spec.readOnly.some(([, target]) => target === '/work'))
+  assert.ok(!spec.writable.some(([, target]) => target === '/work'))
+  assert.ok(options.timeoutMs < 900_000)
+  await assert.rejects(harness(t, answered(done)).run('openai', 'discovery'), { kind: 'output' })
 })
 
 test('falls back to Claude Code once, only for Anthropic start or auth failures', async (t) => {

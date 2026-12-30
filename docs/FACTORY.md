@@ -137,9 +137,11 @@ Every ten minutes, when enabled, dispatch takes the **oldest approved issue that
 
 ### What an issue needs
 
-The form field **Files the change may touch**, one repository path per line, for example `docs/TESTING.md`. The label approves those paths with the rest of the text. An issue without the field, or refused by the pilot policy, is skipped without any model call and listed in `dispatch-status`. The change-request and infrastructure forms are always refused by the policy.
+**Files the change may touch** is optional for scheduled issues. To set the edit scope yourself, give one repository path per line (for example `docs/TESTING.md`). Otherwise leave the field blank; do not enter instructions such as “find the files.” Malformed paths and issues refused by the text policy are skipped without a model call and listed in `dispatch-status`.
 
-Each approved revision is attempted once, whatever happened: published, blocked, failed or cancelled. To try again, edit the issue and add `factory:ready` again.
+For an approved issue with no paths, one read-only model pass inspects the pinned base and proposes exact files, including any needed tests. The coordinator validates and freezes the list before implementation. `pilot status <run>` shows the approved edit scope and whether it was inferred. The implementer cannot expand it. `factory:ready` approves discovery and draft publication under the same low-risk policy, not unrestricted editing. Manual `pilot start` still requires `--path`. Behavior changes still require an accepted OpenSpec change.
+
+Each approved revision is attempted once, including discovery, which counts toward the daily run limit. If discovery cannot establish a safe scope or does not finish, edit the issue (optionally with explicit paths) and add `factory:ready` again. Recovery after a scope was saved reuses it.
 
 ### Limits and pause
 
@@ -149,9 +151,9 @@ Each approved revision is attempted once, whatever happened: published, blocked,
 | `FACTORY_DISPATCH_MAX_DRAFTS`   | 3       | open factory drafts, including manual ones      |
 | `FACTORY_DISPATCH_MAX_FAILURES` | 2       | consecutive failed runs before it pauses itself |
 
-It also pauses after any authentication failure, and skips an issue whose paths overlap an open draft. One run at a time: while a run is active or interrupted, dispatch starts nothing and never recovers it for you.
+It also pauses after any authentication failure. If explicit paths overlap an open draft, dispatch skips the issue for now. If discovery finds an overlap, the run waits with its file list saved and the worker slot free, so other issues can proceed. It rechecks approval and overlap before continuing. While a run is active or interrupted, dispatch starts nothing else and never recovers it for you.
 
-`pilot pause` stops new runs and publication, including a run in progress: that run finishes its checks, stays `ready` and is published after `pilot resume`. A publication refused for another reason (ruleset, host build, GitHub error) is not retried; fix the cause and use `pilot publish`.
+`pilot pause` stops new runs and publication. If discovery is in progress, it saves the file list and waits before implementation. If implementation already started, the run finishes its checks, stays `ready` and is published after `pilot resume`. A publication refused for another reason (ruleset, host build, GitHub error) is not retried; fix the cause and use `pilot publish`.
 
 After you merge one draft, the others are behind `main` and the ruleset asks you to update them. The new head is not covered by the factory's review, so `verify` reports `incomplete`; read what the update brought in before merging.
 
@@ -199,7 +201,7 @@ An approved issue shows what the factory is doing: **one `factory:…` status la
 | Label                      | Meaning                                                                     |
 | -------------------------- | --------------------------------------------------------------------------- |
 | `factory:skipped`          | not picked up; the comment says why and what to change                      |
-| `factory:in-progress`      | a run is working, or is checked and waiting while the factory is paused     |
+| `factory:in-progress`      | a run is working or waiting for an overlap or pause to clear                |
 | `factory:draft-ready`      | the draft is linked in the comment; CI still decides whether it is verified |
 | `factory:needs-maintainer` | the run stopped, was interrupted, or publishing was refused                 |
 | `factory:failed`           | a runner or provider error; recover after fixing it                         |

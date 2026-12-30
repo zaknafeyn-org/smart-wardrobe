@@ -34,16 +34,23 @@ export default function (pi) {
         results.push({ error: !!last.isError, text: last.content.map((part) => part.text ?? '').join('') })
       }
       const call = script[step++]
+      const reply = () => {
+        if (process.env.FACTORY_TOOL_MODE === 'read') {
+          const [list, absolute, link, write, shell] = results
+          const confined =
+            /README\.md/.test(list.text) && absolute.error && link.error && write.error && shell.error
+          return confined
+            ? { status: 'scoped', paths: ['README.md'] }
+            : { status: 'escalate', reason: 'Unexpected file tool result.' }
+        }
+        return { status: 'done', summary: JSON.stringify(results), behaviorChange: false }
+      }
       const content = call
         ? [{ type: 'toolCall', id: `call-${step}`, name: call[0], arguments: call[1] }]
         : [
             {
               type: 'text',
-              text: JSON.stringify({
-                status: 'done',
-                summary: JSON.stringify(results),
-                behaviorChange: false,
-              }),
+              text: JSON.stringify(reply()),
             },
           ]
       const message = {

@@ -126,6 +126,18 @@ export function cancel(db, id) {
   return 'cancelled'
 }
 
+/** Reclaim an automatically deferred scope without recording a second attempt. */
+export function claimWaitingScope(db, id) {
+  const result = db
+    .prepare(
+      `UPDATE runs SET status = 'active', claim = 1, pid = ?, cancel = 0
+    WHERE id = ? AND status = 'waiting-scope'`,
+    )
+    .run(process.pid, id)
+  if (result.changes) note(db, id, 'scope-resumed', 'reclaimed waiting scope')
+  return Boolean(result.changes)
+}
+
 /** Deliberate takeover of an interrupted or failed run. The caller restarts from the checkpoint. */
 export function recover(db, id) {
   const run = getRun(db, id)

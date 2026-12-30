@@ -32,6 +32,6 @@ body:
     id: files
     attributes:
       label: Files the change may touch
-      description: Optional. One repository path per line. The factory picks the issue up automatically only if this is filled in.
+      description: Optional. Enter one repository path per line for the maintainer. Infrastructure changes are not eligible for automatic dispatch.
     validations:
       required: false

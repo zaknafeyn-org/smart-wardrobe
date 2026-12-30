@@ -10,7 +10,7 @@ Deliver behavior changes from approved issues as a draft that carries its own re
 For an approved issue that changes behavior, the factory SHALL write an OpenSpec change that passes strict validation before implementing it, without waiting for a separate approval.
 
 #### Scenario: An improvement issue
-- **WHEN** an approved issue asks for different behavior inside its declared paths
+- **WHEN** an approved issue asks for different behavior inside its resolved edit scope
 - **THEN** the draft contains the proposal, spec delta, tasks, code and tests.
 
 #### Scenario: The scope is unclear

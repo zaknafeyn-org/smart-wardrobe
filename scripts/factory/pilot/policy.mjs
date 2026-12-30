@@ -28,13 +28,19 @@ export function pathProblem(path) {
 
 const within = (path, scope) => path === scope || path.startsWith(`${scope.replace(/\/$/, '')}/`)
 
-/** Classifies the plan: the request text plus the paths the operator declared. */
-export function classifyPlan(text, paths) {
+/** Classifies the request independently of its file scope. */
+export function classifyRequest(text) {
   const reasons = []
   if (!text?.trim()) reasons.push('request is empty')
   if (text?.length > limits.requestChars) reasons.push('request is too long to classify')
   const word = text?.match(sensitiveText)?.[0]
   if (word) reasons.push(`request mentions a sensitive topic: "${word}"`)
+  return reasons
+}
+
+/** Classifies the request and a nonempty file scope. */
+export function classifyPlan(text, paths) {
+  const reasons = classifyRequest(text)
   if (!paths?.length) reasons.push('no paths were declared')
   for (const path of paths ?? []) {
     // A declared directory is judged by a representative file inside it.
@@ -48,7 +54,7 @@ export function classifyPlan(text, paths) {
 }
 
 /** Classifies the actual diff. Entries come from `git diff --raw --numstat`. */
-export function classifyDiff(changes, declared) {
+export function classifyDiff(changes, declared, { exact = false } = {}) {
   const reasons = []
   if (!changes.length) reasons.push('the change is empty')
   if (changes.length > limits.files) reasons.push(`more than ${limits.files} files changed`)
@@ -56,7 +62,9 @@ export function classifyDiff(changes, declared) {
   for (const { path, status, mode, added, removed } of changes) {
     const problem = pathProblem(path)
     if (problem) reasons.push(`${path}: ${problem}`)
-    if (!declared.some((scope) => within(path, scope))) reasons.push(`${path}: outside the declared paths`)
+    if (!declared.some((scope) => (exact ? path === scope : within(path, scope)))) {
+      reasons.push(`${path}: outside the declared paths`)
+    }
     if (!['A', 'M'].includes(status)) reasons.push(`${path}: deletions and renames need a maintainer`)
     if (mode !== '100644') reasons.push(`${path}: symlinks and executable files are not allowed`)
     if (added === null) reasons.push(`${path}: binary file`)

@@ -7,7 +7,7 @@ import { openState, submit } from '../state.mjs'
 import { issueSource } from './fixtures/issue.mjs'
 import { changes, checkout, commit, git } from './git.mjs'
 import { classifyDiff, classifyPlan } from './policy.mjs'
-import { assertCurrent, bindScope } from './scope.mjs'
+import { assertCurrent, bindScope, bindSnapshot } from './scope.mjs'
 
 const env = { FACTORY_GITHUB_TOKEN: 'fixture', FACTORY_MAINTAINERS: 'maintainer' }
 const paths = ['apps/web/src/grid']
@@ -42,6 +42,22 @@ test('refuses sensitive or unclassifiable plans', async () => {
   }
   assert.deepEqual(classifyPlan('Fix a typo', ['docs/TESTING.md', 'packages/domain/src']), [])
   assert.notDeepEqual(classifyPlan('Fix a typo', []), [])
+})
+
+test('only scheduled discovery can defer paths; issue content still passes text policy', async () => {
+  const scope = { text: 'Fix a typo\n\n### Compatibility and migration impact\n\nNone.', revision: 'one' }
+  const pending = bindSnapshot('issue:1', null, scope, 'base')
+  assert.equal(pending.paths, null)
+  assert.equal(pending.text, scope.text)
+  assert.throws(
+    () => bindSnapshot('issue:1', null, { ...scope, text: `${scope.text}\nAdd a migration.` }, 'base'),
+    /sensitive topic/,
+  )
+  assert.throws(
+    () => bindSnapshot('issue:1', null, { ...scope, text: 'Permission fixes' }, 'base'),
+    /sensitive/,
+  )
+  await assert.rejects(bind({}, { paths: [] }), /no paths were declared/)
 })
 
 test('local submissions must exist, and OpenSpec changes must be active at the base', async (t) => {

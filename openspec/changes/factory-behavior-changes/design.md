@@ -12,12 +12,12 @@
 
 ## Decisions
 
-- **A planning step** runs when declared paths include anything but documentation. The coordinator creates `openspec/changes/factory-issue-<n>/` with the pinned CLI; the planner, on the implementer's provider so the reviewer stays independent, can write only there. It may answer "no behavior change" and write nothing, or escalate.
+- **A planning step** runs when the resolved edit scope includes anything but documentation. Resolve explicit or inferred paths first when `factory-infer-issue-paths` is available. The coordinator creates `openspec/changes/factory-issue-<n>/` with the pinned CLI; the planner, on the implementer's provider so the reviewer stays independent, can write only there. It may answer "no behavior change" and write nothing, or escalate.
 - **The issue approval is the acceptance.** The maintainer asked for no separate approval; the merge remains the decision on both spec and code. An edit to the issue still invalidates the run.
-- **Its own directory is exempt** from the 10-file and 300-line limits, but capped separately. Everything else keeps the current policy and the declared paths, so an issue must list test and translation locations too, for example the feature folder, `apps/web/src/locales` and `apps/web/e2e`.
+- **Its own directory is exempt** from the 10-file and 300-line limits, but capped separately. Everything else keeps the current policy and resolved edit scope, which must cover tests and translations when needed. Explicit scopes may name directories, but inferred scopes list exact files.
 - **Formatting by the coordinator:** run the repository's formatter on changed files in the no-network sandbox before committing. Agent-written code otherwise fails `format`.
 - **One repair round** with the failing output, then review and checks again on the new head.
-- **Word filter:** ignore the issue forms' own headings; still judge everything the reporter typed.
+- **Word filter:** ignore the issue forms' fixed headings as needed, building on the exact compatibility heading handling in `factory-infer-issue-paths`. Still judge everything the reporter typed.
 
 ## Risks / Trade-offs
 
