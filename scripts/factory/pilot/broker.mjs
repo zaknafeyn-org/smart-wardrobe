@@ -134,6 +134,12 @@ export function publishable(run, confirm) {
   if (review?.head !== run.head || review.verdict !== 'pass' || review.provider !== other(run.implementer)) {
     throw new PublishError('No passing independent review for this head.')
   }
+  if (
+    review.findings.some(({ severity }) => severity === 'blocker') ||
+    (run.plan && review.specVerdict !== 'pass')
+  ) {
+    throw new PublishError('The review has blockers or the generated specification was not approved.')
+  }
   if (checks?.head !== run.head || !checks.results.length || checks.results.some((result) => !result.ok)) {
     throw new PublishError('Acceptance checks are missing or failing for this head.')
   }
@@ -149,6 +155,12 @@ export function describe(run) {
     issue ? `Closes #${issue[1]}` : 'Source: local maintainer submission.',
     `Base \`${run.baseSha}\`, head \`${run.head}\`.`,
     `Implementer: ${run.implementer}. Independent review: ${run.review.provider} ${run.review.model} via ${run.review.cli}, ${run.review.verdict}.`,
+    ...(run.plan
+      ? [
+          `OpenSpec: \`openspec/changes/${run.plan.name}\`. Independent specification review: ${run.review.specVerdict}. Review the specification before the code.`,
+        ]
+      : []),
+    ...(run.repairFrom ? ['One local repair was made. Review and acceptance were rerun on this head.'] : []),
     findings.join('\n') || 'No review findings.',
     `Local acceptance on a fresh checkout: ${run.checks.results.map((r) => `${r.name} ${r.ok ? 'passed' : 'failed'}`).join(', ')}.`,
     'Not verified until GitHub `ci` succeeds for this head. No physical-device or hosted checks were run.',

@@ -92,7 +92,13 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 `factory-infer-issue-paths`, 2026-12-30: implemented locally. Factory suite on Node 22.18.0: 69 passed, 0 skipped. The scripted dispatch fixture took a pathless issue through a read-only discovery pass, implementation, independent review and a draft; separate cases checked exact diff scope, pause, draft overlap, recovery, approval changes and usage limits. The real Pi sandbox with a scripted provider also verified that discovery can read tracked workspace files but cannot write. Strict OpenSpec validation and changed-file formatting checks passed.
 
-No live issue, model provider, publisher or service was exercised. Next: review the change and, after maintainer-approved integration, update the dedicated checkout and verify a deliberately approved pathless issue. #26 also needs the separate behavior-change workflow; file discovery alone does not lift that gate.
+Host rollout, 2026-12-30: PR #27 passed required CI and merged as `4934a77`. The dedicated dispatch checkout fast-forwarded to that commit, both installed units matched the checkout, and the timer was enabled. Preflight ran in a systemd user unit with the service environment and reported `ready: true`; missing issue-status labels and an HTTP 403 on the status permission probe remain non-blocking warnings. No manual dispatch was started. At the 11:25 CET scheduled wake, #26 entered run `9c64486a-cb21`: discovery inferred four exact files and implementation ran, then the run stopped at `needs-maintainer` because it changed behavior without an accepted OpenSpec change. No draft was published. Next: implement the separate `factory-behavior-changes` workflow before retrying #26.
+
+## Factory behavior changes
+
+`factory-behavior-changes`, 2026-12-30: implementation and fixture verification complete (tasks 1.1–2.2); **3.1 live pending**. The Factory suite passed on Node 22.18.0 (78 passed, 0 skipped), including the Pi sandbox with a scripted provider and a fixture that took a pathless behavior issue through spec planning, independent review and draft publication. Tests covered frozen scope, removed or invalid requirements, overreaching proposals and the single repair round. The pinned OpenSpec scaffold, strict validation, delta inspection and Prettier also ran successfully in the coordinator sandbox using a temporary checkout. No real model provider or live draft was exercised by this change.
+
+Next: review and merge the Factory PR, fast-forward the dedicated dispatch checkout, and verify one approved improvement with usage and CI evidence. #26’s previous revision was already attempted; edit and reapprove it if selected for that live run. Do not merge the resulting Factory draft as part of the test.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 

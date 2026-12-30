@@ -10,6 +10,9 @@ export default function (pi) {
     ['write_file', { path: 'docs/note.md', content: 'written by the fixture\n' }],
     ['bash', { command: 'id' }],
   ]
+  const planDirectory = process.env.FACTORY_WRITE_SCOPE
+  if (planDirectory)
+    script.push(['write_file', { path: `${planDirectory}/proposal.md`, content: '# Proposal\n' }])
   let step = 0
   const results = []
   const model = {
@@ -35,6 +38,19 @@ export default function (pi) {
       }
       const call = script[step++]
       const reply = () => {
+        if (planDirectory) {
+          const [list, absolute, link, write, shell, plan] = results
+          const confined =
+            /README\.md/.test(list.text) &&
+            absolute.error &&
+            link.error &&
+            write.error &&
+            shell.error &&
+            !plan.error
+          return confined
+            ? { status: 'planned' }
+            : { status: 'escalate', reason: 'Unexpected file tool result.' }
+        }
         if (process.env.FACTORY_TOOL_MODE === 'read') {
           const [list, absolute, link, write, shell] = results
           const confined =

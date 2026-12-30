@@ -16,6 +16,7 @@ export function evaluate(run, pull, ciRuns) {
   } else if (review.verdict !== 'pass' || review.findings.some((f) => f.severity === 'blocker')) {
     reasons.push('the review has blockers')
   }
+  if (run.plan && review?.specVerdict !== 'pass') reasons.push('no passing specification review')
   if (checks?.head !== head || !checks.results.length) reasons.push('no acceptance evidence for this head')
   else reasons.push(...checks.results.filter((r) => !r.ok).map((r) => `acceptance ${r.name} failed`))
 

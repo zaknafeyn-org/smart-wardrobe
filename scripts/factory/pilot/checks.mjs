@@ -53,6 +53,31 @@ function install(work) {
   )
 }
 
+/** Run only pinned coordinator tools from an unchanged base, with no egress or credentials. */
+export function coordinatorTools(trusted, { prepare = install, exec = runSandboxed } = {}) {
+  let installed = false
+  return async (work, tool, args) => {
+    if (!['openspec', 'prettier'].includes(tool)) throw new Error('Unknown coordinator tool.')
+    if (!installed) {
+      prepare(trusted)
+      installed = true
+    }
+    return exec(
+      {
+        readOnly: [
+          [dirname(dirname(process.execPath)), '/opt/node'],
+          [trusted, '/tooling'],
+        ],
+        writable: [[work, '/work']],
+        cwd: '/work',
+        env: { CI: '1', OPENSPEC_TELEMETRY: '0' },
+      },
+      [`/tooling/node_modules/.bin/${tool}`, ...args],
+      { timeoutMs: 120_000 },
+    )
+  }
+}
+
 export async function runChecks(work, { prepare = install, exec = runSandboxed } = {}) {
   let home
   try {

@@ -124,7 +124,12 @@ export const tools = [
 ]
 
 /** Tools for a role, with a call budget. Writers exist only when the environment allows them. */
-export function toolset({ FACTORY_WORKSPACE: root, FACTORY_TOOL_MODE: mode, FACTORY_TOOL_BUDGET: budget }) {
+export function toolset({
+  FACTORY_WORKSPACE: root,
+  FACTORY_TOOL_MODE: mode,
+  FACTORY_TOOL_BUDGET: budget,
+  FACTORY_WRITE_SCOPE: scope,
+}) {
   if (!root) throw new Error('FACTORY_WORKSPACE is required.')
   let left = Number(budget) || 0
   return tools
@@ -135,6 +140,11 @@ export function toolset({ FACTORY_WORKSPACE: root, FACTORY_TOOL_MODE: mode, FACT
       parameters: tool.parameters,
       call(args) {
         if (left-- <= 0) throw new Error('Tool budget exhausted. Return your final answer now.')
+        if (scope && tool.writes) {
+          const base = confine(root, scope)
+          if (!confine(root, args.path).startsWith(`${base}${sep}`))
+            throw new Error('Path is outside the write scope.')
+        }
         return tool.run(root, args)
       },
     }))

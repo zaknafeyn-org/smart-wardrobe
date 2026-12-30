@@ -6,3 +6,4 @@ export const implemented = (files = { 'docs/GUIDE.md': 'Wardrobe\n' }) => ({
 export const passed = {
   result: { status: 'reviewed', verdict: 'pass', behaviorChange: false, findings: [] },
 }
+export const specPassed = { result: { ...passed.result, behaviorChange: true, specVerdict: 'pass' } }

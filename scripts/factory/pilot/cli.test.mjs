@@ -9,6 +9,7 @@ import { main } from './cli.mjs'
 import { implemented, passed } from './fixtures/answers.mjs'
 import { issueSource } from './fixtures/issue.mjs'
 import { git } from './git.mjs'
+import { planTool } from './fixtures/planning.mjs'
 import { execute } from './orchestrate.mjs'
 
 test('an operator takes an issue and a manual request to drafts; polling is untouched', async (t) => {
@@ -40,7 +41,8 @@ test('an operator takes an issue and a manual request to drafts; polling is unto
     source,
     host: () => {},
     base: () => git(['-C', source, 'rev-parse', 'HEAD']).trim(),
-    run: (context) => execute(context, { role, checks: async () => [{ name: 'lint', ok: true }] }),
+    run: (context) =>
+      execute(context, { role, tool: planTool, checks: async () => [{ name: 'lint', ok: true }] }),
     fetcher: (...args) => issueSource(issue)(...args),
     api: (token) => {
       assert.equal(token, 'secret-fixture')
