@@ -4,6 +4,7 @@ import type { DictionaryEntry } from '../dictionaries'
 import type { Category } from '../categories'
 import { activeFilterCount, resetFilters, toggleIn } from './filters'
 import { CategorySelects, CheckGroup } from './ItemFields'
+import { paletteSwatches } from './palette-swatches'
 import { PALETTE, SEASONS, type ItemFilters } from './use-items'
 
 export function FilterSheet({
@@ -58,7 +59,13 @@ export function FilterSheet({
         />
         <CheckGroup
           legend={t('clothes.fields.palette')}
-          options={PALETTE.map((p) => ({ value: p, label: t(`clothes.palette.${p}`) }))}
+          options={PALETTE.map((p) => ({
+            value: p,
+            label: t(`clothes.palette.${p}`),
+            swatch: paletteSwatches[p],
+            swatchOnly: true,
+            round: p === 'multicolor',
+          }))}
           value={filters.palette}
           onToggle={(p) => set({ palette: toggleIn(filters.palette, p) })}
         />

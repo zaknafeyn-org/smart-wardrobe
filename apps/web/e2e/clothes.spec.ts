@@ -103,6 +103,76 @@ test.describe('150 items: filter, load more, inspect, return', () => {
   })
 })
 
+test('common color filters use named swatches and still combine with seasons', async ({ page }) => {
+  const who = await newMember('colorfilters')
+  await openWithItems(page, who, 4, {
+    beforeReload: (owner) =>
+      withDb(async (db) => {
+        await db.query(
+          `update public.clothing_items as item
+           set palette_key = fixture.color, seasons = array[fixture.season]
+           from (values ('Item 001', 'blue', 'spring'), ('Item 002', 'multicolor', 'spring'),
+                        ('Item 003', 'blue', 'summer'), ('Item 004', 'red', 'spring'))
+             as fixture(name, color, season)
+           where item.owner = $1 and item.name = fixture.name`,
+          [owner],
+        )
+      }),
+  })
+  await expect(cards(page)).toHaveCount(4)
+
+  const openFilters = () => page.getByRole('button', { name: /^Filters(?: \(\d+\))?$/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Filters' })
+  const showResults = () => dialog.getByRole('button', { name: 'Show results' }).click()
+  const color = (name: string) => dialog.getByRole('checkbox', { name, exact: true })
+  await openFilters()
+  for (const name of ['Blue', 'Multicolor']) {
+    const checkbox = color(name)
+    const option = dialog.getByTitle(name, { exact: true })
+    const swatch = option.locator('input[type="checkbox"] + span[aria-hidden="true"]')
+    await expect(checkbox).toBeVisible()
+    await expect(checkbox).not.toBeChecked()
+    await expect(option.getByRole('checkbox', { name, exact: true })).toBeVisible()
+    await expect(option.getByText(name, { exact: true })).toHaveCSS('clip', 'rect(0px, 0px, 0px, 0px)')
+    await expect(swatch).toBeVisible()
+    const swatchBox = (await swatch.boundingBox())!
+    const checkboxBox = (await checkbox.boundingBox())!
+    expect(swatchBox.width).toBe(swatchBox.height)
+    expect(swatchBox.x).toBeGreaterThanOrEqual(checkboxBox.x + checkboxBox.width)
+    await expect(swatch).toHaveClass(name === 'Blue' ? /\brounded-sm\b/ : /\brounded-full\b/)
+    await expect(swatch).toHaveCSS('background-image', name === 'Blue' ? 'none' : /^conic-gradient\(/)
+    if (name === 'Blue') await expect(swatch).toHaveCSS('background-color', 'rgb(47, 116, 208)')
+  }
+
+  const expectItems = async (...numbers: string[]) => {
+    await expect(cards(page)).toHaveCount(numbers.length)
+    for (const number of numbers) {
+      await expect(cards(page).and(page.getByRole('button', { name: `Open Item ${number}` }))).toBeVisible()
+    }
+  }
+  await color('Blue').check()
+  await showResults()
+  await expectItems('001', '003')
+
+  await openFilters()
+  await expect(color('Blue')).toBeChecked()
+  await color('Multicolor').check()
+  await showResults()
+  await expectItems('001', '002', '003')
+
+  await openFilters()
+  await dialog.getByRole('checkbox', { name: 'Spring', exact: true }).check()
+  await showResults()
+  await expectItems('001', '002')
+
+  await openFilters()
+  await dialog.getByRole('button', { name: 'Reset filters', exact: true }).click()
+  await expect(color('Blue')).not.toBeChecked()
+  await expect(color('Multicolor')).not.toBeChecked()
+  await showResults()
+  await expectItems('001', '002', '003', '004')
+})
+
 test('rapid filter changes: a slow response of an old filter never shows or appends', async ({ page }) => {
   const who = await newMember('rapid')
   const { owner } = await openWithItems(page, who, 100, { batch: 25 })
