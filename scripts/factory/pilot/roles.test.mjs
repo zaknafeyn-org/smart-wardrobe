@@ -39,3 +39,16 @@ test('refuses ambiguous or invalid replies', () => {
     assert.throws(() => parseResult('reviewer', reply), reply)
   }
 })
+
+test('discovery and the planner may ask one to three questions; other roles may not', () => {
+  const asking = (questions) => JSON.stringify({ status: 'needs-info', questions })
+  for (const role of ['discovery', 'planner']) {
+    assert.equal(parseResult(role, asking(['a?', 'b?'])).questions.length, 2)
+    for (const bad of [undefined, 'a?', [], [''], [1], ['a', 'b', 'c', 'd']]) {
+      assert.throws(() => parseResult(role, asking(bad)))
+    }
+  }
+  for (const role of ['implementer', 'reviewer', 'architect']) {
+    assert.throws(() => parseResult(role, asking(['a?'])))
+  }
+})

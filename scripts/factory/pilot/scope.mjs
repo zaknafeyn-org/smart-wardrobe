@@ -7,15 +7,18 @@ export class ScopeError extends Error {}
 
 const hash = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
-/** Reads the current approval and content of one issue. Missing or contradictory evidence refuses. */
-export async function readIssue(number, env, fetcher = fetch) {
-  const source = github(env.FACTORY_GITHUB_TOKEN, {
+const issueSource = (env, fetcher = fetch) =>
+  github(env.FACTORY_GITHUB_TOKEN, {
     fetcher,
     maintainers: (env.FACTORY_MAINTAINERS || '')
       .split(',')
       .map((name) => name.trim())
       .filter(Boolean),
   })
+
+/** Reads the current approval and content of one issue. Missing or contradictory evidence refuses. */
+export async function readIssue(number, env, fetcher) {
+  const source = issueSource(env, fetcher)
   const approval = await source.detail(number)
   if (approval.disposition !== 'ready') {
     throw new ScopeError(`Issue #${number} is not authorized (${approval.disposition}).`)
@@ -67,9 +70,16 @@ function policyText(selection, text) {
   return [title, ...lines.filter((line) => line !== '### Compatibility and migration impact')].join('\n')
 }
 
+export const readComments = (number, { env, fetcher }) => issueSource(env, fetcher).comments(number)
+
+const scopeHash = (selection, { revision, text }, paths, answers) =>
+  hash(repository, selection, revision, text, paths, ...(answers?.length ? [answers] : []))
+
 /** Binds an already-read snapshot; null is reserved for pending scheduled discovery. */
 export function bindSnapshot(selection, paths, scope, baseSha) {
-  const text = policyText(selection, scope.text)
+  const answers = scope.answers ?? []
+  const replies = answers.flatMap(({ comments }) => comments.map(({ body }) => body))
+  const text = [policyText(selection, scope.text), ...replies].join('\n')
   const reasons = paths === null ? classifyRequest(text) : classifyPlan(text, paths)
   if (reasons.length) throw new ScopeError(`Refer to a maintainer: ${reasons.join('; ')}`)
   return {
@@ -80,7 +90,8 @@ export function bindSnapshot(selection, paths, scope, baseSha) {
     text: scope.text,
     change: scope.change ?? null,
     revision: scope.revision,
-    scopeHash: hash(repository, selection, scope.revision, scope.text, paths),
+    answers,
+    scopeHash: scopeHash(selection, scope, paths, answers),
   }
 }
 
@@ -92,7 +103,14 @@ export async function bindScope(selection, paths, context) {
 /** Rechecks authorization and content against what the run was bound to. */
 export async function assertCurrent(bound, context) {
   const scope = await readScope(bound.selection, { ...context, baseSha: bound.baseSha })
-  if (hash(repository, bound.selection, scope.revision, scope.text, bound.paths) !== bound.scopeHash) {
+  if (scopeHash(bound.selection, scope, bound.paths, bound.answers) !== bound.scopeHash) {
     throw new ScopeError('The approved scope changed. Start a new run after it is approved again.')
+  }
+  if (!bound.answers?.length) return
+  const current = await readComments(Number(bound.selection.split(':')[1]), context)
+  const unchanged = ({ id, body, editedAt }) =>
+    current.some((c) => c.trusted && c.id === id && c.body === body && c.editedAt === editedAt)
+  if (!bound.answers.every(({ comments }) => comments.every(unchanged))) {
+    throw new ScopeError('An answer this run used was changed or deleted.')
   }
 }

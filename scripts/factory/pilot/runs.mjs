@@ -126,15 +126,19 @@ export function cancel(db, id) {
   return 'cancelled'
 }
 
-/** Reclaim an automatically deferred scope without recording a second attempt. */
-export function claimWaitingScope(db, id) {
-  const result = db
-    .prepare(
-      `UPDATE runs SET status = 'active', claim = 1, pid = ?, cancel = 0
-    WHERE id = ? AND status = 'waiting-scope'`,
-    )
-    .run(process.pid, id)
-  if (result.changes) note(db, id, 'scope-resumed', 'reclaimed waiting scope')
+/** Reclaims a run resting in `status` without recording a second attempt. */
+export function claimWaiting(db, id, status) {
+  let result
+  try {
+    result = db
+      .prepare(
+        "UPDATE runs SET status = 'active', claim = 1, pid = ?, cancel = 0 WHERE id = ? AND status = ?",
+      )
+      .run(process.pid, id, status)
+  } catch {
+    throw new RunError('Another pilot run holds the single worker slot.')
+  }
+  if (result.changes) note(db, id, getRun(db, id).stage, `resumed from ${status}`)
   return Boolean(result.changes)
 }
 

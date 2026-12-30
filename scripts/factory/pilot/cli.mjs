@@ -20,6 +20,7 @@ import {
 import { verify } from './evidence.mjs'
 import { fetchBase, git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
+import { answerFor, resumeAnswered } from './questions.mjs'
 import { providers } from './roles.mjs'
 import { cancel, createRun, events, finish, getRun, listRuns, openRuns, recover, update } from './runs.mjs'
 import { checkHost } from './sandbox.mjs'
@@ -123,6 +124,8 @@ const summary = (run) => ({
   evidence: run.evidence,
   scheduled: run.scheduled,
   publishError: run.publishError,
+  question: run.question ?? undefined,
+  answers: run.answers?.length || undefined,
 })
 
 export async function main(argv, env, deps = {}) {
@@ -174,15 +177,24 @@ export async function main(argv, env, deps = {}) {
       return null
     }
   }
-  const drives = (id) => drive({ db, id, directory, source, env })
   const driveAndShow = async (id) => {
     const status = issueNumber(getRun(db, id).selection) ? reporter() : null
     await outcome(status, getRun(db, id))
     try {
-      return await drives(id)
+      return await drive({ db, id, directory, source, env, onStage: (run) => outcome(status, run) })
     } finally {
       await outcome(status, getRun(db, id))
     }
+  }
+  /** Continues a run whose question was answered. Dispatch does this by itself for scheduled runs. */
+  const takeAnswer = async (id) => {
+    const answer = await answerFor({ ...context, baseSha: base(source) }, getRun(db, id))
+    if (!answer.bound) {
+      await outcome(reporter(), getRun(db, id))
+      throw new Error(answer.stopped ?? 'No maintainer has answered the question on the issue yet.')
+    }
+    if (!resumeAnswered(db, id, answer.bound)) throw new Error('The run is no longer waiting for an answer.')
+    return getRun(db, id)
   }
   try {
     if (command === 'pause') {
@@ -231,7 +243,8 @@ export async function main(argv, env, deps = {}) {
     }
     if (command === 'recover') {
       host()
-      const run = recover(db, subject)
+      const answered = getRun(db, subject).status === 'waiting-answer'
+      const run = answered ? await takeAnswer(subject) : recover(db, subject)
       if (run.inferred) {
         const proceed = await prepareInferred({ ...context, directory }, subject, {
           scout,

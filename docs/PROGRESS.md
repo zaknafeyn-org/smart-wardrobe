@@ -88,6 +88,14 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 `factory-issue-status`, 2026-12-29: tasks 1.1–1.3 done, **2.1 (live) pending**. Fixture tests cover the broker refusals, one comment and label per issue, no repeats, closed drafts and status failures. Live: `preflight` with the token before Issues write reported the five missing labels and HTTP 403 on the no-op permission probe, and stayed ready. Nothing was written to any issue.
 
+Set-up check, 2026-12-30: all status labels exist, and the publisher token can now write issues (removing an absent label from closed #26 answered 404, where it answered 403 before; nothing changed). 2.1 still needs a skipped issue and a successful run.
+
+## Factory issue questions
+
+`factory-issue-questions`, 2026-12-30: tasks 1.1–3.2 done, **4.1 (live) pending**. Discovery and the planner can ask a maintainer on the issue; the answer joins the approved scope and the same run resumes. Factory suite on Node 22.18.0: 87 passed, 0 skipped, including Pi in the sandbox with a scripted provider. Fixtures cover both askers, the round limit, a failed post, strangers and foreign edits, the text policy, changed or deleted answers, issue edits and withdrawal, operator runs, step wording and the label after a merge. The new comments query was accepted by GitHub with the read-only token, but only for issues without comments. No real model has asked a question yet.
+
+Next: review and merge, fast-forward the dispatch checkout, then approve an issue that leaves out a needed detail and answer its question.
+
 ## Factory optional issue paths
 
 `factory-infer-issue-paths`, 2026-12-30: implemented locally. Factory suite on Node 22.18.0: 69 passed, 0 skipped. The scripted dispatch fixture took a pathless issue through a read-only discovery pass, implementation, independent review and a draft; separate cases checked exact diff scope, pause, draft overlap, recovery, approval changes and usage limits. The real Pi sandbox with a scripted provider also verified that discovery can read tracked workspace files but cannot write. Strict OpenSpec validation and changed-file formatting checks passed.

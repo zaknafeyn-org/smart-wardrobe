@@ -7,9 +7,26 @@ export function tracker({ existing = null } = {}) {
     return issues.get(number)
   }
   let nextId = 1
+  const node = ({ id, body, by = 'publisher', editor = null, editedAt = null, author_association }) => ({
+    id: `C_${id}`,
+    author: { login: by },
+    authorAssociation: author_association,
+    body,
+    createdAt: '2026-01-01T00:00:00Z',
+    lastEditedAt: editedAt,
+    editor: editor && { login: editor },
+  })
   return {
     of,
     writes,
+    /** A comment by someone other than the factory. */
+    reply(number, body, { by = 'maintainer', association = 'OWNER', ...rest } = {}) {
+      const comment = { id: nextId++, body, by, author_association: association, ...rest }
+      of(number).comments.push(comment)
+      return comment
+    },
+    /** The same comments as the read-only GraphQL source returns them. */
+    graph: (number) => ({ nodes: of(number).comments.map(node), pageInfo: { hasNextPage: false } }),
     handles: (path) => /^\/(issues|labels)\//.test(path),
     view: (number) => ({
       labels: [...of(number).labels],

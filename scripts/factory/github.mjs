@@ -11,6 +11,15 @@ const queries = {
   scope: `query($owner:String!, $name:String!, $number:Int!) {
     repository(owner:$owner, name:$name) { issue(number:$number) { number title body createdAt lastEditedAt } }
   }`,
+  comments: `query($owner:String!, $name:String!, $number:Int!, $cursor:String) {
+    repository(owner:$owner, name:$name) { issue(number:$number) {
+      number
+      comments(first:100, after:$cursor) {
+        nodes { id author { login } authorAssociation body createdAt lastEditedAt editor { login } }
+        pageInfo { hasNextPage endCursor }
+      }
+    } }
+  }`,
   list: `query($owner:String!, $name:String!, $cursor:String) {
     repository(owner:$owner, name:$name) {
       issues(states:OPEN, first:100, after:$cursor, orderBy:{field:CREATED_AT,direction:ASC}) {
@@ -136,6 +145,33 @@ export function github(
         throw new SourceError('Unable to read the selected issue.')
       }
       return issue
+    },
+    /** All comments, oldest first. `trusted` means a maintainer wrote it and nobody else edited it. */
+    async comments(number) {
+      const all = []
+      let cursor = null
+      for (let page = 0; page < 20; page++) {
+        const { issue } = await read('comments', { number, cursor })
+        const { nodes, pageInfo } = issue?.comments ?? {}
+        if (issue?.number !== number || !Array.isArray(nodes) || typeof pageInfo?.hasNextPage !== 'boolean') {
+          break
+        }
+        for (const { id, author, authorAssociation, body, lastEditedAt, editor } of nodes) {
+          if (typeof id !== 'string' || typeof body !== 'string') throw new SourceError('Invalid comment.')
+          const known = (actor) => trusted.has(actor?.login?.toLowerCase())
+          all.push({
+            id,
+            body,
+            editedAt: lastEditedAt ?? null,
+            association: authorAssociation,
+            trusted: known(author) && (!lastEditedAt || known(editor)),
+          })
+        }
+        if (!pageInfo.hasNextPage) return all
+        if (typeof pageInfo.endCursor !== 'string' || pageInfo.endCursor === cursor) break
+        cursor = pageInfo.endCursor
+      }
+      throw new SourceError('Incomplete issue comments.')
     },
     async reconcile(issue) {
       const basic = disposition(issue)

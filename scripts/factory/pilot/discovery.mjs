@@ -1,6 +1,7 @@
 import { dirname, basename, join } from 'node:path'
 import { checkout, git } from './git.mjs'
 import { limits, pathProblem } from './policy.mjs'
+import { askingNote, taskText } from './questions.mjs'
 import { runRole } from './runner.mjs'
 import { ScopeError } from './scope.mjs'
 
@@ -40,7 +41,7 @@ export async function discover({ run, directory, source, env }, role = runRole) 
     {
       role: 'discovery',
       provider: run.implementer,
-      prompt: `<task>\n${run.text}\n</task>`,
+      prompt: `<task>\n${taskText(run)}\n</task>${askingNote(run)}`,
       workspace: work,
       runDirectory: join(root, 'egress'),
     },
