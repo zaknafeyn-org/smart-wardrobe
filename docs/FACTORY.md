@@ -82,7 +82,7 @@ Role models (`scripts/factory/pilot/roles.mjs`): implementer and reviewer are GP
 
 ### Publisher identity and protection
 
-`publish` and `verify` need a second fine-grained token, preferably from a dedicated bot account, limited to this repository: **Contents** and **Pull requests** read and write, **Actions** and **Deployments** read, **Metadata** read. Store it alone in a `0600` file outside the checkout.
+`publish` and `verify` need a second fine-grained token, preferably from a dedicated bot account, limited to this repository: **Contents** and **Pull requests** read and write, **Issues** read and write (for [issue status](#issue-status)), **Actions** and **Deployments** read, **Metadata** read. Store it alone in a `0600` file outside the checkout.
 
 Contents write can do more than open a draft, so publishing is refused unless `main` has active rulesets requiring a pull request and blocking force pushes and deletion, the token's identity can never bypass them, and the repository records no deployments. Classic branch protection is not accepted because its bypass list cannot be read this way. Creating the ruleset and token is a maintainer action; the pilot never does it.
 
@@ -191,3 +191,36 @@ systemctl --user disable --now smart-wardrobe-factory-dispatch.timer   # turn it
 ```
 
 `pilot` here can run from either checkout; both use the same state directory. The base of each run is always the current `main`, even before you update the dispatch checkout.
+
+## Issue status
+
+An approved issue shows what the factory is doing: **one `factory:…` status label and one comment**, edited in place. Manual `pilot start`, `recover`, `publish` and `cancel` on an issue report too.
+
+| Label                      | Meaning                                                                     |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `factory:skipped`          | not picked up; the comment says why and what to change                      |
+| `factory:in-progress`      | a run is working, or is checked and waiting while the factory is paused     |
+| `factory:draft-ready`      | the draft is linked in the comment; CI still decides whether it is verified |
+| `factory:needs-maintainer` | the run stopped, was interrupted, or publishing was refused                 |
+| `factory:failed`           | a runner or provider error; recover after fixing it                         |
+
+A draft closed without merging removes the label and says so. Merging closes the issue through `Closes #n`. Limits and a pause before any run are not written to waiting issues; see `pilot dispatch-status`. Comments use fixed wording and never include model output, run errors or host paths.
+
+**You are not notified** when the publisher token is your own account: GitHub does not notify you of your own comments or pull requests. Look at the issue list, or filter by label.
+
+### Set up
+
+1. Add **Issues: read and write** to the publisher token (GitHub → Developer settings → Fine-grained tokens → the publisher token).
+2. Create the labels once:
+
+```sh
+for l in in-progress:1d76db draft-ready:0e8a16 skipped:cfd3d7 needs-maintainer:fbca04 failed:d73a4a; do
+  gh label create "factory:${l%%:*}" --color "${l##*:}" --description 'Set by the factory'
+done
+```
+
+3. Update the dispatch checkout, then run `pilot preflight`: `warnings` must be empty.
+
+Status problems never block or change a run. They appear as `warnings` in `preflight` and `statusErrors` in `dispatch-status`.
+
+Issues write is wider than the factory uses: the token could edit issues or add `factory:ready`, and if it belongs to a maintainer that would count as approval. The broker refuses every such call and agents never see the token, but treat the token file as able to approve work. A separate bot account that is not in `FACTORY_MAINTAINERS` removes this risk.

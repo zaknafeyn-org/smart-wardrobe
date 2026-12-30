@@ -82,7 +82,11 @@ Branch `worktree-phase0-editor-harness`. Phase 0 closed on iPhone evidence; Andr
 
 ## Common color swatches (#23)
 
-`show-color-swatches-on-edit`, 2026-12-29: the edit page shows common colors as swatches. Lint, format, type check, unit tests, build and strict validation passed; the real component was rendered in Chromium at 390 px. The extended browser test runs in CI. Pending: tooltip with a real pointer and the page on a real phone (touch has no hover, so names are not visible there).
+`show-color-swatches-on-edit`, 2026-12-29: the edit page shows common colors as swatches. Lint, format, type check, unit tests, build and strict validation passed; the real component was rendered in Chromium at 390 px. The extended browser test passed in CI; merged as #24, live, and archived. Pending: tooltip with a real pointer and the page on a real phone (touch has no hover, so names are not visible there).
+
+## Factory issue status
+
+`factory-issue-status`, 2026-12-29: tasks 1.1–1.3 done, **2.1 (live) pending**. Fixture tests cover the broker refusals, one comment and label per issue, no repeats, closed drafts and status failures. Live: `preflight` with the token before Issues write reported the five missing labels and HTTP 403 on the no-op permission probe, and stayed ready. Nothing was written to any issue.
 
 ## Phase 0 evidence (prototypes/mobile-editor)
 

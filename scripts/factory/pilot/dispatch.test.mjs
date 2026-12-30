@@ -7,6 +7,7 @@ import { main } from './cli.mjs'
 import { publishDraft } from './broker.mjs'
 import { declaredPaths, overlaps, trustedBase } from './dispatch.mjs'
 import { implemented, passed } from './fixtures/answers.mjs'
+import { tracker } from './fixtures/tracker.mjs'
 import { git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
 import { RunnerError } from './runner.mjs'
@@ -57,6 +58,7 @@ function world(t, issues) {
     baseSha,
     issues: new Map(Object.entries(issues).map(([n, issue]) => [Number(n), issue])),
     pulls: new Map(),
+    tracker: tracker(),
     models: [],
     failure: null,
     protected: true,
@@ -99,6 +101,10 @@ function world(t, issues) {
     return reply({ issue: { ...meta(variables.number), timelineItems } })
   }
   const api = () => async (method, path, data) => {
+    if (w.tracker.handles(path)) {
+      if (w.statusDown) throw new Error('GitHub failed (HTTP 403).')
+      return w.tracker.request(method, path, data)
+    }
     if (path === '/rules/branches/main') {
       const types = w.protected ? ['pull_request', 'non_fast_forward', 'deletion'] : []
       return types.map((type) => ({ type, ruleset_id: 1 }))
@@ -300,4 +306,40 @@ test('failing checks or a buildable commit publish nothing, and open drafts get 
   const run = await w.cli('status', published.run)
   assert.equal(run.evidence.status, 'incomplete')
   assert.match(run.evidence.reasons.join(), /ci/)
+})
+
+test('each approved issue shows one status that follows its run and draft', async (t) => {
+  const w = world(t, { 1: docs('A'), 2: { body: 'No paths.' } })
+  const shown = (n) => w.tracker.view(n)
+  let during
+  w.during = () => (during ??= shown(1))
+  const first = await w.wake()
+  assert.deepEqual(during.labels, ['factory:in-progress'])
+  assert.deepEqual(shown(1).labels, ['factory:draft-ready'])
+  assert.equal(shown(1).comments.length, 1)
+  assert.match(shown(1).comments[0], /ready for your review/)
+  assert.equal(first.statusErrors, undefined)
+
+  await w.wake()
+  const writes = w.tracker.writes.length
+  await w.wake()
+  assert.equal(w.tracker.writes.length, writes, 'unchanged skips are not rewritten')
+  assert.deepEqual(shown(2).labels, ['factory:skipped'])
+  assert.match(shown(2).comments[0], /Files the change may touch/)
+  assert.deepEqual(shown(1).labels, ['factory:draft-ready'])
+
+  w.close(100)
+  await w.wake()
+  assert.deepEqual(shown(1).labels, [])
+  assert.match(shown(1).comments[0], /closed without merging/)
+  assert.equal(shown(1).comments.length, 1)
+})
+
+test('a status failure never changes what happens to a run', async (t) => {
+  const w = world(t, { 1: docs('A') })
+  w.statusDown = true
+  const result = await w.wake()
+  assert.deepEqual([result.outcome, w.pulls.size], ['published', 1])
+  assert.match(result.statusErrors[0].error, /403/)
+  assert.equal((await w.cli('status', result.run)).status, 'published')
 })

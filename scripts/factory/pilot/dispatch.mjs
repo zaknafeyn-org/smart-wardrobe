@@ -8,6 +8,7 @@ import { github, repository } from '../github.mjs'
 import { git } from './git.mjs'
 import { createRun, finish, getRun, listRuns, update } from './runs.mjs'
 import { assertCurrent, bindScope, ScopeError } from './scope.mjs'
+import { createReporter, issueNumber, outcome as showOutcome, skipped as showSkipped } from './status.mjs'
 
 export const pathsHeading = 'Files the change may touch'
 export const defaults = { perDay: 12, openDrafts: 3, failures: 2 }
@@ -97,13 +98,22 @@ const claimedAt = (db, id) =>
 const failed = (run) => run.status === 'failed' || Boolean(run.publishError)
 
 /** Refreshes published drafts and returns those still open. Unreadable ones count as open. */
-async function openDrafts(db, api, verify) {
+async function openDrafts(db, api, verify, reporter) {
   const open = []
   for (const run of listRuns(db)) {
     if (run.status !== 'published' || run.pullClosed) continue
     const pull = await api('GET', `/pulls/${run.pull.number}`)
     if (pull && pull.state !== 'open') {
       update(db, run.id, { patch: { pullClosed: true } })
+      const issue = issueNumber(run.selection)
+      // A merge closes the issue by itself; only a draft closed without one needs saying.
+      if (issue && !pull.merged) {
+        await reporter.show(
+          issue,
+          'closed',
+          'The draft was closed without merging. To try again, edit the issue and add `factory:ready` again.',
+        )
+      }
       continue
     }
     open.push(run)
@@ -130,9 +140,11 @@ async function select({ context, drafts, skipped }) {
   for (const issue of issues) {
     if ((await source.reconcile(issue)).disposition !== 'ready') continue
     const selection = `issue:${issue.number}`
-    const skip = (reason) => skipped.push({ issue: issue.number, reason })
+    // `tell` is false where the issue already shows the result of an earlier run.
+    const skip = (reason, { tell = true, waiting = false } = {}) =>
+      skipped.push({ issue: issue.number, reason, tell, waiting })
     if (drafts.some((run) => run.selection === selection)) {
-      skip('it already has an open factory draft')
+      skip('it already has an open factory draft', { tell: false })
       continue
     }
     let bound
@@ -146,11 +158,11 @@ async function select({ context, drafts, skipped }) {
       continue
     }
     if (runs.some((run) => run.selection === selection && run.revision === bound.revision)) {
-      skip('this approved revision was already attempted')
+      skip('this approved revision was already attempted', { tell: false })
       continue
     }
     if (drafts.some((run) => overlaps(run.paths, bound.paths))) {
-      skip('its paths overlap an open factory draft')
+      skip('its paths overlap an open factory draft', { waiting: true })
       continue
     }
     return bound
@@ -165,8 +177,15 @@ async function select({ context, drafts, skipped }) {
 export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   const { base, token, api: connect, preflight, drive, publish, verify, read, now = Date.now } = deps
   const skipped = []
+  let reporter
   const report = (outcome, extra = {}) => {
-    const result = { at: now(), outcome, ...extra, ...(skipped.length ? { skipped } : {}) }
+    const result = {
+      at: now(),
+      outcome,
+      ...extra,
+      ...(skipped.length ? { skipped: skipped.map(({ issue, reason }) => ({ issue, reason })) } : {}),
+      ...(reporter?.errors.length ? { statusErrors: reporter.errors } : {}),
+    }
     writeFileSync(file(directory, 'last'), JSON.stringify(result, null, 2), { mode: 0o600 })
     return result
   }
@@ -178,7 +197,8 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   const publisher = token(env)
   const api = connect(publisher)
   const context = { db, env, source, fetcher, baseSha, read: (selection) => read(selection, context) }
-  const drafts = await openDrafts(db, api, verify)
+  reporter = createReporter({ api, directory })
+  const drafts = await openDrafts(db, api, verify, reporter)
 
   const scheduled = () => listRuns(db).filter((run) => run.scheduled)
   const stopAfter = (run) => {
@@ -210,19 +230,34 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
       // The PR number is saved first: a published run without one could not be checked again.
       update(db, id, { patch: { pull } })
       finish(db, id, 'published', 'draft published by dispatch; not verified until ci succeeds')
+      await showOutcome(reporter, getRun(db, id))
       return report('published', { run: id, pull: pull.number })
     } catch (error) {
       // A pause is not a failure: the run stays ready and is published after resume.
-      if (paused(directory)) return report('paused', { run: id })
+      if (paused(directory)) {
+        await showOutcome(reporter, getRun(db, id), { waiting: true })
+        return report('paused', { run: id })
+      }
       if (error instanceof ScopeError) finish(db, id, 'needs-maintainer', error.message)
       else update(db, id, { patch: { publishError: error.message } })
       stopAfter(getRun(db, id))
+      await showOutcome(reporter, getRun(db, id))
       return report('publish-refused', { run: id, reason: error.message })
     }
   }
 
   const holder = listRuns(db).find((run) => run.status === 'active')
-  if (holder) return report('busy', { run: holder.id, interrupted: holder.interrupted })
+  if (holder) {
+    const issue = issueNumber(holder.selection)
+    if (holder.interrupted && issue) {
+      await reporter.show(
+        issue,
+        'needs-maintainer',
+        `Run \`${holder.id}\` was interrupted. Use \`pilot recover ${holder.id}\` or \`pilot cancel ${holder.id}\` on the factory host.`,
+      )
+    }
+    return report('busy', { run: holder.id, interrupted: holder.interrupted })
+  }
   if (drafts.length >= limits.openDrafts)
     return report('limit', { limit: 'open drafts', open: drafts.length })
 
@@ -237,6 +272,9 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     return report('limit', { limit: 'runs per 24 hours', runs: today.length })
 
   const bound = await select({ context, drafts, skipped })
+  for (const item of skipped.filter((entry) => entry.tell)) {
+    await showSkipped(reporter, item.issue, item.reason, item.waiting)
+  }
   if (!bound) return report('idle')
 
   const check = await preflight(env, baseSha)
@@ -248,6 +286,7 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     implementer: 'openai',
     scheduled: true,
   })
+  await showOutcome(reporter, getRun(db, id))
   try {
     await drive({ db, id, directory, source, env })
   } catch (error) {
@@ -257,5 +296,6 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   const run = getRun(db, id)
   if (run.status === 'ready') return deliver(id)
   stopAfter(run)
+  await showOutcome(reporter, run)
   return report(run.status, { run: id, reason: run.reason })
 }
