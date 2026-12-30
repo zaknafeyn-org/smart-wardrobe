@@ -86,7 +86,7 @@ Role models (`scripts/factory/pilot/roles.mjs`): implementer and reviewer are GP
 
 Contents write can do more than open a draft, so publishing is refused unless `main` has active rulesets requiring a pull request and blocking force pushes and deletion, the token's identity can never bypass them, and the repository records no deployments. Classic branch protection is not accepted because its bypass list cannot be read this way. Creating the ruleset and token is a maintainer action; the pilot never does it.
 
-Pushing a branch can also start a host build. Vercel reports these as commit statuses, not GitHub deployments, so the deployments check cannot see them. `vercel.json` therefore sets `git.deploymentEnabled` to `false` for `factory/**`, and `publish` refuses unless the commit being pushed carries that rule and no `true` rule. Vercel reads the file from the pushed commit, so a run whose base predates the rule cannot be published; start a new one. This covers Vercel only: check any other integration that builds on push before installing it. After the first publish following a change here, confirm that `gh api repos/zaknafeyn-org/smart-wardrobe/commits/<head>/status` lists no Vercel build.
+Pushing a branch can also start a host build. Vercel reports these as commit statuses, not GitHub deployments, so the deployments check cannot see them. `vercel.json` therefore sets `git.deploymentEnabled` to `false` for `factory/**`, and `publish` refuses unless the commit being pushed carries that rule and no `true` rule. Vercel reads the file from the pushed commit, so a run whose base predates the rule cannot be published; start a new one. This covers Vercel only: check any other integration that builds on push before installing it. The branch of pictures carries the same file and gets the same check. After the first publish following a change here, confirm that `gh api repos/zaknafeyn-org/smart-wardrobe/commits/<head>/status` lists no Vercel build.
 
 ### Commands
 
@@ -196,6 +196,17 @@ systemctl --user disable --now smart-wardrobe-factory-dispatch.timer   # turn it
 ```
 
 `pilot` here can run from either checkout; both use the same state directory. The base of each run is always the current `main`, even before you update the dispatch checkout.
+
+## Pictures in the draft
+
+When a run changes interface code (`apps/web/src` or `packages/*/src`, not only tests), the factory renders 16 known screens at a desktop and a phone size, before and after the change. The draft description gets a collapsed **Screenshots** section with up to six pictures that look different, each with its screen name, address and width. Use that name when you ask a person or an agent for a correction.
+
+- The screens and their synthetic data are fixed in `scripts/factory/pilot/scenes.mjs`. Issues and models cannot change them. Add a screen there when the app gets one, and update the answers when the app asks its service for something new.
+- A change that needs other steps, data, languages or browsers does not show. The description says how many pictures were compared, and names screens that rendered before the change but not after it.
+- Pictures are not a check. If they cannot be made or uploaded, the draft says so and is published anyway. They show the reviewed commit, not later ones.
+- They are kept on `factory/<run>-screens`, never in the change. Deleting that branch breaks the pictures in that draft, so delete it only when you no longer need them.
+
+The host needs the Chromium of the pinned Playwright. Install it once, and again after a Playwright update, from an installed checkout: `pnpm --filter @smart-wardrobe/web exec playwright install chromium`. `preflight` warns when no browser is installed, but does not check its version. `PLAYWRIGHT_BROWSERS_PATH` in `pilot.env` overrides the default location.
 
 ## Issue status
 

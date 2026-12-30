@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { checkHostBuilds, checkProtection, githubApi, publishDraft } from './broker.mjs'
+import { scenes } from './scenes.mjs'
 
 const head = 'a'.repeat(40)
 const quiet = JSON.stringify({ git: { deploymentEnabled: { 'factory/**': false } } })
@@ -158,5 +159,58 @@ test('the broker has no merge, ready, settings or release operation', async () =
     ['DELETE', '/git/refs/heads/main'],
   ]) {
     await assert.rejects(api(method, path), /does not allow/)
+  }
+})
+
+test('pictures go to their own branch before the draft, and never stop it', async () => {
+  const commit = 'd'.repeat(40)
+  const [{ name }] = scenes
+  const screens = { head, commit, compared: 2, shown: [{ name, before: true }], more: 0, lost: [] }
+  const attempt = async ({ taken = null, config = () => quiet, fail = false } = {}) => {
+    const refs = { 'factory/run-1-screens': taken }
+    const pushes = []
+    let body
+    const api = async (method, path, data) => {
+      if (path === '/rules/branches/main')
+        return ['pull_request', 'non_fast_forward', 'deletion'].map((type) => ({ type, ruleset_id: 1 }))
+      if (path === '/rulesets/1') return { enforcement: 'active', current_user_can_bypass: 'never' }
+      if (path.startsWith('/git/ref/heads/')) {
+        const sha = refs[path.slice('/git/ref/heads/'.length)]
+        return sha ? { object: { sha } } : null
+      }
+      if (method === 'GET') return []
+      body = data.body
+      return { number: 3, html_url: 'u' }
+    }
+    const push = (_, sha, branch) => {
+      if (fail && branch.endsWith('-screens')) throw new Error('refused')
+      pushes.push(branch)
+      refs[branch] = sha
+    }
+    await publishDraft({
+      run: { ...run, screens },
+      confirm: head,
+      repoDirectory: '/repo',
+      token: 't',
+      api,
+      push,
+      authorize: async () => {},
+      readConfig: config,
+    })
+    return { pushes, body }
+  }
+  const both = await attempt()
+  assert.deepEqual(both.pushes, ['factory/run-1', 'factory/run-1-screens'])
+  assert.match(both.body, new RegExp(`<details>[\\s\\S]*/${commit}/after/${name}\\.png`))
+  assert.match((await attempt({ taken: commit })).body, /<details>/)
+  for (const problem of [
+    { fail: true },
+    { taken: 'e'.repeat(40) },
+    { config: (_, sha) => (sha === commit ? '{}' : quiet) },
+  ]) {
+    const { pushes, body } = await attempt(problem)
+    assert.deepEqual(pushes, ['factory/run-1'])
+    assert.match(body, /could not be uploaded/)
+    assert.doesNotMatch(body, /<details>/)
   }
 })

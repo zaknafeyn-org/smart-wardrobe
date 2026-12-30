@@ -24,6 +24,7 @@ import { answerFor, resumeAnswered } from './questions.mjs'
 import { providers } from './roles.mjs'
 import { cancel, createRun, events, finish, getRun, listRuns, openRuns, recover, update } from './runs.mjs'
 import { checkHost } from './sandbox.mjs'
+import { browsers } from './screens.mjs'
 import { assertCurrent, bindScope, readScope, ScopeError } from './scope.mjs'
 import { createReporter, issueNumber, outcome, statusWarnings } from './status.mjs'
 
@@ -97,6 +98,8 @@ export async function preflight(
   } catch (error) {
     warnings = [`issue status could not be checked: ${error.message}`]
   }
+  if (!existsSync(browsers()))
+    warnings.push('no Playwright browsers on this host: drafts will have no pictures')
   return {
     ready: problems.length === 0,
     claudeFallback: Boolean(env.FACTORY_CLAUDE_BIN && env.FACTORY_CLAUDE_PROFILE),
@@ -120,6 +123,7 @@ const summary = (run) => ({
   head: run.head,
   review: run.review,
   checks: run.checks?.results.map(({ name, ok, detail }) => ({ name, ok, detail: detail || undefined })),
+  screens: run.screens,
   pull: run.pull,
   evidence: run.evidence,
   scheduled: run.scheduled,

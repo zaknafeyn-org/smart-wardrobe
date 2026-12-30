@@ -1,11 +1,12 @@
 /**
  * The only code that holds the publisher credential. It can read what it needs, create one
- * run branch, open one draft PR, keep a status comment and status labels on an issue and post a
+ * run branch and one branch of pictures, open one draft PR, keep a status comment and status labels on an issue and post a
  * question there. There is no merge, ready-for-review, issue edit or release call, and it cannot add the approval label.
  */
 import { repository } from '../github.mjs'
 import { git } from './git.mjs'
 import { other } from './roles.mjs'
+import { describeScreens } from './screens.mjs'
 import { marker, questionComment, statusLabels } from './status.mjs'
 
 export class PublishError extends Error {}
@@ -151,7 +152,7 @@ export function publishable(run, confirm) {
 
 const branchName = (run) => `factory/${run.id}`
 
-export function describe(run) {
+export function describe(run, { uploaded = false } = {}) {
   const issue = /^issue:(\d+)$/.exec(run.selection)
   const findings = run.review.findings.map((f) => `- ${f.severity}: ${f.message.replace(/[@<>#]/g, ' ')}`)
   return [
@@ -166,9 +167,26 @@ export function describe(run) {
       : []),
     ...(run.repairFrom ? ['One local repair was made. Review and acceptance were rerun on this head.'] : []),
     findings.join('\n') || 'No review findings.',
+    ...describeScreens(run, repository, uploaded),
     `Local acceptance on a fresh checkout: ${run.checks.results.map((r) => `${r.name} ${r.ok ? 'passed' : 'failed'}`).join(', ')}.`,
     'Not verified until GitHub `ci` succeeds for this head. No physical-device or hosted checks were run.',
   ].join('\n\n')
+}
+
+/** Creates a branch once, and accepts an existing one only at the expected commit. */
+async function ensureBranch({ api, push, repoDirectory, token }, branch, commit) {
+  const remoteHead = async () => (await api('GET', `/git/ref/heads/${branch}`))?.object?.sha ?? null
+  let existing = await remoteHead()
+  if (!existing) {
+    try {
+      push(repoDirectory, commit, branch, token)
+      existing = commit
+    } catch {
+      existing = await remoteHead()
+      if (!existing) throw new PublishError('The branch push failed; nothing was published.')
+    }
+  }
+  if (existing !== commit) throw new PublishError(`${branch} holds an unexpected commit. Not overwriting it.`)
 }
 
 /** Creates or reuses the single draft for a run. Safe to repeat after an ambiguous failure. */
@@ -187,20 +205,8 @@ export async function publishDraft({
   await authorize()
   await checkProtection(api)
   const branch = branchName(run)
-  const remoteHead = async () => (await api('GET', `/git/ref/heads/${branch}`))?.object?.sha ?? null
-
-  let existing = await remoteHead()
-  if (!existing) {
-    try {
-      push(repoDirectory, run.head, branch, token)
-      existing = run.head
-    } catch {
-      existing = await remoteHead()
-      if (!existing) throw new PublishError('The branch push failed; nothing was published.')
-    }
-  }
-  if (existing !== run.head)
-    throw new PublishError(`${branch} holds an unexpected commit. Not overwriting it.`)
+  const remote = { api, push, repoDirectory, token }
+  await ensureBranch(remote, branch, run.head)
 
   const find = async () => {
     const list = await api(
@@ -218,6 +224,16 @@ export async function publishDraft({
 
   let pull = await find()
   if (!pull) {
+    let uploaded = false
+    if (run.screens?.commit) {
+      try {
+        checkHostBuilds(readConfig(repoDirectory, run.screens.commit))
+        await ensureBranch(remote, `${branch}-screens`, run.screens.commit)
+        uploaded = true
+      } catch {
+        // The description says that the pictures are missing; the draft is still useful without them.
+      }
+    }
     // Approval may have been withdrawn while pushing.
     await authorize()
     try {
@@ -225,7 +241,7 @@ export async function publishDraft({
         title: `factory: pilot run ${run.id}`,
         head: branch,
         base: 'main',
-        body: describe(run),
+        body: describe(run, { uploaded }),
         draft: true,
       })
     } catch (error) {
