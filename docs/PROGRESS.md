@@ -96,6 +96,14 @@ Set-up check, 2026-12-30: all status labels exist, and the publisher token can n
 
 Next: review and merge, fast-forward the dispatch checkout, then approve an issue that leaves out a needed detail and answer its question.
 
+## Factory pull request pictures
+
+`factory-pr-screenshots`, 2026-12-30: tasks 1.1–2.3 done, **3.1 (live) pending**. Verified in the real sandbox with Chromium, no network: the app builds and renders 32 pictures (16 screens, two sizes). A replay of #29 found exactly the two filter-sheet pictures; #30, which changed no interface code, found none. Factory suite on Node 22.18.0: 95 passed, 0 skipped. Each comparison took about 39 seconds including both installs. Before the tolerance was added, repeated captures of one build differed by up to 2 of 255 per channel on a few screens. No picture has been pushed to GitHub yet.
+
+Seen in the pictures, not fixed here: the outfit editor shows the text `outfits.editor.name` instead of a label, because no locale defines that key.
+
+Next: review and merge, fast-forward the dispatch checkout, then check one draft that changes the interface and `gh api repos/zaknafeyn-org/smart-wardrobe/commits/<pictures commit>/status`.
+
 ## Factory optional issue paths
 
 `factory-infer-issue-paths`, 2026-12-30: implemented locally. Factory suite on Node 22.18.0: 69 passed, 0 skipped. The scripted dispatch fixture took a pathless issue through a read-only discovery pass, implementation, independent review and a draft; separate cases checked exact diff scope, pause, draft overlap, recovery, approval changes and usage limits. The real Pi sandbox with a scripted provider also verified that discovery can read tracked workspace files but cannot write. Strict OpenSpec validation and changed-file formatting checks passed.

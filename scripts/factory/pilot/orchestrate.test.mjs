@@ -34,6 +34,7 @@ function fixture(t, { implementer = 'openai', change = null, selection = 'local:
   })
   const calls = []
   const toolCalls = []
+  const pictures = []
   const context = { db, id: run.id, directory: join(dir, 'state'), source, env: {} }
   const script = (answers, checksOk = true) => ({
     role: async (request) => {
@@ -55,6 +56,10 @@ function fixture(t, { implementer = 'openai', change = null, selection = 'local:
         detail: 'scripted lint detail',
       },
     ],
+    picture: async ({ run }) => {
+      pictures.push(run.head)
+      return { head: run.head, unavailable: 'scripted' }
+    },
     tool: (work, tool, args) => {
       toolCalls.push([tool, ...args])
       return planTool(work, tool, args)
@@ -65,6 +70,7 @@ function fixture(t, { implementer = 'openai', change = null, selection = 'local:
     context,
     calls,
     toolCalls,
+    pictures,
     script,
     id: run.id,
     go: (...args) => execute(context, script(...args)),
@@ -274,4 +280,28 @@ test('an unavailable reviewer provider fails visibly and recovery resumes from t
   assert.equal(resumed.head, failed.head)
   assert.equal(calls.filter((call) => call.role === 'implementer').length, 1)
   assert.equal(getRun(db, id).review.provider, 'anthropic')
+})
+
+test('pictures are taken once, after passing checks, and only for interface code', async (t) => {
+  const web = { paths: ['apps/web/src'] }
+  const answers = () => ({
+    implementer: [implemented({ 'apps/web/src/a.ts': 'export const a = 1\n' })],
+    reviewer: [passed],
+  })
+  const shown = fixture(t, web)
+  const run = await shown.go(answers())
+  assert.equal(run.status, 'ready')
+  assert.deepEqual(shown.pictures, [run.head])
+  assert.equal(run.screens.unavailable, 'scripted')
+
+  const failing = fixture(t, web)
+  const again = answers()
+  again.implementer.push(implemented({ 'apps/web/src/a.ts': 'export const a = 2\n' }))
+  again.reviewer.push(passed)
+  assert.equal((await failing.go(again, false)).status, 'blocked')
+  assert.deepEqual(failing.pictures, [])
+
+  const documentation = fixture(t)
+  assert.equal((await documentation.go({ implementer: [implemented()], reviewer: [passed] })).status, 'ready')
+  assert.deepEqual(documentation.pictures, [])
 })

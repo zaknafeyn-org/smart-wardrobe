@@ -131,6 +131,7 @@ const steps = {
   repairing: 'fixing failed checks',
   reviewing: 'independent review',
   checking: 'running the checks',
+  capturing: 'taking screenshots',
 }
 const step = (run) =>
   steps[run.stage] ?? (run.inferred && !run.paths ? 'finding the files to change' : 'starting')

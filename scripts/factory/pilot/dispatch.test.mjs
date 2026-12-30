@@ -187,7 +187,12 @@ function world(t, issues) {
     ready: async () => ({ ready: true, problems: [] }),
     scout: (context) => discover(context, role),
     run: (context) =>
-      execute(context, { role, tool: planTool, checks: async () => [{ name: 'lint', ok: w.checksPass }] }),
+      execute(context, {
+        role,
+        tool: planTool,
+        checks: async () => [{ name: 'lint', ok: w.checksPass }],
+        picture: async ({ run }) => ({ head: run.head, compared: 1, shown: [], more: 0, lost: [] }),
+      }),
     publish: (options) =>
       publishDraft({
         ...options,
@@ -259,6 +264,7 @@ test('an approved pathless behavior issue creates only a draft after plan and in
   assert.equal(draft.draft, true)
   assert.match(draft.body, /factory-issue-26.*specification review: pass/)
   assert.match(draft.body, /Closes #26/)
+  assert.match(draft.body, /none look different/)
   assert.deepEqual(w.models, ['discovery', 'planner', 'implementer', 'reviewer'])
   const status = await w.cli('status', result.run)
   assert.equal(status.plannedChange, 'factory-issue-26')

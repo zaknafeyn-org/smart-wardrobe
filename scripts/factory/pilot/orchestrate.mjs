@@ -12,6 +12,7 @@ import { ask, askingNote, Question, taskText } from './questions.mjs'
 import { other, roleModel } from './roles.mjs'
 import { runRole } from './runner.mjs'
 import { checkpoint, finish, getRun } from './runs.mjs'
+import { affectsScreens, takeScreens } from './screens.mjs'
 
 export const adviceBudget = 1
 
@@ -46,7 +47,7 @@ function stageChanges(run, tree) {
 }
 
 export async function execute({ db, id, directory, source, env, onStage = () => {} }, deps = {}) {
-  const { role = runRole, checks = runChecks } = deps
+  const { role = runRole, checks = runChecks, picture = takeScreens } = deps
   const runDirectory = join(directory, 'pilot', 'runs', id)
   let trustedTool = deps.tool
   const tool = (...args) => {
@@ -233,6 +234,17 @@ export async function execute({ db, id, directory, source, env, onStage = () => 
     checkpoint(db, id, 'checked', { checks: { head: run.head, results } })
   }
 
+  /** Pictures for the reader. They never change the result of a run. */
+  async function show() {
+    const { head, files, screens } = current()
+    if (screens?.head === head || !affectsScreens(files)) return
+    const run = await begin('capturing')
+    const repo = join(runDirectory, 'implement', 'repo.git')
+    checkpoint(db, id, 'captured', {
+      screens: await picture({ run, repo, directory: join(runDirectory, 'screens') }),
+    })
+  }
+
   try {
     if (!current().head) {
       await plan()
@@ -268,6 +280,7 @@ export async function execute({ db, id, directory, source, env, onStage = () => 
         if (!(await repair(failed))) break
         continue
       }
+      if (!failed.length) await show()
       finish(db, id, failed.length ? 'blocked' : 'ready', failed.map((r) => `${r.name} failed`).join('; '))
       break
     }

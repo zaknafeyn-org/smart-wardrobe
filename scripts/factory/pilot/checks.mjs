@@ -32,7 +32,7 @@ function pnpmHome(work) {
   return home
 }
 
-function install(work) {
+export function install(work) {
   const node = dirname(process.execPath)
   execFileSync(
     join(node, 'corepack'),
