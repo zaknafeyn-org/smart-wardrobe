@@ -71,7 +71,11 @@ test('never posts run reasons, paths or model output', async (t) => {
     ['failed', 'ENOENT /home/me/secret', /see the run details/],
     ['blocked', 'Review blocked: SECRET finding', /review or the checks/],
     ['needs-maintainer', 'SECRET question from the model', /needs a decision/],
-    ['needs-maintainer', 'Behavior changes without an accepted OpenSpec change.', /changes behavior/],
+    [
+      'needs-maintainer',
+      'Behavior changes without an accepted OpenSpec change.',
+      /no accepted specification/,
+    ],
   ]) {
     await outcome(reporter, { id: 'r', selection: 'issue:2', status, reason })
     assert.match(github.view(2).comments[0], expected)

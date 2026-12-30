@@ -55,14 +55,16 @@ export async function readScope(selection, { db, env, source, baseSha, fetcher }
   }
 }
 
-// Strip only the exact fixed change-request form heading from the body for policy.
-// The raw title and body still bind approval and go to the model.
+// Ignore the change-request form's fixed heading, not its answers. Infrastructure
+// forms still need a maintainer even when their answers omit policy keywords.
 function policyText(selection, text) {
   if (!selection.startsWith('issue:')) return text
   const [title, ...body] = text.split('\n')
-  return [title, ...body.filter((line) => line.trimEnd() !== '### Compatibility and migration impact')].join(
-    '\n',
-  )
+  const lines = body.map((line) => line.trimEnd())
+  if (lines.includes('### Permissions or cost impact')) {
+    throw new ScopeError('Refer to a maintainer: infrastructure forms are not eligible for dispatch.')
+  }
+  return [title, ...lines.filter((line) => line !== '### Compatibility and migration impact')].join('\n')
 }
 
 /** Binds an already-read snapshot; null is reserved for pending scheduled discovery. */

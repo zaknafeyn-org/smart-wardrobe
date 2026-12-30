@@ -2,13 +2,13 @@
 
 ## 1. Specification and policy
 
-- [ ] 1.1 Add the planning step with confined writes; test no-change, escalation, invalid or removed requirements, and writes outside the run's change.
-- [ ] 1.2 Adjust diff limits, form-heading filtering and the behavior-change rule; test that sensitive, infrastructure and baseline-spec changes are still refused.
+- [x] 1.1 Add the planning step with confined writes; test no-change, escalation, invalid or removed requirements, and writes outside the run's change.
+- [x] 1.2 Adjust diff limits, form-heading filtering and the behavior-change rule; test that sensitive, infrastructure and baseline-spec changes are still refused.
 
 ## 2. Delivery
 
-- [ ] 2.1 Format changed files and add the single repair round with fresh review and checks; test repair success, second failure and recovery after interruption.
-- [ ] 2.2 Give the reviewer the specification duty, and update the runbook and draft description; test that an overreaching proposal blocks.
+- [x] 2.1 Format changed files and add the single repair round with fresh review and checks; test repair success, second failure and recovery after interruption.
+- [x] 2.2 Give the reviewer the specification duty, and update the runbook and draft description; test that an overreaching proposal blocks.
 
 ## 3. Live evidence
 

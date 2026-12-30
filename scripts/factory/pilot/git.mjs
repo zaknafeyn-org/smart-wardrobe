@@ -28,23 +28,36 @@ export function fetchBase(source) {
   return git(['-C', source, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}']).trim()
 }
 
+export function worktree(directory) {
+  const repo = join(directory, 'repo.git')
+  const work = join(directory, 'work')
+  return { repo, work, at: (...args) => git([`--git-dir=${repo}`, `--work-tree=${work}`, ...args]) }
+}
+
 /** A disposable checkout whose git directory is kept outside the agent-visible work tree. */
 export function checkout(source, sha, directory) {
   rmSync(directory, { recursive: true, force: true })
   mkdirSync(directory, { recursive: true, mode: 0o700 })
-  const repo = join(directory, 'repo.git')
-  const work = join(directory, 'work')
-  git(['clone', '--quiet', '--no-hardlinks', '--no-checkout', `--separate-git-dir=${repo}`, source, work])
-  const at = (...args) => git([`--git-dir=${repo}`, `--work-tree=${work}`, ...args])
-  at('checkout', '--quiet', '--detach', sha)
-  rmSync(join(work, '.git'), { force: true })
-  return { repo, work, at }
+  const tree = worktree(directory)
+  git([
+    'clone',
+    '--quiet',
+    '--no-hardlinks',
+    '--no-checkout',
+    `--separate-git-dir=${tree.repo}`,
+    source,
+    tree.work,
+  ])
+  tree.at('checkout', '--quiet', '--detach', sha)
+  rmSync(join(tree.work, '.git'), { force: true })
+  return tree
 }
 
 export function changes(at, base, head) {
-  const raw = at('diff', '--raw', '--no-renames', '-z', base, head).split('\0')
+  const revisions = head ? [base, head] : ['--cached', base]
+  const raw = at('diff', '--raw', '--no-renames', '-z', ...revisions, '--').split('\0')
   const stats = new Map(
-    at('diff', '--numstat', '--no-renames', '-z', base, head)
+    at('diff', '--numstat', '--no-renames', '-z', ...revisions, '--')
       .split('\0')
       .filter(Boolean)
       .map((line) => {

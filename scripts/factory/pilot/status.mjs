@@ -137,7 +137,7 @@ export function outcome(reporter, run, { waiting = false } = {}) {
       return reporter.show(issue, 'closed', `The run was cancelled. ${again}`)
     default: {
       const why = /behavior change/i.test(run.reason ?? '')
-        ? 'it changes behavior, which the factory cannot deliver yet'
+        ? 'the behavior change has no accepted specification'
         : run.status === 'blocked'
           ? 'the review or the checks did not pass'
           : 'it is outside what the factory may do alone, or needs a decision'

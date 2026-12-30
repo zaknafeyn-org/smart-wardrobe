@@ -29,6 +29,23 @@ test('Pi in the sandbox reaches only the confined file tools', { skip }, async (
   assert.deepEqual(scoped.result, { status: 'scoped', paths: ['README.md'] })
   assert.ok(!existsSync(join(workspace, 'docs/note.md')))
 
+  const planDirectory = 'openspec/changes/factory-issue-26'
+  mkdirSync(join(workspace, planDirectory), { recursive: true })
+  const planned = await runRole(
+    {
+      role: 'planner',
+      provider: 'openai',
+      prompt: 'go',
+      workspace,
+      planDirectory,
+      runDirectory: join(dir, 'plan'),
+    },
+    { env, extensions: ['/opt/factory/fixtures/provider.mjs'] },
+  )
+  assert.equal(planned.result.status, 'planned')
+  assert.ok(existsSync(join(workspace, planDirectory, 'proposal.md')))
+  assert.ok(!existsSync(join(workspace, 'docs/note.md')))
+
   const { result, record } = await runRole(
     { role: 'implementer', provider: 'openai', prompt: 'go', workspace, runDirectory: join(dir, 'run') },
     { env, extensions: ['/opt/factory/fixtures/provider.mjs'] },

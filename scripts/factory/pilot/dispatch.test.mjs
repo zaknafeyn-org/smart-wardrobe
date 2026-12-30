@@ -7,7 +7,8 @@ import { main } from './cli.mjs'
 import { publishDraft } from './broker.mjs'
 import { declaredPaths, overlaps, trustedBase } from './dispatch.mjs'
 import { discover } from './discovery.mjs'
-import { implemented, passed } from './fixtures/answers.mjs'
+import { implemented, passed, specPassed } from './fixtures/answers.mjs'
+import { plannedFor, planTool } from './fixtures/planning.mjs'
 import { tracker } from './fixtures/tracker.mjs'
 import { git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
@@ -46,6 +47,8 @@ function world(t, issues) {
   writeFileSync(join(source, 'README.md'), 'Wardobe\n')
   mkdirSync(join(source, 'docs'))
   writeFileSync(join(source, 'docs', 'guide.md'), 'guide\n')
+  mkdirSync(join(source, 'apps/web/src'), { recursive: true })
+  writeFileSync(join(source, 'apps/web/src/colors.ts'), 'export const swatches = false\n')
   git(['-C', source, 'add', '.'])
   git(['-C', source, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base'])
   const baseSha = git(['-C', source, 'rev-parse', 'HEAD']).trim()
@@ -65,6 +68,7 @@ function world(t, issues) {
     tracker: tracker(),
     models: [],
     failure: null,
+    behavior: null,
     discoveryPaths: ['README.md'],
     writePath: null,
     protected: true,
@@ -122,7 +126,7 @@ function world(t, issues) {
     if (path.startsWith('/actions/')) return { workflow_runs: [] }
     if (method === 'GET') return w.pulls.get(Number(path.split('/').at(-1)))
     const number = 100 + w.pulls.size
-    w.pulls.set(number, { number, state: 'open', draft: data.draft, head: { sha: w.head } })
+    w.pulls.set(number, { number, state: 'open', draft: data.draft, body: data.body, head: { sha: w.head } })
     return w.pulls.get(number)
   }
   const role = async (request) => {
@@ -135,11 +139,27 @@ function world(t, issues) {
         record: { role: request.role, cli: 'pi' },
       }
     }
-    const answer = request.role === 'reviewer' ? passed : implemented({ 'README.md': `${Math.random()}\n` })
+    const answer =
+      request.role === 'planner'
+        ? plannedFor(w.behavior)
+        : request.role === 'reviewer'
+          ? w.behavior
+            ? specPassed
+            : passed
+          : w.behavior
+            ? {
+                ...implemented({ 'apps/web/src/colors.ts': 'export const swatches = true\n' }),
+                result: { status: 'done', summary: 'color swatches', behaviorChange: true },
+              }
+            : implemented({ 'README.md': `${Math.random()}\n` })
     for (const [path, content] of Object.entries(answer.files ?? {})) {
       // Stay inside whatever this run declared.
       const declared = request.prompt.match(/change nothing else\): ([^\n,]+)/)[1]
-      const target = join(request.workspace, w.writePath ?? (declared === 'README.md' ? path : declared))
+      const target = join(
+        request.workspace,
+        w.writePath ??
+          (request.role === 'planner' || w.behavior || declared === 'README.md' ? path : declared),
+      )
       mkdirSync(dirname(target), { recursive: true })
       writeFileSync(target, content)
     }
@@ -153,7 +173,8 @@ function world(t, issues) {
     trusted: () => w.baseSha,
     ready: async () => ({ ready: true, problems: [] }),
     scout: (context) => discover(context, role),
-    run: (context) => execute(context, { role, checks: async () => [{ name: 'lint', ok: w.checksPass }] }),
+    run: (context) =>
+      execute(context, { role, tool: planTool, checks: async () => [{ name: 'lint', ok: w.checksPass }] }),
     publish: (options) =>
       publishDraft({
         ...options,
@@ -213,6 +234,22 @@ test('an approved issue with omitted paths gets one discovery pass and one revie
   w.close(first.pull)
   assert.match((await w.wake()).skipped[0].reason, /already attempted/)
   assert.equal(w.models.length, 3)
+})
+
+test('an approved pathless behavior issue creates only a draft after plan and independent review', async (t) => {
+  const w = world(t, { 26: { body: 'Show swatches in filters.' } })
+  w.behavior = 26
+  w.discoveryPaths = ['apps/web/src/colors.ts']
+  const result = await w.wake()
+  assert.equal(result.outcome, 'published', result.reason)
+  const draft = w.pulls.get(result.pull)
+  assert.equal(draft.draft, true)
+  assert.match(draft.body, /factory-issue-26.*specification review: pass/)
+  assert.match(draft.body, /Closes #26/)
+  assert.deepEqual(w.models, ['discovery', 'planner', 'implementer', 'reviewer'])
+  const status = await w.cli('status', result.run)
+  assert.equal(status.plannedChange, 'factory-issue-26')
+  assert.equal(status.review.specVerdict, 'pass')
 })
 
 test('an interrupted implementation reuses the saved file scope on recovery', async (t) => {

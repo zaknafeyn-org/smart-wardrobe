@@ -57,6 +57,16 @@ test('only scheduled discovery can defer paths; issue content still passes text 
     () => bindSnapshot('issue:1', null, { ...scope, text: 'Permission fixes' }, 'base'),
     /sensitive/,
   )
+  assert.throws(
+    () =>
+      bindSnapshot(
+        'issue:1',
+        null,
+        { ...scope, text: 'Fix a typo\n\n### Permissions or cost impact\n\nNone.' },
+        'base',
+      ),
+    /infrastructure forms/,
+  )
   await assert.rejects(bind({}, { paths: [] }), /no paths were declared/)
 })
 

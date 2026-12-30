@@ -4,8 +4,9 @@
  */
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { runChecks } from './checks.mjs'
-import { changes, checkout, commit } from './git.mjs'
+import { coordinatorTools, runChecks } from './checks.mjs'
+import { changes, checkout, commit, worktree } from './git.mjs'
+import { docsOnly, materialize, PlanError, planIssue, planName } from './planning.mjs'
 import { classifyDiff } from './policy.mjs'
 import { other, roleModel } from './roles.mjs'
 import { runRole } from './runner.mjs'
@@ -16,11 +17,41 @@ export const adviceBudget = 1
 class Escalate extends Error {}
 
 const task = (run) =>
-  `<task>\n${run.text}\n</task>\nDeclared paths (change nothing else): ${run.paths.join(', ')}`
+  `<task>\n${run.text}\n</task>\nDeclared paths (change nothing else): ${run.paths.join(', ')}` +
+  (run.plan
+    ? `\nRead and follow openspec/changes/${run.plan.name}. Its files are frozen; do not edit them.`
+    : '')
+
+const hasSpec = (run) => Boolean(run.plan || run.change)
+
+function stageChanges(run, tree) {
+  tree.at('add', '--all')
+  const diff = changes(tree.at, run.baseSha)
+  const planned = run.plan?.files ?? {}
+  const spec = diff.filter(({ path }) => Object.hasOwn(planned, path))
+  if (
+    spec.length !== Object.keys(planned).length ||
+    spec.some(
+      ({ path, status, mode }) =>
+        status !== 'A' || mode !== '100644' || tree.at('show', `:${path}`) !== planned[path],
+    )
+  ) {
+    throw new Escalate('Implementation changed the frozen OpenSpec change.')
+  }
+  const files = diff.filter(({ path }) => !Object.hasOwn(planned, path))
+  const reasons = classifyDiff(files, run.paths, { exact: run.inferred })
+  if (reasons.length) throw new Escalate(`The change is not low risk: ${reasons.join('; ')}`)
+  return { diff, files }
+}
 
 export async function execute({ db, id, directory, source, env }, deps = {}) {
   const { role = runRole, checks = runChecks } = deps
   const runDirectory = join(directory, 'pilot', 'runs', id)
+  let trustedTool = deps.tool
+  const tool = (...args) => {
+    trustedTool ??= coordinatorTools(checkout(source, current().baseSha, join(runDirectory, 'tooling')).work)
+    return trustedTool(...args)
+  }
   const current = () => getRun(db, id)
   const invoke = (request, options) =>
     role({ ...request, runDirectory: join(runDirectory, 'egress') }, { env, ...options })
@@ -56,27 +87,106 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     }
   }
 
+  async function plan() {
+    const run = current()
+    const name = planName(run)
+    if (!name || run.plan !== undefined) return
+    checkpoint(db, id, 'planning')
+    const tree = checkout(source, run.baseSha, join(runDirectory, 'plan'))
+    const planned = await planIssue({
+      run,
+      name,
+      tree,
+      tool,
+      invoke: async (planDirectory, restore) => {
+        const answer = await invoke(
+          {
+            role: 'planner',
+            provider: run.implementer,
+            workspace: tree.work,
+            planDirectory,
+            prompt: `${task(run)}\nWrite any OpenSpec proposal only in ${planDirectory}.`,
+          },
+          { restore },
+        )
+        record(answer.record)
+        return answer.result
+      },
+    })
+    checkpoint(db, id, 'planned', { plan: planned })
+  }
+
+  function reset(tree, head) {
+    tree.at('reset', '--quiet', '--hard', head)
+    tree.at('clean', '-qfdx')
+    rmSync(join(tree.work, '.git'), { recursive: true, force: true })
+  }
+
+  async function saveCandidate(run, tree, answer, { repair = false } = {}) {
+    rmSync(join(tree.work, '.git'), { recursive: true, force: true })
+    if (answer.behaviorChange && !hasSpec(run)) {
+      throw new Escalate('Behavior changes without an accepted OpenSpec change.')
+    }
+    const { files } = stageChanges(run, tree)
+    const result = await tool(tree.work, 'prettier', [
+      '--write',
+      '--ignore-unknown',
+      '--',
+      ...files.map(({ path }) => path),
+    ])
+    if (result.code !== 0 || result.stopped) {
+      const detail = (result.stdout + result.stderr).trim().slice(-600)
+      throw new Escalate(`Changed files could not be formatted${detail ? `: ${detail}` : '.'}`)
+    }
+    const { diff } = stageChanges(run, tree)
+    if (repair && !tree.at('diff', '--cached', '--name-only', '-z', run.head, '--')) {
+      finish(db, id, 'blocked', 'The repair did not change the checked files.')
+      return false
+    }
+    checkpoint(db, id, repair ? 'repairing' : 'implemented', {
+      summary: answer.summary,
+      files: diff.map((c) => c.path),
+    })
+    if (repair) tree.at('reset', '--quiet', '--soft', run.baseSha)
+    const subject = `${docsOnly(run.paths) ? 'docs' : 'fix'}: factory pilot run ${id}`
+    const head = commit(tree, subject)
+    checkpoint(db, id, 'committed', { head, authors: [run.implementer] })
+    return true
+  }
+
   async function implement() {
     const run = checkpoint(db, id, 'implementing')
     if (!run.paths?.length) throw new Escalate('No edit scope has been resolved.')
     const tree = checkout(source, run.baseSha, join(runDirectory, 'implement'))
     const restore = () => {
-      tree.at('reset', '--quiet', '--hard', run.baseSha)
-      tree.at('clean', '-qfdx')
-      rmSync(join(tree.work, '.git'), { recursive: true, force: true })
+      reset(tree, run.baseSha)
+      if (run.plan) materialize(tree.work, run.plan.files)
     }
     const answer = await consult('implementer', run.implementer, task(run), tree.work, restore)
-    rmSync(join(tree.work, '.git'), { recursive: true, force: true })
-    const subject = `${run.paths.every((path) => /^(docs|README)/.test(path)) ? 'docs' : 'fix'}: factory pilot run ${id}`
-    const head = commit(tree, subject)
-    const diff = changes(tree.at, run.baseSha, head)
-    const reasons = classifyDiff(diff, run.paths, { exact: run.inferred })
-    checkpoint(db, id, 'implemented', { summary: answer.result.summary, files: diff.map((c) => c.path) })
-    if (reasons.length) throw new Escalate(`The change is not low risk: ${reasons.join('; ')}`)
-    if (answer.result.behaviorChange && !run.change) {
-      throw new Escalate('Behavior changes without an accepted OpenSpec change.')
-    }
-    checkpoint(db, id, 'committed', { head, authors: [run.implementer] })
+    await saveCandidate(run, tree, answer.result)
+  }
+
+  async function repair(failed) {
+    const { head } = current()
+    // Spend the repair budget durably before invoking a model. Recovery never repeats it.
+    const run = checkpoint(db, id, 'repairing', { repairFrom: head })
+    const tree = worktree(join(runDirectory, 'implement'))
+    const restore = () => reset(tree, head)
+    restore()
+    const diagnostics = failed.map(({ name, detail }) => ({ name, detail: detail?.slice(-2000) }))
+    const answer = await invoke(
+      {
+        role: 'implementer',
+        provider: run.implementer,
+        workspace: tree.work,
+        prompt: `${task(run)}\nOne repair round: fix only the failing checks in scope.\n<check-output>\n${JSON.stringify(diagnostics)}\n</check-output>`,
+      },
+      { restore },
+    )
+    record(answer.record)
+    if (answer.result.status !== 'done')
+      throw new Escalate('The single repair round needs a maintainer decision.')
+    return saveCandidate(run, tree, answer.result, { repair: true })
   }
 
   const headCheckout = (name) => {
@@ -91,7 +201,10 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     const tree = headCheckout('review')
     const diff = tree.at('diff', '--no-ext-diff', '--no-textconv', run.baseSha, run.head)
     // Only the task and the diff: no implementer summary and no implementation-side advice.
-    const prompt = `${task(run)}\n\n<diff>\n${diff}\n</diff>`
+    const duty = run.plan
+      ? '\nReview the generated proposal and deltas against the approved issue, then check code and tests against that spec. Report specVerdict.'
+      : ''
+    const prompt = `${task(run)}${duty}\n\n<diff>\n${diff}\n</diff>`
     const answer = await consult('reviewer', provider, prompt, tree.work, () => {})
     checkpoint(db, id, 'reviewed', {
       review: {
@@ -100,6 +213,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
         model: roleModel(provider).model,
         cli: answer.record.cli,
         verdict: answer.result.verdict,
+        specVerdict: answer.result.specVerdict,
         findings: answer.result.findings,
         behaviorChange: answer.result.behaviorChange,
       },
@@ -113,29 +227,47 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
   }
 
   try {
-    if (!current().head) await implement()
-    if (current().review?.head !== current().head) await review()
-    // Judged from the saved record, so resuming after an interruption cannot skip it.
-    const { review: reviewed, change } = current()
-    if (reviewed.behaviorChange && !change) {
-      throw new Escalate('The reviewer found a behavior change without an accepted OpenSpec change.')
+    if (!current().head) {
+      await plan()
+      await implement()
     }
-    const blockers = reviewed.findings.filter((finding) => finding.severity === 'blocker')
-    if (reviewed.verdict !== 'pass' || blockers.length) {
-      finish(
-        db,
-        id,
-        'blocked',
-        `Review blocked: ${blockers.map((f) => f.message).join('; ') || 'verdict block'}`,
-      )
-      return current()
+    for (;;) {
+      const { head, repairFrom } = current()
+      if (repairFrom === head)
+        throw new Escalate('The single repair round was interrupted before saving a new head.')
+      if (current().review?.head !== head) await review()
+      // Judged from the saved record, so resuming after an interruption cannot skip it.
+      const { review: reviewed } = current()
+      if (reviewed.behaviorChange && !hasSpec(current())) {
+        throw new Escalate('The reviewer found a behavior change without an accepted OpenSpec change.')
+      }
+      const blockers = reviewed.findings.filter((finding) => finding.severity === 'blocker')
+      if (current().plan && reviewed.specVerdict !== 'pass') {
+        finish(db, id, 'blocked', 'The generated OpenSpec change has no passing independent review.')
+        break
+      }
+      if (reviewed.verdict !== 'pass' || blockers.length) {
+        finish(
+          db,
+          id,
+          'blocked',
+          `Review blocked: ${blockers.map((f) => f.message).join('; ') || 'verdict block'}`,
+        )
+        break
+      }
+      if (current().checks?.head !== head) await check()
+      const failed = current().checks.results.filter((result) => !result.ok)
+      if (failed.length && !repairFrom && !failed.some(({ name }) => name === 'install')) {
+        if (!(await repair(failed))) break
+        continue
+      }
+      finish(db, id, failed.length ? 'blocked' : 'ready', failed.map((r) => `${r.name} failed`).join('; '))
+      break
     }
-    if (current().checks?.head !== current().head) await check()
-    const failed = current().checks.results.filter((result) => !result.ok)
-    finish(db, id, failed.length ? 'blocked' : 'ready', failed.map((r) => `${r.name} failed`).join('; '))
   } catch (error) {
     if (current().status !== 'active') throw error
-    if (error instanceof Escalate) finish(db, id, 'needs-maintainer', error.message)
+    if (error instanceof Escalate || error instanceof PlanError)
+      finish(db, id, 'needs-maintainer', error.message)
     else finish(db, id, 'failed', `${error.kind ? `${error.kind}: ` : ''}${error.message}`.slice(0, 500))
   }
   return current()

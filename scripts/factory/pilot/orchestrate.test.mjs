@@ -3,13 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { implemented, passed } from './fixtures/answers.mjs'
+import { implemented, passed, specPassed } from './fixtures/answers.mjs'
+import { plannedFor, planTool } from './fixtures/planning.mjs'
 import { git } from './git.mjs'
 import { execute } from './orchestrate.mjs'
 import { RunnerError } from './runner.mjs'
 import { createRun, getRun, openRuns, recover } from './runs.mjs'
 
-function fixture(t, { implementer = 'openai', change = null } = {}) {
+function fixture(t, { implementer = 'openai', change = null, selection = 'local:x', paths = ['docs'] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'factory-exec-'))
   const source = join(dir, 'source')
   git(['init', '--quiet', source])
@@ -23,14 +24,16 @@ function fixture(t, { implementer = 'openai', change = null } = {}) {
     db.close()
     rmSync(dir, { recursive: true, force: true })
   })
-  const run = createRun(db, 'local:x', 'hash', {
+  const run = createRun(db, selection, 'hash', {
+    selection,
     text: 'Fix a typo',
-    paths: ['docs'],
+    paths,
     baseSha,
     implementer,
     change,
   })
   const calls = []
+  const toolCalls = []
   const context = { db, id: run.id, directory: join(dir, 'state'), source, env: {} }
   const script = (answers, checksOk = true) => ({
     role: async (request) => {
@@ -45,9 +48,27 @@ function fixture(t, { implementer = 'openai', change = null } = {}) {
       }
       return { result: answer.result, record: { role: request.role, provider: request.provider, cli: 'pi' } }
     },
-    checks: async () => [{ name: 'lint', ok: checksOk, detail: '' }],
+    checks: async () => [
+      {
+        name: 'lint',
+        ok: Array.isArray(checksOk) ? checksOk.shift() : checksOk,
+        detail: 'scripted lint detail',
+      },
+    ],
+    tool: (work, tool, args) => {
+      toolCalls.push([tool, ...args])
+      return planTool(work, tool, args)
+    },
   })
-  return { db, context, calls, script, id: run.id, go: (...args) => execute(context, script(...args)) }
+  return {
+    db,
+    context,
+    calls,
+    toolCalls,
+    script,
+    id: run.id,
+    go: (...args) => execute(context, script(...args)),
+  }
 }
 
 const question = {
@@ -80,6 +101,62 @@ for (const [implementer, reviewer] of [
   })
 }
 
+test('an issue can implement behavior only with its validated, frozen OpenSpec change', async (t) => {
+  const options = { selection: 'issue:26', paths: ['apps/web/src/colors.ts'] }
+  const behavior = {
+    ...implemented({ 'apps/web/src/colors.ts': 'export const swatches = true\n' }),
+    result: { status: 'done', summary: 'swatches', behaviorChange: true },
+  }
+  const { go, calls } = fixture(t, options)
+  const run = await go({ planner: [plannedFor(26)], implementer: [behavior], reviewer: [specPassed] })
+  assert.equal(run.status, 'ready', run.reason)
+  assert.equal(run.plan.name, 'factory-issue-26')
+  assert.equal(calls[0].provider, calls[1].provider)
+  assert.notEqual(calls[0].provider, calls[2].provider)
+  assert.match(calls[1].prompt, /files are frozen/)
+
+  const noPlan = await fixture(t, options).go({
+    planner: [{ result: { status: 'unchanged' } }],
+    implementer: [behavior],
+  })
+  assert.equal(noPlan.status, 'needs-maintainer')
+  assert.match(noPlan.reason, /accepted OpenSpec/)
+
+  for (const [file, reason] of [
+    ['openspec/changes/factory-issue-26/proposal.md', /changed the frozen/],
+    ['openspec/specs/wardrobe/spec.md', /not low risk/],
+    ['apps/web/src/auth.ts', /sensitive area/],
+  ]) {
+    const stopped = await fixture(t, options).go({
+      planner: [plannedFor(26)],
+      implementer: [{ ...behavior, files: { ...behavior.files, [file]: 'unapproved contents\n' } }],
+    })
+    assert.equal(stopped.status, 'needs-maintainer')
+    assert.match(stopped.reason, reason)
+  }
+})
+
+test('the reviewer blocks an overreaching proposal and cannot omit the specification verdict', async (t) => {
+  const options = { selection: 'issue:26', paths: ['apps/web/src/colors.ts'] }
+  const behavior = implemented({ 'apps/web/src/colors.ts': 'export const swatches = true\n' })
+  const overreach = {
+    result: {
+      ...specPassed.result,
+      specVerdict: 'block',
+      findings: [{ severity: 'blocker', message: 'Unrequested redesign' }],
+    },
+  }
+  for (const review of [overreach, passed]) {
+    const { go, calls } = fixture(t, options)
+    const result = await go({ planner: [plannedFor(26)], implementer: [behavior], reviewer: [review] })
+    assert.equal(result.status, 'blocked')
+    assert.equal(result.checks, undefined)
+    assert.match(calls[2].prompt, /Review the generated proposal and deltas against the approved issue/)
+    assert.match(calls[2].prompt, /Filters SHALL show color swatches/)
+    assert.match(calls[2].prompt, /export const swatches/)
+  }
+})
+
 test('the advisory budget and architect escalation hand the run to a maintainer', async (t) => {
   const spent = await fixture(t).go({ implementer: [question, question], architect: [advice] })
   assert.deepEqual([spent.status, spent.head], ['needs-maintainer', undefined])
@@ -102,8 +179,71 @@ test('diff policy, review blockers and failing checks never produce a ready run'
   const blocker = { result: { ...passed.result, findings: [{ severity: 'blocker', message: 'wrong' }] } }
   const blocked = await fixture(t).go({ implementer: [implemented()], reviewer: [blocker] })
   assert.deepEqual([blocked.status, blocked.checks], ['blocked', undefined])
-  const failing = await fixture(t).go({ implementer: [implemented()], reviewer: [passed] }, false)
+  const failing = await fixture(t).go(
+    {
+      implementer: [implemented(), implemented({ 'docs/GUIDE.md': 'Second try\n' })],
+      reviewer: [passed, passed],
+    },
+    false,
+  )
   assert.deepEqual([failing.status, failing.reason], ['blocked', 'lint failed'])
+})
+
+test('one repair formats the changed files, commits directly on base and rechecks the new head', async (t) => {
+  const { go, calls, toolCalls, context } = fixture(t)
+  const run = await go(
+    {
+      implementer: [implemented(), implemented({ 'docs/GUIDE.md': 'Fixed format\n' })],
+      reviewer: [passed, passed],
+    },
+    [false, true],
+  )
+  assert.equal(run.status, 'ready', run.reason)
+  assert.notEqual(run.repairFrom, run.head)
+  assert.equal(run.head, run.review.head)
+  assert.equal(run.head, run.checks.head)
+  const repo = join(context.directory, 'pilot', 'runs', run.id, 'implement', 'repo.git')
+  assert.equal(git([`--git-dir=${repo}`, 'rev-parse', `${run.head}^`]).trim(), run.baseSha)
+  assert.deepEqual(
+    calls.map(({ role }) => role),
+    ['implementer', 'reviewer', 'implementer', 'reviewer'],
+  )
+  assert.match(calls[2].prompt, /scripted lint detail/)
+  assert.doesNotMatch(calls[3].prompt, /scripted lint detail/)
+  assert.deepEqual(toolCalls, [
+    ['prettier', '--write', '--ignore-unknown', '--', 'docs/GUIDE.md'],
+    ['prettier', '--write', '--ignore-unknown', '--', 'docs/GUIDE.md'],
+  ])
+})
+
+test('recovery cannot repeat a repair, but resumes verification of a saved repair', async (t) => {
+  const stopped = fixture(t)
+  const failed = await stopped.go(
+    { implementer: [implemented(), new Error('interrupted repair')], reviewer: [passed] },
+    false,
+  )
+  assert.equal(failed.status, 'failed')
+  assert.equal(failed.repairFrom, failed.head)
+  recover(stopped.db, stopped.id)
+  assert.match((await stopped.go({})).reason, /single repair round was interrupted/)
+  assert.equal(stopped.calls.length, 3)
+
+  const saved = fixture(t)
+  const after = await saved.go(
+    {
+      implementer: [implemented(), implemented({ 'docs/GUIDE.md': 'Repaired\n' })],
+      reviewer: [passed, new Error('interrupted review')],
+    },
+    false,
+  )
+  assert.equal(after.status, 'failed')
+  assert.notEqual(after.repairFrom, after.head)
+  recover(saved.db, saved.id)
+  const done = await saved.go({ reviewer: [passed] })
+  assert.equal(done.status, 'ready')
+  assert.equal(done.head, after.head)
+  assert.equal(done.checks.head, after.head)
+  assert.equal(saved.calls.filter(({ role }) => role === 'implementer').length, 2)
 })
 
 test('a reviewer-found behavior change escalates, also after an interrupted run resumes', async (t) => {

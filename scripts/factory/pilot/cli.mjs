@@ -114,6 +114,8 @@ const summary = (run) => ({
   baseSha: run.baseSha,
   paths: run.paths,
   inferred: run.inferred,
+  plannedChange: run.plan?.name,
+  repairFrom: run.repairFrom,
   head: run.head,
   review: run.review,
   checks: run.checks?.results.map(({ name, ok, detail }) => ({ name, ok, detail: detail || undefined })),

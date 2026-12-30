@@ -24,34 +24,43 @@ function required(env, name) {
   return env[name]
 }
 
-function toolEnvironment(role) {
+function toolEnvironment(role, planDirectory) {
   const { mode, toolBudget, maxTurns } = roles[role]
   return {
     FACTORY_WORKSPACE: '/work',
-    FACTORY_TOOL_MODE: mode,
+    FACTORY_TOOL_MODE: mode === 'plan' ? 'write' : mode,
+    ...(mode === 'plan' ? { FACTORY_WRITE_SCOPE: planDirectory } : {}),
     FACTORY_TOOL_BUDGET: String(toolBudget),
     FACTORY_MAX_TURNS: String(maxTurns),
   }
 }
 
 /** The mounts shared by both CLIs: one workspace, the factory tools and the egress socket. */
-function sandboxFor(role, { workspace, socket, env, readOnly = [], writable = [], variables = {} }) {
+function sandboxFor(
+  role,
+  { workspace, socket, env, planDirectory, readOnly = [], writable = [], variables = {} },
+) {
+  const mode = roles[role].mode
+  if (mode === 'plan' && !/^openspec\/changes\/factory-issue-[1-9]\d{0,8}$/.test(planDirectory ?? '')) {
+    throw new RunnerError('startup', 'The planner has no valid change directory.')
+  }
   return {
     readOnly: [
       [dirname(dirname(required(env, 'FACTORY_PI_NODE'))), '/opt/node'],
       [factory, '/opt/factory'],
-      ...(roles[role].mode === 'write' ? [] : [[workspace, '/work']]),
+      ...(mode === 'write' ? [] : [[workspace, '/work']]),
       ...readOnly,
     ],
     writable: [
       [socket, '/egress.sock'],
-      ...(roles[role].mode === 'write' ? [[workspace, '/work']] : []),
+      ...(mode === 'write' ? [[workspace, '/work']] : []),
+      ...(mode === 'plan' ? [[join(workspace, planDirectory), `/work/${planDirectory}`]] : []),
       ...writable,
     ],
     env: {
       HTTP_PROXY: proxy,
       HTTPS_PROXY: proxy,
-      ...toolEnvironment(role),
+      ...toolEnvironment(role, planDirectory),
       ...variables,
     },
   }
@@ -162,7 +171,7 @@ async function withEgress(provider, runDirectory, work) {
 }
 
 async function pi(request, { env, exec, extensions }) {
-  const { role, provider, prompt, workspace, runDirectory } = request
+  const { role, provider, prompt, workspace, runDirectory, planDirectory } = request
   const entry = required(env, 'FACTORY_PI_ENTRY')
   const profile = required(env, 'FACTORY_PI_PROFILE')
   const release = entry.split('/node_modules/')[0]
@@ -175,6 +184,7 @@ async function pi(request, { env, exec, extensions }) {
           env,
           readOnly: [[release, release]],
           writable: [[profile, '/profile']],
+          planDirectory,
           variables: { PI_OFFLINE: '1' },
         }),
         piCommand(role, provider, env, extensions),
@@ -185,7 +195,7 @@ async function pi(request, { env, exec, extensions }) {
 }
 
 async function claude(request, { env, exec }) {
-  const { role, provider, prompt, workspace, runDirectory } = request
+  const { role, provider, prompt, workspace, runDirectory, planDirectory } = request
   const binary = required(env, 'FACTORY_CLAUDE_BIN')
   const profile = required(env, 'FACTORY_CLAUDE_PROFILE')
   return withEgress(provider, runDirectory, async (socket) => {
@@ -193,7 +203,7 @@ async function claude(request, { env, exec }) {
     const server = {
       command: '/opt/node/bin/node',
       args: ['/opt/factory/mcp-tools.mjs'],
-      env: toolEnvironment(role),
+      env: toolEnvironment(role, planDirectory),
     }
     writeFileSync(config, JSON.stringify({ mcpServers: { factory: server } }))
     return readClaude(
@@ -207,6 +217,7 @@ async function claude(request, { env, exec }) {
             [config, '/mcp.json'],
           ],
           writable: [[profile, '/claude-profile']],
+          planDirectory,
           variables: {
             CLAUDE_CONFIG_DIR: '/claude-profile',
             CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
