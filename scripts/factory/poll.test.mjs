@@ -147,3 +147,48 @@ test('eligible issue text never becomes a shell command, URL, query, or status o
   assert.deepEqual(result.issues, [{ number: 1, disposition: 'ready', eligible: true }])
   assert.doesNotMatch(JSON.stringify(result), /untrusted|ran-command/)
 })
+
+test('comment reads page through, mark maintainer authorship and refuse incomplete data', async () => {
+  const comment = (id, login, extra = {}) => ({
+    id,
+    author: login && { login },
+    authorAssociation: 'NONE',
+    body: 'x',
+    createdAt: '2026-01-01T00:00:00Z',
+    lastEditedAt: null,
+    editor: null,
+    ...extra,
+  })
+  const edited = (login) => ({ lastEditedAt: '2026-01-02T00:00:00Z', editor: login && { login } })
+  const pages = [
+    [comment('a', 'Boss'), comment('b', 'other'), comment('c', null)],
+    [
+      comment('d', 'boss', edited('boss')),
+      comment('e', 'boss', edited('other')),
+      comment('f', 'boss', edited()),
+    ],
+  ]
+  const read = (last) =>
+    github('t', {
+      maintainers: ['boss'],
+      fetcher: async (_, options) => {
+        const page = JSON.parse(options.body).variables.cursor ? 1 : 0
+        const pageInfo = { hasNextPage: page === 0 || last !== undefined, endCursor: page ? last : 'next' }
+        return Response.json({
+          data: { repository: { issue: { number: 1, comments: { nodes: pages[page], pageInfo } } } },
+        })
+      },
+    }).comments(1)
+  assert.deepEqual(
+    (await read()).map(({ id, trusted }) => [id, trusted]),
+    [
+      ['a', true],
+      ['b', false],
+      ['c', false],
+      ['d', true],
+      ['e', false],
+      ['f', false],
+    ],
+  )
+  await assert.rejects(read('next'), /Incomplete issue comments/)
+})

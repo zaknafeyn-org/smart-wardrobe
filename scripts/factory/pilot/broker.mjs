@@ -1,12 +1,12 @@
 /**
  * The only code that holds the publisher credential. It can read what it needs, create one
- * run branch, open one draft PR and keep a status comment and status labels on an issue. There is
- * no merge, ready-for-review, issue edit or release call, and it cannot add the approval label.
+ * run branch, open one draft PR, keep a status comment and status labels on an issue and post a
+ * question there. There is no merge, ready-for-review, issue edit or release call, and it cannot add the approval label.
  */
 import { repository } from '../github.mjs'
 import { git } from './git.mjs'
 import { other } from './roles.mjs'
-import { marker, statusLabels } from './status.mjs'
+import { marker, questionComment, statusLabels } from './status.mjs'
 
 export class PublishError extends Error {}
 
@@ -25,7 +25,11 @@ const allowed = [
   ['GET', new RegExp(`^/labels/(${statusLabels.map(encodeURIComponent).join('|')})$`)],
   ['DELETE', new RegExp(`^/issues/\\d+/labels/(${statusLabels.map(encodeURIComponent).join('|')})$`)],
   ['POST', /^\/issues\/\d+\/labels$/, (body) => body?.labels?.every((name) => statusLabels.includes(name))],
-  ['POST', /^\/issues\/\d+\/comments$/, (body) => body?.body?.startsWith(marker)],
+  [
+    'POST',
+    /^\/issues\/\d+\/comments$/,
+    (body) => body?.body?.startsWith(marker) || questionComment.test(body?.body),
+  ],
   ['PATCH', /^\/issues\/comments\/\d+$/, (body) => body?.body?.startsWith(marker)],
 ]
 

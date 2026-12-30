@@ -35,6 +35,9 @@ test('the broker can only manage its own status labels and comment', async () =>
     ['POST', '/labels', { name: 'x' }],
     ['POST', '/issues/1/comments', { body: 'anything else' }],
     ['PATCH', '/issues/comments/5', { body: 'anything else' }],
+    ['POST', '/issues/1/comments', { body: '<!-- factory-question:r1:3 -->\nx' }],
+    ['POST', '/issues/1/comments', { body: 'x\n<!-- factory-question:r1:1 -->\n' }],
+    ['PATCH', '/issues/comments/5', { body: '<!-- factory-question:r1:1 -->\nx' }],
     ['DELETE', '/issues/comments/5'],
   ]) {
     await assert.rejects(api(method, path, body), /does not allow/, `${method} ${path}`)
@@ -43,7 +46,8 @@ test('the broker can only manage its own status labels and comment', async () =>
   await api('POST', '/issues/1/labels', { labels: ['factory:skipped'] })
   await api('DELETE', '/issues/1/labels/factory%3Askipped')
   await api('POST', '/issues/1/comments', { body: own })
-  assert.equal(reached.length, 3)
+  await api('POST', '/issues/1/comments', { body: '<!-- factory-question:r1:1 -->\nx' })
+  assert.equal(reached.length, 4)
 })
 
 test('one comment and one label follow the run; unchanged states are not rewritten', async (t) => {

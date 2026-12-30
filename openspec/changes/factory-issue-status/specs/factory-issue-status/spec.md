@@ -25,7 +25,7 @@ The factory SHALL say why an approved issue is skipped, and SHALL NOT repeat an 
 - **THEN** one comment names the empty field and how to approve the issue again.
 
 ### Requirement: Reporting cannot widen authority
-Status reporting SHALL NOT add or remove the approval label, edit or close an issue, or publish secrets, host paths or raw model output. A reporting failure SHALL NOT alter a run.
+Status reporting SHALL NOT add or remove the approval label, edit or close an issue, or publish secrets, host paths or raw model output other than the bounded question text defined by `factory-issue-questions`. A reporting failure SHALL NOT alter a run.
 
 #### Scenario: GitHub refuses the comment
 - **WHEN** posting status fails

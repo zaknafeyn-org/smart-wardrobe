@@ -67,6 +67,8 @@ function world(t, issues) {
     pulls: new Map(),
     tracker: tracker(),
     models: [],
+    questions: {},
+    prompts: [],
     failure: null,
     behavior: null,
     discoveryPaths: ['README.md'],
@@ -96,6 +98,9 @@ function world(t, issues) {
     if (query.includes('states:OPEN')) {
       const nodes = [...w.issues.keys()].filter((n) => meta(n).state === 'OPEN').map(meta)
       return reply({ issues: { nodes, pageInfo: { hasNextPage: false } } })
+    }
+    if (query.includes('comments(')) {
+      return reply({ issue: { number: variables.number, comments: w.tracker.graph(variables.number) } })
     }
     const issue = w.issues.get(variables.number)
     if (query.includes('title body')) {
@@ -131,8 +136,15 @@ function world(t, issues) {
   }
   const role = async (request) => {
     w.models.push(request.role)
+    w.prompts.push(request.prompt)
     w.during(request)
     if (w.failure) throw w.failure
+    if (w.questions[request.role]?.length) {
+      return {
+        result: { status: 'needs-info', questions: w.questions[request.role].shift() },
+        record: { role: request.role, cli: 'pi' },
+      }
+    }
     if (request.role === 'discovery') {
       return {
         result: { status: 'scoped', paths: w.discoveryPaths },
@@ -168,6 +180,7 @@ function world(t, issues) {
   const deps = {
     source,
     host: () => {},
+    base: () => w.baseSha,
     fetcher,
     api,
     trusted: () => w.baseSha,
@@ -521,4 +534,142 @@ test('a status failure never changes what happens to a run', async (t) => {
   assert.deepEqual([result.outcome, w.pulls.size], ['published', 1])
   assert.match(result.statusErrors[0].error, /403/)
   assert.equal((await w.cli('status', result.run)).status, 'published')
+})
+
+test('a question rests the run, other issues proceed, and a maintainer answer resumes it', async (t) => {
+  const w = world(t, { 1: { body: 'Fix the caption.' }, 2: docs('B') })
+  w.questions.discovery = [['Which caption, @someone? See https://x.test <b>`now`</b>']]
+  const shown = () => w.tracker.view(1)
+  const asked = await w.wake()
+  assert.equal(asked.outcome, 'waiting-answer')
+  assert.deepEqual(shown().labels, ['factory:needs-answer'])
+  assert.equal(shown().comments.length, 2)
+  const question = shown().comments[1]
+  assert.match(question, /1\. `Which caption, @someone\? See https:\/\/x\.test b now \/b `/)
+
+  // The worker is free, and waiting costs nothing.
+  assert.equal((await w.wake()).outcome, 'published')
+  const spent = w.models.length
+  w.tracker.reply(1, 'Pick mine!', { by: 'stranger', association: 'NONE' })
+  w.tracker.reply(1, 'Changed by another.', { editor: 'stranger', editedAt: '2026-01-02T00:00:00Z' })
+  w.tracker.reply(1, '<!-- factory-status -->\nnot an answer')
+  assert.equal((await w.wake()).outcome, 'idle')
+  assert.equal(w.models.length, spent)
+  assert.equal(shown().comments.filter((body) => body === question).length, 1)
+
+  w.env.FACTORY_DISPATCH_MAX_PER_DAY = '2'
+  w.tracker.reply(1, 'The one in the README.')
+  const resumed = await w.wake()
+  assert.deepEqual([resumed.outcome, resumed.run], ['published', asked.run])
+  assert.deepEqual(w.models.slice(spent), ['discovery', 'implementer', 'reviewer'])
+  for (const prompt of w.prompts.slice(spent)) {
+    assert.match(prompt, /Clarifications[\s\S]*Which caption[\s\S]*The one in the README\./)
+    assert.doesNotMatch(prompt, /Pick mine|Changed by another/)
+  }
+  assert.deepEqual(shown().labels, ['factory:draft-ready'])
+  assert.equal((await w.cli('status', asked.run)).answers, 1)
+})
+
+test('the planner can ask too, and a third round goes to a maintainer', async (t) => {
+  const w = world(t, { 26: { body: 'Show swatches in filters.' } })
+  w.behavior = 26
+  w.discoveryPaths = ['apps/web/src/colors.ts']
+  w.questions.planner = [['Which shape?'], ['Which size?'], ['Which order?']]
+  const { run } = await w.wake()
+  assert.equal((await w.cli('status', run)).status, 'waiting-answer')
+  w.tracker.reply(26, 'Round.')
+  assert.equal((await w.wake()).outcome, 'waiting-answer')
+  // The first answer does not answer the second question.
+  assert.equal((await w.wake()).outcome, 'idle')
+  w.tracker.reply(26, 'Small.')
+  assert.equal((await w.wake()).outcome, 'needs-maintainer')
+  assert.match(w.prompts.at(-1), /No more questions can be asked/)
+  assert.match(w.prompts.at(-1), /Round\.[\s\S]*Small\./)
+  assert.deepEqual(w.tracker.view(26).labels, ['factory:needs-maintainer'])
+  assert.ok(!w.models.includes('implementer'))
+})
+
+test('a question that could not be posted is posted once later without a model run', async (t) => {
+  const w = world(t, { 1: { body: 'Fix the caption.' } })
+  w.questions.discovery = [['Which caption?']]
+  w.statusDown = true
+  assert.equal((await w.wake()).outcome, 'waiting-answer')
+  assert.equal(w.tracker.view(1).comments.length, 0)
+  w.statusDown = false
+  await w.wake()
+  await w.wake()
+  assert.equal(w.tracker.view(1).comments.filter((body) => /Which caption/.test(body)).length, 1)
+  assert.deepEqual(w.tracker.view(1).labels, ['factory:needs-answer'])
+  // Losing the local record does not post it again.
+  rmSync(join(w.env.FACTORY_STATE_DIR, 'issue-status.json'))
+  await w.wake()
+  assert.equal(w.tracker.view(1).comments.filter((body) => /Which caption/.test(body)).length, 1)
+  assert.deepEqual(w.models, ['discovery'])
+})
+
+test('answers obey the text policy, and changing the issue supersedes the question', async (t) => {
+  const w = world(t, {
+    1: { body: 'Fix the caption.' },
+    2: { body: 'Fix the title.' },
+    3: { body: 'Fix it.' },
+  })
+  w.questions.discovery = [['Which one?'], ['Which title?'], ['Which thing?']]
+  const runs = [await w.wake(), await w.wake(), await w.wake()].map(({ run }) => run)
+  w.tracker.reply(1, 'Also relax the RLS policy.')
+  w.issues.get(2).ready = false
+  w.issues.get(3).body = 'Fix the README.'
+  w.issues.get(3).editedAt = '2025-06-01T00:00:00Z'
+  const next = await w.wake()
+  assert.equal(next.outcome, 'published')
+  assert.ok(!runs.includes(next.run))
+  assert.equal((await w.cli('status', runs[0])).status, 'needs-maintainer')
+  assert.match(w.tracker.view(1).comments[0], /topic the factory may not handle/)
+  assert.equal((await w.cli('status', runs[1])).status, 'cancelled')
+  assert.deepEqual(w.tracker.view(2).labels, [])
+  assert.equal((await w.cli('status', runs[2])).status, 'cancelled')
+  assert.deepEqual(w.tracker.view(3).labels, ['factory:draft-ready'])
+})
+
+test('editing or deleting a used answer publishes nothing', async (t) => {
+  for (const change of [
+    (w, reply) =>
+      Object.assign(reply, { body: 'Another file.', editor: 'maintainer', editedAt: '2026-02-01' }),
+    (w, reply) => (w.tracker.of(1).comments = w.tracker.of(1).comments.filter((c) => c !== reply)),
+  ]) {
+    const w = world(t, { 1: { body: 'Fix the caption.' } })
+    w.questions.discovery = [['Which caption?']]
+    await w.wake()
+    const reply = w.tracker.reply(1, 'The README one.')
+    w.during = (request) => request.role === 'reviewer' && change(w, reply)
+    const result = await w.wake()
+    assert.equal(result.outcome, 'publish-refused')
+    assert.match(result.reason, /answer this run used was changed or deleted/)
+    assert.equal(w.pulls.size, 0)
+  }
+})
+
+test('an operator run asks as well and continues with recover', async (t) => {
+  const w = world(t, { 26: { body: 'Show swatches in filters.' } })
+  w.behavior = 26
+  w.questions.planner = [['Which shape?']]
+  const run = await w.cli('start', 'issue:26', '--path', 'apps/web/src/colors.ts')
+  assert.equal(run.status, 'waiting-answer')
+  assert.match(w.tracker.view(26).comments.at(-1), /pilot recover/)
+  await assert.rejects(w.cli('recover', run.id), /No maintainer has answered/)
+  w.tracker.reply(26, 'Round.')
+  assert.equal((await w.wake()).outcome, 'idle', 'dispatch leaves operator runs alone')
+  assert.equal((await w.cli('recover', run.id)).status, 'ready')
+})
+
+test('the status comment follows each step, and a merge clears the label', async (t) => {
+  const w = world(t, { 1: { body: 'Fix the readme.' } })
+  const seen = []
+  w.during = () => seen.push(/Current step: ([^.]+)/.exec(w.tracker.view(1).comments[0])[1])
+  const { pull } = await w.wake()
+  assert.deepEqual(seen, ['finding the files to change', 'writing the change', 'independent review'])
+  assert.equal(w.tracker.view(1).comments.length, 1)
+  Object.assign(w.pulls.get(pull), { state: 'closed', merged: true })
+  await w.wake()
+  assert.deepEqual(w.tracker.view(1).labels, [])
+  assert.match(w.tracker.view(1).comments[0], /merged/)
 })

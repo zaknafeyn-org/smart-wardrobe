@@ -8,6 +8,7 @@ import { coordinatorTools, runChecks } from './checks.mjs'
 import { changes, checkout, commit, worktree } from './git.mjs'
 import { docsOnly, materialize, PlanError, planIssue, planName } from './planning.mjs'
 import { classifyDiff } from './policy.mjs'
+import { ask, askingNote, Question, taskText } from './questions.mjs'
 import { other, roleModel } from './roles.mjs'
 import { runRole } from './runner.mjs'
 import { checkpoint, finish, getRun } from './runs.mjs'
@@ -17,7 +18,7 @@ export const adviceBudget = 1
 class Escalate extends Error {}
 
 const task = (run) =>
-  `<task>\n${run.text}\n</task>\nDeclared paths (change nothing else): ${run.paths.join(', ')}` +
+  `<task>\n${taskText(run)}\n</task>\nDeclared paths (change nothing else): ${run.paths.join(', ')}` +
   (run.plan
     ? `\nRead and follow openspec/changes/${run.plan.name}. Its files are frozen; do not edit them.`
     : '')
@@ -44,7 +45,7 @@ function stageChanges(run, tree) {
   return { diff, files }
 }
 
-export async function execute({ db, id, directory, source, env }, deps = {}) {
+export async function execute({ db, id, directory, source, env, onStage = () => {} }, deps = {}) {
   const { role = runRole, checks = runChecks } = deps
   const runDirectory = join(directory, 'pilot', 'runs', id)
   let trustedTool = deps.tool
@@ -53,6 +54,12 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     return trustedTool(...args)
   }
   const current = () => getRun(db, id)
+  /** A checkpoint that starts a step worth showing on the issue. */
+  const begin = async (stage, patch) => {
+    const run = checkpoint(db, id, stage, patch)
+    await onStage(run)
+    return run
+  }
   const invoke = (request, options) =>
     role({ ...request, runDirectory: join(runDirectory, 'egress') }, { env, ...options })
   const record = (entry) =>
@@ -91,7 +98,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     const run = current()
     const name = planName(run)
     if (!name || run.plan !== undefined) return
-    checkpoint(db, id, 'planning')
+    await begin('planning')
     const tree = checkout(source, run.baseSha, join(runDirectory, 'plan'))
     const planned = await planIssue({
       run,
@@ -105,7 +112,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
             provider: run.implementer,
             workspace: tree.work,
             planDirectory,
-            prompt: `${task(run)}\nWrite any OpenSpec proposal only in ${planDirectory}.`,
+            prompt: `${task(run)}\nWrite any OpenSpec proposal only in ${planDirectory}.${askingNote(run)}`,
           },
           { restore },
         )
@@ -155,7 +162,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
   }
 
   async function implement() {
-    const run = checkpoint(db, id, 'implementing')
+    const run = await begin('implementing')
     if (!run.paths?.length) throw new Escalate('No edit scope has been resolved.')
     const tree = checkout(source, run.baseSha, join(runDirectory, 'implement'))
     const restore = () => {
@@ -169,7 +176,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
   async function repair(failed) {
     const { head } = current()
     // Spend the repair budget durably before invoking a model. Recovery never repeats it.
-    const run = checkpoint(db, id, 'repairing', { repairFrom: head })
+    const run = await begin('repairing', { repairFrom: head })
     const tree = worktree(join(runDirectory, 'implement'))
     const restore = () => reset(tree, head)
     restore()
@@ -195,7 +202,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
   }
 
   async function review() {
-    const run = checkpoint(db, id, 'reviewing')
+    const run = await begin('reviewing')
     const provider = other(run.implementer)
     if (run.authors.includes(provider)) throw new Escalate('No independent reviewer is available.')
     const tree = headCheckout('review')
@@ -221,7 +228,7 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
   }
 
   async function check() {
-    const run = checkpoint(db, id, 'checking')
+    const run = await begin('checking')
     const results = await checks(headCheckout('qa').work)
     checkpoint(db, id, 'checked', { checks: { head: run.head, results } })
   }
@@ -266,7 +273,8 @@ export async function execute({ db, id, directory, source, env }, deps = {}) {
     }
   } catch (error) {
     if (current().status !== 'active') throw error
-    if (error instanceof Escalate || error instanceof PlanError)
+    if (error instanceof Question) ask(db, id, error.questions)
+    else if (error instanceof Escalate || error instanceof PlanError)
       finish(db, id, 'needs-maintainer', error.message)
     else finish(db, id, 'failed', `${error.kind ? `${error.kind}: ` : ''}${error.message}`.slice(0, 500))
   }

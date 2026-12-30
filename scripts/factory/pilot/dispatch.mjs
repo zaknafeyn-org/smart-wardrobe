@@ -7,7 +7,8 @@ import { isAbsolute, join } from 'node:path'
 import { github, repository } from '../github.mjs'
 import { discover, exactPaths } from './discovery.mjs'
 import { git } from './git.mjs'
-import { checkpoint, claimWaitingScope, createRun, finish, getRun, listRuns, update } from './runs.mjs'
+import { answerFor, ask, resumeAnswered } from './questions.mjs'
+import { checkpoint, claimWaiting, createRun, finish, getRun, listRuns, update } from './runs.mjs'
 import { assertCurrent, bindSnapshot, ScopeError } from './scope.mjs'
 import { createReporter, issueNumber, outcome as showOutcome, skipped as showSkipped } from './status.mjs'
 
@@ -96,6 +97,7 @@ export function trustedBase(source, env, url = remote) {
 const claimedAt = (db, id) =>
   db.prepare("SELECT min(at) AS at FROM events WHERE run = ? AND stage = 'claimed'").get(id).at
 
+const waitingStates = ['waiting-scope', 'waiting-answer']
 const failed = (run) => run.status === 'failed' || Boolean(run.publishError)
 
 /** Refreshes published drafts and returns those still open. Unreadable ones count as open. */
@@ -107,8 +109,8 @@ async function openDrafts(db, api, verify, reporter) {
     if (pull && pull.state !== 'open') {
       update(db, run.id, { patch: { pullClosed: true } })
       const issue = issueNumber(run.selection)
-      // A merge closes the issue by itself; only a draft closed without one needs saying.
-      if (issue && !pull.merged) {
+      if (issue && pull.merged) await reporter.show(issue, 'merged', 'The draft was merged.')
+      else if (issue) {
         await reporter.show(
           issue,
           'closed',
@@ -161,7 +163,7 @@ async function select({ context, drafts, skipped }) {
     }
     const attempted = runs.find((run) => run.selection === selection && run.revision === bound.revision)
     if (attempted) {
-      if (attempted.status !== 'waiting-scope')
+      if (!waitingStates.includes(attempted.status))
         skip('this approved revision was already attempted', { tell: false })
       continue
     }
@@ -206,6 +208,10 @@ export async function prepareInferred(context, id, { scout = discover, api }) {
       const answer = await scout({ ...context, run })
       const records = [...(run.records ?? []), answer.record]
       checkpoint(db, id, 'discovering', { records })
+      if (answer.result.status === 'needs-info') {
+        ask(db, id, answer.result.questions)
+        return false
+      }
       if (answer.result.status === 'escalate')
         throw new ScopeError('Discovery could not identify a safe scope.')
       const paths = exactPaths(answer.result.paths, { source: context.source, baseSha: run.baseSha })
@@ -271,6 +277,9 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
   }
   reporter = createReporter({ api, directory })
   const drafts = await openDrafts(db, api, verify, reporter)
+  const asking = () => listRuns(db).filter((run) => run.status === 'waiting-answer')
+  // Posts a question that an earlier wake could not; nothing happens when it is already there.
+  for (const run of asking()) await showOutcome(reporter, run)
 
   const scheduled = () => listRuns(db).filter((run) => run.scheduled)
   const stopAfter = (run) => {
@@ -278,7 +287,7 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     const recent = scheduled()
       .filter(
         (item) =>
-          claimedAt(db, item.id) >= since && !['cancelled', 'active', 'waiting-scope'].includes(item.status),
+          claimedAt(db, item.id) >= since && !['cancelled', 'active', ...waitingStates].includes(item.status),
       )
       .slice(-limits.failures)
     const auth = /^auth:|HTTP 401/.test(run.publishError ?? (run.status === 'failed' ? run.reason : ''))
@@ -328,7 +337,7 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     await showOutcome(reporter, run)
     try {
       if (!run.inferred || (await prepareInferred(context, id, { scout, api }))) {
-        await drive({ db, id, directory, source, env })
+        await drive({ db, id, directory, source, env, onStage: (step) => showOutcome(reporter, step) })
       }
     } catch (error) {
       // The operator cancelled it; anything else leaves the run for recovery.
@@ -375,7 +384,17 @@ export async function dispatch({ db, directory, source, env, fetcher }, deps) {
     const check = await preflight(env, run.baseSha)
     if (!check.ready) return report('not-ready', { problems: check.problems })
     if (paused(directory)) return report('paused')
-    if (claimWaitingScope(db, run.id)) return runClaimed(run.id)
+    if (claimWaiting(db, run.id, 'waiting-scope')) return runClaimed(run.id)
+  }
+
+  for (const run of asking().filter((item) => item.scheduled)) {
+    const answer = await answerFor(context, run)
+    if (answer.stopped) await showOutcome(reporter, getRun(db, run.id))
+    if (!answer.bound) continue
+    const check = await preflight(env, baseSha)
+    if (!check.ready) return report('not-ready', { problems: check.problems })
+    if (paused(directory)) return report('paused')
+    if (resumeAnswered(db, run.id, answer.bound)) return runClaimed(run.id)
   }
 
   const today = scheduled().filter((run) => claimedAt(db, run.id) > now() - day)

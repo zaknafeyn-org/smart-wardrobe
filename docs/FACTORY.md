@@ -113,6 +113,7 @@ pilot verify <run>
 | `interrupted`      | the worker died                               | `recover` or `cancel`                                   |
 | `failed`           | runner, provider or source error              | fix the cause, then `recover` or `cancel`               |
 | `blocked`          | review blockers or failing checks             | read `status`; `cancel` before starting the scope again |
+| `waiting-answer`   | a question is on the issue                    | answer there; manual runs then need `recover`           |
 | `needs-maintainer` | outside pilot policy, or a decision is needed | a maintainer handles it                                 |
 | `ready`            | reviewed and checked locally, not published   | `publish`                                               |
 | `published`        | draft exists, **not** verified by itself      | `verify`                                                |
@@ -143,7 +144,7 @@ For an approved issue with no paths, one read-only model pass inspects the pinne
 
 The independent reviewer checks the specification against the approved issue and the code and tests against the specification. The coordinator formats the changed code and documentation with the repository’s pinned formatter; the OpenSpec files remain frozen. If local acceptance fails, the same provider gets one repair round within the same scope, followed by new independent review and acceptance on the repaired commit. Install failures and CI failures are not repaired by the Factory. Review the specification and draft before deciding whether to merge.
 
-Each approved revision is attempted once, including discovery, which counts toward the daily run limit. If discovery cannot establish a safe scope or does not finish, edit the issue (optionally with explicit paths) and add `factory:ready` again. Recovery after a scope was saved reuses it.
+Each approved revision is attempted once, including discovery, which counts toward the daily run limit. If a detail is missing, the factory can [ask on the issue](#questions). If discovery cannot establish a safe scope or does not finish, edit the issue (optionally with explicit paths) and add `factory:ready` again. Recovery after a scope was saved reuses it.
 
 ### Limits and pause
 
@@ -198,19 +199,32 @@ systemctl --user disable --now smart-wardrobe-factory-dispatch.timer   # turn it
 
 ## Issue status
 
-An approved issue shows what the factory is doing: **one `factory:…` status label and one comment**, edited in place. Manual `pilot start`, `recover`, `publish` and `cancel` on an issue report too.
+An approved issue shows what the factory is doing: **one `factory:…` status label and one comment**, edited in place, which also names the current step. Questions are separate comments. Manual `pilot start`, `recover`, `publish` and `cancel` on an issue report too.
 
 | Label                      | Meaning                                                                     |
 | -------------------------- | --------------------------------------------------------------------------- |
 | `factory:skipped`          | not picked up; the comment says why and what to change                      |
 | `factory:in-progress`      | a run is working or waiting for an overlap or pause to clear                |
+| `factory:needs-answer`     | a question is waiting for you in the comments; no code is written yet       |
 | `factory:draft-ready`      | the draft is linked in the comment; CI still decides whether it is verified |
 | `factory:needs-maintainer` | the run stopped, was interrupted, or publishing was refused                 |
 | `factory:failed`           | a runner or provider error; recover after fixing it                         |
 
-A draft closed without merging removes the label and says so. Merging closes the issue through `Closes #n`. Limits and a pause before any run are not written to waiting issues; see `pilot dispatch-status`. Comments use fixed wording and never include model output, run errors or host paths.
+A draft closed without merging removes the label and says so. Merging closes the issue through `Closes #n` and removes the label. Limits and a pause before any run are not written to waiting issues; see `pilot dispatch-status`. Apart from question text, comments use fixed wording and never include model output, run errors or host paths.
 
-**You are not notified** when the publisher token is your own account: GitHub does not notify you of your own comments or pull requests. Look at the issue list, or filter by label.
+**You are not notified** when the publisher token is your own account: GitHub does not notify you of your own comments or pull requests. Look at the issue list, or filter by label. Use a separate bot account if you want to be notified about questions.
+
+### Questions
+
+While choosing files or writing the specification, the factory can ask one to three questions, at most twice per run. It posts them as a new comment, sets `factory:needs-answer` and lets other issues proceed.
+
+- **Reply in one new comment** from a login in `FACTORY_MAINTAINERS`. Your next comment is taken as the answer, whatever it says. Other people's replies, and comments edited by someone else, are ignored.
+- The next wake that is not held back by another run or the open-draft limit resumes the same run from the current `main`. This does not count as another run in the daily limit, but it uses the models again. For a run you started with `pilot start`, use `pilot recover <run>` after answering.
+- Answers go through the same word filter as the issue. A refused answer stops the run as `factory:needs-maintainer`.
+- Do not edit or delete an answer once work has resumed: the run stops and nothing is published. Later comments change nothing.
+- To start over instead, edit the issue and add `factory:ready` again. Removing `factory:ready` or closing the issue cancels the waiting run.
+
+It cannot ask once coding has started, or for documentation-only issues that declare their paths.
 
 ### Set up
 
@@ -218,12 +232,12 @@ A draft closed without merging removes the label and says so. Merging closes the
 2. Create the labels once:
 
 ```sh
-for l in in-progress:1d76db draft-ready:0e8a16 skipped:cfd3d7 needs-maintainer:fbca04 failed:d73a4a; do
+for l in in-progress:1d76db needs-answer:d876e3 draft-ready:0e8a16 skipped:cfd3d7 needs-maintainer:fbca04 failed:d73a4a; do
   gh label create "factory:${l%%:*}" --color "${l##*:}" --description 'Set by the factory'
 done
 ```
 
-3. Update the dispatch checkout, then run `pilot preflight`: `warnings` must be empty.
+3. Update the dispatch checkout, then run `pilot preflight`: `warnings` must be empty. The write permission is tested only while the repository has an open issue.
 
 Status problems never block or change a run. They appear as `warnings` in `preflight` and `statusErrors` in `dispatch-status`.
 

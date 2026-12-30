@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { changes } from './git.mjs'
 import { classifyRequest } from './policy.mjs'
+import { Question } from './questions.mjs'
 
 export class PlanError extends Error {}
 
@@ -54,6 +55,7 @@ export async function planIssue({ run, name, tree, tool, invoke }) {
     materialize(tree.work, { [seedPath]: seed })
   }
   const answer = await invoke(directory, restore)
+  if (answer.status === 'needs-info') throw new Question(answer.questions)
   if (answer.status === 'escalate') throw new PlanError(answer.reason)
 
   tree.at('add', '--all')
